@@ -6,6 +6,7 @@ The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and
 - `Alchimie Platform v2.dc.html`: the main platform (home, catalogue, journal, profile, community, membership)
 - `Alchimie Journey App.dc.html`: Soulful Journey matchmaking app
 - `Alchimie Account.dc.html`: account and membership plans
+- `Alchimie Offerings.dc.html`: the two signature offerings (Earth to Heart retreat, The Alchimie Immersion) with enquiry and waiting-list forms
 
 ## Supporting files
 - `venues.js`: the stay library (generated from `alchimie_stay_library.xlsx`)
