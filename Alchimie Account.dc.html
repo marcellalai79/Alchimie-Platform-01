@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Jost:wght@300;400;500&amp;family=Libre+Caslon+Text:ital,wght@0,400;1,400&amp;family=Hanken+Grotesk:wght@300;400;500&amp;display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:#F5F7F7}
+  a{color:#342A2B;text-decoration:none}
+  a:hover{color:#854C57}
+  ::selection{background:#BD868A;color:#FBFDFD}
+  input::placeholder{color:rgba(52,42,43,.4)}
+  @keyframes alcRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes alcSpin{to{transform:rotate(360deg)}}
+  @media (max-width:720px){.alc-secure{display:none}.alc-steplabel{display:none}.alc-steplabel-on{display:inline}}
+</style>
+<script src="alchimie-i18n.js"></script>
+</helmet>
+
+<div style="font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;min-height:100vh;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column">
+
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(18px,4vw,56px);border-bottom:1px solid rgba(52,42,43,.1)">
+    <a href="Alchimie Platform v2.dc.html" style="display:flex"><img src="./assets/alchimie-monogram-black.png" alt="Alchimie" style="height:20px;width:auto;display:block"></a>
+    <div style="display:flex;gap:clamp(12px,2.4vw,32px);font-size:10px;letter-spacing:.26em;text-transform:uppercase;min-width:0">
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+        <span style="display:flex;align-items:center;gap:8px;opacity:{{ s.op }}"><span style="font-family:'Bodoni Moda',serif;font-style:italic;font-size:14px;letter-spacing:0;font-weight:560;font-variation-settings:'opsz' 15;color:#854C57">{{ s.n }}</span><span class="{{ s.cls }}">{{ s.label }}</span></span>
+      </sc-for>
+    </div>
+    <span class="alc-secure" style="font-size:10px;letter-spacing:.26em;text-transform:uppercase;opacity:.5">Secure · 256-bit</span>
+  </header>
+
+  <div key="{{ step }}" style="flex:1;display:flex;animation:alcRise .55s ease both">
+
+  <!-- SIGN IN / CREATE -->
+  <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+      <div style="position:relative;overflow:hidden;min-height:320px;background:#342A2B;color:#F5F7F7;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(28px,5vw,64px)">
+        <img src="./assets/alchimie-cover.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.8) sepia(.12)">
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,15,13,.1),rgba(20,15,13,.7))"></div>
+        <div style="position:relative">
+          <p style="font-size:10px;letter-spacing:.4em;text-transform:uppercase;margin:0 0 18px;color:#D7ABAE">The Inner Circle</p>
+          <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(30px,3.6vw,48px);line-height:1.05;margin:0;max-width:16ch">Belong to the curation.</p>
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;line-height:1.55;opacity:.85;margin:18px 0 0;max-width:38ch">Member rates at every house, the private index, and a circle of like-minded souls.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;padding:clamp(36px,6vw,80px) clamp(24px,5vw,64px)">
+        <div style="width:100%;max-width:400px">
+          <div style="display:flex;gap:28px;border-bottom:1px solid rgba(52,42,43,.14);margin-bottom:34px">
+            <button onClick="{{ toSignin }}" style="background:none;border:none;padding:0 0 12px;cursor:pointer;font-family:'Jost';font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#342A2B;opacity:{{ signinOp }};border-bottom:1px solid {{ signinLine }};margin-bottom:-1px">Sign in</button>
+            <button onClick="{{ toSignup }}" style="background:none;border:none;padding:0 0 12px;cursor:pointer;font-family:'Jost';font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#342A2B;opacity:{{ signupOp }};border-bottom:1px solid {{ signupLine }};margin-bottom:-1px">Create account</button>
+          </div>
+          <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(30px,3.4vw,40px);line-height:1.05;margin:0 0 10px">{{ authTitle }}</h1>
+          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.6;opacity:.7;margin:0 0 30px">{{ authSub }}</p>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <sc-if value="{{ isSignup }}" hint-placeholder-val="{{ false }}">
+              <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Full name</span>
+                <input value="{{ name }}" onChange="{{ setName }}" placeholder="Your name" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+            </sc-if>
+            <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Email</span>
+              <input value="{{ email }}" onChange="{{ setEmail }}" placeholder="you@example.com" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:7px"><span style="display:flex;justify-content:space-between;font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6"><span>Password</span><sc-if value="{{ isSignin }}" hint-placeholder-val="{{ true }}"><a href="#">Forgot?</a></sc-if></span>
+              <input type="password" value="{{ pw }}" onChange="{{ setPw }}" placeholder="At least 8 characters" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+          </div>
+
+          <sc-if value="{{ authError }}" hint-placeholder-val="{{ false }}">
+            <p style="font-family:'Hanken Grotesk';font-size:13px;color:#854C57;margin:14px 0 0">{{ authError }}</p>
+          </sc-if>
+
+          <button onClick="{{ submitAuth }}" style="width:100%;margin-top:26px;background:#342A2B;color:#FBFDFD;border:none;padding:17px;cursor:pointer;font-family:'Jost';font-size:11px;letter-spacing:.3em;text-transform:uppercase" style-hover="background:#854C57">{{ authCta }}</button>
+
+          <div style="display:flex;align-items:center;gap:14px;margin:26px 0;font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.45"><span style="flex:1;height:1px;background:#342A2B"></span>or<span style="flex:1;height:1px;background:#342A2B"></span></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button onClick="{{ submitSocial }}" style="width:100%;background:transparent;color:#342A2B;border:1px solid rgba(52,42,43,.3);padding:15px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase" style-hover="border-color:#342A2B">Continue with Google</button>
+            <button onClick="{{ submitSocial }}" style="width:100%;background:transparent;color:#342A2B;border:1px solid rgba(52,42,43,.3);padding:15px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase" style-hover="border-color:#342A2B">Continue with Apple</button>
+          </div>
+          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:12px;line-height:1.6;opacity:.55;margin:24px 0 0">By continuing you agree to the <a href="#" style="border-bottom:1px solid rgba(52,42,43,.4)">Terms</a> and <a href="#" style="border-bottom:1px solid rgba(52,42,43,.4)">Privacy Policy</a>.</p>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- CHOOSE PLAN -->
+  <sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;max-width:1180px;margin:0 auto;width:100%;padding:clamp(40px,6vw,84px) clamp(24px,5vw,64px)">
+      <div style="text-align:center;margin-bottom:clamp(30px,4vw,48px)">
+        <p style="font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 16px">Welcome, {{ firstName }}</p>
+        <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(34px,4.6vw,58px);line-height:1.02;margin:0 0 26px">Choose your membership.</h1>
+        <div style="display:inline-flex;border:1px solid rgba(52,42,43,.24)">
+          <button onClick="{{ setAnnual }}" style="border:none;padding:11px 22px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;background:{{ annualBg }};color:{{ annualFg }}">Annual · save 17%</button>
+          <button onClick="{{ setMonthly }}" style="border:none;padding:11px 22px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;background:{{ monthlyBg }};color:{{ monthlyFg }}">Monthly</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(16px,2.4vw,26px)">
+        <sc-for list="{{ plans }}" as="p" hint-placeholder-count="3">
+          <div style="border:1px solid {{ p.border }};background:{{ p.bg }};color:{{ p.fg }};padding:clamp(26px,3vw,36px);display:flex;flex-direction:column">
+            <p style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:{{ p.tagColor }};margin:0 0 12px">{{ p.tag }}</p>
+            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:28px;margin:0">{{ p.name }}</p>
+            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:46px;line-height:1;margin:16px 0 4px">{{ p.price }}<span style="font-size:17px;font-style:italic"> {{ p.per }}</span></p>
+            <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:13px;opacity:.7;margin:0 0 22px">{{ p.billing }}</p>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px;border-top:1px solid {{ p.rule }};padding-top:20px">
+              <sc-for list="{{ p.perks }}" as="pk" hint-placeholder-count="4">
+                <span style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.45;display:flex;gap:10px"><span style="color:#BD868A">—</span>{{ pk }}</span>
+              </sc-for>
+            </div>
+            <button onClick="{{ p.onClick }}" style="margin-top:auto;width:100%;border:1px solid {{ p.ctaBorder }};background:{{ p.ctaBg }};color:{{ p.ctaFg }};padding:15px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase" style-hover="opacity:.8">{{ p.cta }}</button>
+          </div>
+        </sc-for>
+      </div>
+      <p style="text-align:center;font-family:'Hanken Grotesk';font-weight:300;font-size:12px;opacity:.55;margin:30px 0 0">Cancel anytime from your account. Prices include VAT where applicable.</p>
+    </div>
+  </sc-if>
+
+  <!-- CHECKOUT -->
+  <sc-if value="{{ isCheckout }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;max-width:1120px;margin:0 auto;width:100%;padding:clamp(36px,5vw,72px) clamp(24px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(32px,5vw,72px);align-items:start">
+      <div>
+        <button onClick="{{ toPlan }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#342A2B;opacity:.6;margin-bottom:26px">← Change plan</button>
+        <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(30px,3.6vw,44px);line-height:1.05;margin:0 0 30px">Payment</h1>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Email</span>
+            <input value="{{ email }}" onChange="{{ setEmail }}" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+          <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Card number</span>
+            <input value="{{ card }}" onChange="{{ setCard }}" inputMode="numeric" placeholder="1234 1234 1234 1234" style="font-family:'Hanken Grotesk';font-size:15px;letter-spacing:.06em;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Expiry</span>
+              <input value="{{ exp }}" onChange="{{ setExp }}" placeholder="MM / YY" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none;min-width:0"></label>
+            <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">CVC</span>
+              <input value="{{ cvc }}" onChange="{{ setCvc }}" placeholder="123" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none;min-width:0"></label>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Name on card</span>
+            <input value="{{ name }}" onChange="{{ setName }}" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+          <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Country</span>
+            <select value="{{ country }}" onChange="{{ setCountry }}" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none">
+              <option>Italy</option><option>México</option><option>United States</option><option>United Kingdom</option><option>France</option><option>Spain</option><option>Germany</option><option>Switzerland</option>
+            </select></label>
+        </div>
+
+        <sc-if value="{{ payError }}" hint-placeholder-val="{{ false }}">
+          <p style="font-family:'Hanken Grotesk';font-size:13px;color:#854C57;margin:14px 0 0">{{ payError }}</p>
+        </sc-if>
+
+        <button onClick="{{ pay }}" style="width:100%;margin-top:26px;background:#342A2B;color:#FBFDFD;border:none;padding:18px;cursor:pointer;font-family:'Jost';font-size:11px;letter-spacing:.3em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:12px" style-hover="background:#854C57">
+          <sc-if value="{{ paying }}" hint-placeholder-val="{{ false }}"><span style="width:14px;height:14px;border:1px solid rgba(251,253,253,.4);border-top-color:#FBFDFD;border-radius:50%;animation:alcSpin .8s linear infinite"></span></sc-if>
+          <span>{{ payCta }}</span>
+        </button>
+        <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:12px;line-height:1.6;opacity:.55;margin:18px 0 0">Payments are processed securely by Stripe. ALCHIMIE never stores your card details. Renews automatically; cancel anytime.</p>
+      </div>
+
+      <aside style="background:#342A2B;color:#F5F7F7;padding:clamp(28px,3.4vw,42px)">
+        <p style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#D7ABAE;margin:0 0 14px">Your membership</p>
+        <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:32px;margin:0">{{ chosen.name }}</p>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.75;margin:6px 0 24px">{{ chosen.billing }}</p>
+        <div style="display:flex;flex-direction:column;gap:9px;border-top:1px solid rgba(245,247,247,.16);padding-top:20px;margin-bottom:24px">
+          <sc-for list="{{ chosen.perks }}" as="pk" hint-placeholder-count="4">
+            <span style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;display:flex;gap:10px;opacity:.85"><span style="color:#BD868A">—</span>{{ pk }}</span>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:22px">
+          <input value="{{ promo }}" onChange="{{ setPromo }}" placeholder="Promo code" style="flex:1;min-width:0;font-family:'Jost';font-size:13px;letter-spacing:.08em;padding:12px 14px;border:1px solid rgba(245,247,247,.3);background:transparent;color:#F5F7F7;outline:none">
+          <button onClick="{{ applyPromo }}" style="border:1px solid rgba(245,247,247,.5);background:transparent;color:#F5F7F7;padding:0 18px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase" style-hover="background:#F5F7F7;color:#342A2B">Apply</button>
+        </div>
+        <sc-if value="{{ promoMsg }}" hint-placeholder-val="{{ false }}">
+          <p style="font-family:'Hanken Grotesk';font-size:12px;color:#D7ABAE;margin:-10px 0 18px">{{ promoMsg }}</p>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;gap:10px;font-family:'Hanken Grotesk';font-weight:300;font-size:14px;border-top:1px solid rgba(245,247,247,.16);padding-top:18px">
+          <div style="display:flex;justify-content:space-between"><span style="opacity:.7">Subtotal</span><span>{{ subtotal }}</span></div>
+          <sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;justify-content:space-between;color:#D7ABAE"><span>Founding member · 20%</span><span>{{ discount }}</span></div>
+          </sc-if>
+          <div style="display:flex;justify-content:space-between;opacity:.7"><span>VAT</span><span>Included</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(245,247,247,.16);margin-top:18px;padding-top:18px">
+          <span style="font-size:10px;letter-spacing:.28em;text-transform:uppercase">Due today</span>
+          <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:34px">{{ total }}</span>
+        </div>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- APPLICATION (Inner Circle) -->
+  <sc-if value="{{ isApply }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;max-width:640px;margin:0 auto;width:100%;padding:clamp(40px,6vw,84px) clamp(24px,5vw,64px)">
+      <button onClick="{{ toPlan }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#342A2B;opacity:.6;margin-bottom:26px">← Change plan</button>
+      <p style="font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 16px">Inner Circle · By invitation</p>
+      <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(32px,4vw,48px);line-height:1.05;margin:0 0 14px">Tell us about your journey.</h1>
+      <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.6;opacity:.7;margin:0 0 30px">We review every application personally and reply within five days. You are only charged once accepted.</p>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Where do you live?</span>
+          <input placeholder="City, country" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+        <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">What are you seeking this year?</span>
+          <textarea rows="4" placeholder="Rest, a practice, a ceremony, a place to return to…" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none;resize:vertical"></textarea></label>
+        <label style="display:flex;flex-direction:column;gap:7px"><span style="font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.6">Referred by (optional)</span>
+          <input placeholder="A member's name" style="font-family:'Hanken Grotesk';font-size:15px;padding:14px 16px;border:1px solid rgba(52,42,43,.24);background:#FBFDFD;color:#342A2B;outline:none"></label>
+      </div>
+      <button onClick="{{ submitApply }}" style="width:100%;margin-top:26px;background:#342A2B;color:#FBFDFD;border:none;padding:17px;cursor:pointer;font-family:'Jost';font-size:11px;letter-spacing:.3em;text-transform:uppercase" style-hover="background:#854C57">Send application</button>
+    </div>
+  </sc-if>
+
+  <!-- CONFIRMATION -->
+  <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:clamp(48px,8vw,110px) clamp(24px,5vw,64px)">
+      <div style="max-width:560px">
+        <img src="./assets/alchimie-monogram-black.png" alt="" style="height:44px;width:auto;margin:0 auto 34px;display:block">
+        <p style="font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 18px">{{ doneTag }}</p>
+        <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(36px,5vw,62px);line-height:1.02;margin:0 0 20px">{{ doneTitle }}</h1>
+        <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:18px;line-height:1.55;opacity:.8;margin:0 0 36px">{{ doneBody }}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+          <button onClick="{{ toAccount }}" style="background:#342A2B;color:#FBFDFD;border:none;padding:16px 32px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase" style-hover="background:#854C57">Go to my account</button>
+          <a href="Alchimie Platform v2.dc.html" style="border:1px solid #342A2B;padding:15px 32px;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase" style-hover="background:#342A2B;color:#FBFDFD">Explore the collection</a>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ACCOUNT -->
+  <sc-if value="{{ isAccount }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;max-width:1180px;margin:0 auto;width:100%;padding:clamp(40px,6vw,80px) clamp(24px,5vw,64px)">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid #342A2B;padding-bottom:24px;margin-bottom:clamp(30px,4vw,48px)">
+        <div>
+          <p style="font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 14px">My account</p>
+          <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:clamp(34px,4.4vw,54px);line-height:1;margin:0">Hello, {{ firstName }}.</h1>
+        </div>
+        <button onClick="{{ signOut }}" style="background:none;border:none;border-bottom:1px solid #342A2B;padding:0 0 4px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#342A2B">Sign out</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,2.6vw,30px)">
+        <div style="background:#342A2B;color:#F5F7F7;padding:clamp(26px,3vw,36px)">
+          <p style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#D7ABAE;margin:0 0 14px">Membership</p>
+          <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:32px;margin:0">{{ acct.plan }}</p>
+          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;opacity:.75;margin:8px 0 24px">{{ acct.status }}</p>
+          <div style="display:flex;flex-direction:column;gap:10px;font-family:'Hanken Grotesk';font-weight:300;font-size:14px;border-top:1px solid rgba(245,247,247,.16);padding-top:18px">
+            <div style="display:flex;justify-content:space-between"><span style="opacity:.7">Next payment</span><span>{{ acct.next }}</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="opacity:.7">Card</span><span>{{ acct.card }}</span></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:26px">
+            <button onClick="{{ toPlan }}" style="background:none;border:none;border-bottom:1px solid #F5F7F7;padding:0 0 4px;cursor:pointer;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#F5F7F7">Change plan</button>
+            <a href="#" style="border-bottom:1px solid rgba(245,247,247,.5);padding-bottom:4px;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#F5F7F7">Manage billing</a>
+          </div>
+        </div>
+
+        <div style="border:1px solid rgba(52,42,43,.18);padding:clamp(26px,3vw,36px)">
+          <p style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#854C57;margin:0 0 18px">Unlocked for you</p>
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ unlocks }}" as="u" hint-placeholder-count="4">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:14px 0;border-bottom:1px solid rgba(52,42,43,.12)">
+                <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-variation-settings:'opsz' 15;font-size:19px">{{ u.title }}</span>
+                <span style="font-size:9px;letter-spacing:.24em;text-transform:uppercase;opacity:{{ u.op }}">{{ u.state }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="border:1px solid rgba(52,42,43,.18);padding:clamp(26px,3vw,36px)">
+          <p style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#854C57;margin:0 0 18px">Profile</p>
+          <div style="display:flex;flex-direction:column;gap:12px;font-family:'Hanken Grotesk';font-weight:300;font-size:14px">
+            <div style="display:flex;justify-content:space-between;gap:12px"><span style="opacity:.6">Name</span><span>{{ name }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px"><span style="opacity:.6">Email</span><span style="overflow:hidden;text-overflow:ellipsis">{{ email }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px"><span style="opacity:.6">Country</span><span>{{ country }}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px"><span style="opacity:.6">Circle letter</span><span>Subscribed</span></div>
+          </div>
+          <a href="#" style="display:inline-block;margin-top:26px;border-bottom:1px solid #342A2B;padding-bottom:4px;font-size:10px;letter-spacing:.26em;text-transform:uppercase">Edit profile</a>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  </div>
+
+  <footer style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:20px clamp(18px,4vw,56px);border-top:1px solid rgba(52,42,43,.1);font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.55">
+    <span>© MMXXVI ALCHIMIE</span>
+    <div style="display:flex;gap:22px"><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Help</a></div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PLANS = {
+  traveller:{ id:'traveller', tag:'Free', name:'Traveller', perks:['The public catalogue','The Journal, in full','Monthly Circle letter'] },
+  member:{ id:'member', tag:'Most chosen', name:'Member', perks:['Member rates at every house','The private index','Priority on gatherings','Saved Soul Profile & matches'] },
+  inner:{ id:'inner', tag:'By invitation', name:'Inner Circle', perks:['Everything in Member','A private concierge','Journeys composed for you','Founder dinners worldwide'] },
+};
+const PRICE = { member:{ annual:24, monthly:29 }, inner:{ annual:180, monthly:210 } };
+const STEP_IDX = { auth:0, plan:1, checkout:2, apply:2, done:3, account:3 };
+const eur = n => '€' + n.toLocaleString('en-US',{ minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits:2 });
+
+class Component extends DCLogic {
+  state = { step:'auth', mode:'signup', name:'', email:'', pw:'', authError:'', cycle:'annual', plan:'member',
+    card:'', exp:'', cvc:'', country:'Italy', promo:'', promoOn:false, promoMsg:'', payError:'', paying:false, applied:false };
+
+  componentDidMount() {
+    try {
+      const s = JSON.parse(localStorage.getItem('alchimie-account') || 'null');
+      if (s) this.setState(s);
+      const q = new URLSearchParams(location.search).get('plan');
+      if (q && PLANS[q]) this.setState({ plan:q });
+    } catch(e){}
+  }
+  save(patch) {
+    this.setState(patch, () => {
+      const { step, mode, name, email, cycle, plan, country, promoOn, applied } = this.state;
+      try { localStorage.setItem('alchimie-account', JSON.stringify({ step, mode, name, email, cycle, plan, country, promoOn, applied })); } catch(e){}
+    });
+  }
+  submitAuth() {
+    const { mode, name, email, pw } = this.state;
+    if (mode==='signup' && !name.trim()) return this.setState({ authError:'Please add your name.' });
+    if (!/.+@.+\..+/.test(email)) return this.setState({ authError:'Please enter a valid email.' });
+    if (pw.length < 8) return this.setState({ authError:'Password needs at least 8 characters.' });
+    this.save({ authError:'', pw:'', name: name || email.split('@')[0], step: mode==='signin' ? 'account' : 'plan' });
+  }
+  choose(id) {
+    if (id==='traveller') return this.save({ plan:id, step:'done' });
+    if (id==='inner') return this.save({ plan:id, step:'apply' });
+    this.save({ plan:id, step:'checkout' });
+  }
+  amounts() {
+    const { plan, cycle, promoOn } = this.state;
+    const p = PRICE[plan]; if (!p) return { sub:0, disc:0, total:0 };
+    const sub = cycle==='annual' ? p.annual*12 : p.monthly;
+    const disc = promoOn ? Math.round(sub*0.2*100)/100 : 0;
+    return { sub, disc, total: sub - disc };
+  }
+  pay() {
+    const { card, exp, cvc, name } = this.state;
+    if (card.replace(/\s/g,'').length < 15) return this.setState({ payError:'Please check your card number.' });
+    if (!/^\d{2}\s?\/\s?\d{2}$/.test(exp.trim())) return this.setState({ payError:'Expiry should look like MM / YY.' });
+    if (cvc.length < 3) return this.setState({ payError:'Please check the CVC.' });
+    if (!name.trim()) return this.setState({ payError:'Please add the name on the card.' });
+    this.setState({ payError:'', paying:true });
+    this._t = setTimeout(() => { this.setState({ paying:false }); this.save({ step:'done' }); }, 1400);
+  }
+  componentWillUnmount(){ clearTimeout(this._t); }
+
+  renderVals() {
+    const s = this.state, plan = PLANS[s.plan] || PLANS.member;
+    const idx = STEP_IDX[s.step];
+    const labels = ['Account','Plan','Payment','Welcome'];
+    const set = k => e => this.setState({ [k]: e.target.value });
+    const fmtCard = e => this.setState({ card: e.target.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim() });
+    const fmtExp = e => { let v = e.target.value.replace(/\D/g,'').slice(0,4); if (v.length>2) v = v.slice(0,2)+' / '+v.slice(2); this.setState({ exp:v }); };
+    const a = this.amounts();
+    const annual = s.cycle==='annual';
+    const priceOf = id => id==='traveller' ? '€0' : eur(PRICE[id][annual?'annual':'monthly']);
+    const billingOf = id => id==='traveller' ? 'Always open' : id==='inner' ? 'Membership by application' : annual ? `Billed annually · ${eur(PRICE[id].annual*12)}` : 'Billed monthly';
+
+    const plans = ['traveller','member','inner'].map(id => {
+      const hi = id==='member';
+      return { ...PLANS[id], price: priceOf(id), per: id==='traveller' ? '' : '/ mo', billing: billingOf(id),
+        bg: hi ? '#342A2B' : 'transparent', fg: hi ? '#F5F7F7' : '#342A2B', border: hi ? '#342A2B' : 'rgba(52,42,43,.2)',
+        tagColor: hi ? '#D7ABAE' : '#854C57', rule: hi ? 'rgba(245,247,247,.16)' : 'rgba(52,42,43,.14)',
+        ctaBg: hi ? '#F5F7F7' : 'transparent', ctaFg: '#342A2B', ctaBorder: hi ? '#F5F7F7' : '#342A2B',
+        cta: id==='traveller' ? 'Continue free' : id==='inner' ? 'Apply' : 'Become a member',
+        onClick: () => this.choose(id) };
+    });
+
+    const paid = s.plan==='member';
+    const doneMap = {
+      member:{ tag:'Payment received', title:'Welcome to the circle.', body:`Your Member access is open. A receipt is on its way to ${s.email || 'your inbox'}.` },
+      inner:{ tag:'Application received', title:'Thank you for writing.', body:'We read every application personally and will reply within five days.' },
+      traveller:{ tag:'Profile created', title:'Welcome, traveller.', body:'The public catalogue and the Journal are yours. Upgrade whenever you feel called.' },
+    };
+    const d = doneMap[s.plan] || doneMap.member;
+    const nextDate = new Date(Date.now() + (annual?365:30)*864e5).toLocaleDateString('en-GB',{ day:'numeric', month:'long', year:'numeric' });
+
+    return {
+      step: s.step,
+      steps: labels.map((l,i) => ({ n: String(i+1).padStart(2,'0'), label:l, cls: i===idx ? 'alc-steplabel alc-steplabel-on' : 'alc-steplabel', op: i===idx ? 1 : i<idx ? .55 : .3 })),
+      isAuth: s.step==='auth', isPlan: s.step==='plan', isCheckout: s.step==='checkout', isApply: s.step==='apply', isDone: s.step==='done', isAccount: s.step==='account',
+      isSignin: s.mode==='signin', isSignup: s.mode==='signup',
+      signinOp: s.mode==='signin'?1:.45, signupOp: s.mode==='signup'?1:.45,
+      signinLine: s.mode==='signin'?'#342A2B':'transparent', signupLine: s.mode==='signup'?'#342A2B':'transparent',
+      toSignin: () => this.setState({ mode:'signin', authError:'' }), toSignup: () => this.setState({ mode:'signup', authError:'' }),
+      authTitle: s.mode==='signin' ? 'Welcome back.' : 'Begin your journey.',
+      authSub: s.mode==='signin' ? 'Sign in to your saved places, matches and member rates.' : 'Create your profile, then choose how you would like to belong.',
+      authCta: s.mode==='signin' ? 'Sign in' : 'Create account',
+      authError: s.authError,
+      name: s.name, email: s.email, pw: s.pw, card: s.card, exp: s.exp, cvc: s.cvc, country: s.country, promo: s.promo,
+      setName: set('name'), setEmail: set('email'), setPw: set('pw'), setCvc: e => this.setState({ cvc: e.target.value.replace(/\D/g,'').slice(0,4) }),
+      setCard: fmtCard, setExp: fmtExp, setCountry: e => this.save({ country: e.target.value }), setPromo: set('promo'),
+      submitAuth: () => this.submitAuth(),
+      submitSocial: () => this.save({ name: s.name || 'Traveller', email: s.email || 'you@example.com', step:'plan' }),
+      firstName: (s.name || 'traveller').split(' ')[0],
+      setAnnual: () => this.save({ cycle:'annual' }), setMonthly: () => this.save({ cycle:'monthly' }),
+      annualBg: annual?'#342A2B':'transparent', annualFg: annual?'#FBFDFD':'#342A2B',
+      monthlyBg: annual?'transparent':'#342A2B', monthlyFg: annual?'#342A2B':'#FBFDFD',
+      plans,
+      chosen: { name: plan.name, perks: plan.perks, billing: billingOf(plan.id) },
+      subtotal: eur(a.sub), discount: '−' + eur(a.disc), total: eur(a.total), hasDiscount: s.promoOn,
+      applyPromo: () => s.promo.trim().toUpperCase()==='FOUNDING' ? this.save({ promoOn:true, promoMsg:'Founding member rate applied.' }) : this.setState({ promoOn:false, promoMsg:'That code isn’t valid. Try FOUNDING.' }),
+      promoMsg: s.promoMsg,
+      pay: () => this.pay(), paying: s.paying, payCta: s.paying ? 'Processing' : `Pay ${eur(a.total)}`, payError: s.payError,
+      submitApply: () => this.save({ step:'done', applied:true }),
+      doneTag: d.tag, doneTitle: d.title, doneBody: d.body,
+      toPlan: () => this.save({ step:'plan' }), toAccount: () => this.save({ step:'account' }),
+      signOut: () => this.save({ step:'auth', mode:'signin', name:'', email:'', plan:'member', promoOn:false }),
+      acct: {
+        plan: plan.name,
+        status: s.plan==='inner' ? 'Application under review' : s.plan==='traveller' ? 'Free profile' : 'Active',
+        next: paid ? `${eur(a.total)} · ${nextDate}` : '—',
+        card: paid && s.card ? `•••• ${s.card.replace(/\s/g,'').slice(-4)}` : '—',
+      },
+      unlocks: [
+        { title:'The public catalogue', state:'Open', op:.9 },
+        { title:'The private index', state: paid ? 'Open' : 'Members', op: paid ? .9 : .4 },
+        { title:'Member rates', state: paid ? 'Open' : 'Members', op: paid ? .9 : .4 },
+        { title:'Private concierge', state: s.plan==='inner' ? 'Pending' : 'Inner Circle', op:.4 },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
