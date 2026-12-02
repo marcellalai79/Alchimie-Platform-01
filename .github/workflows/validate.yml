@@ -1,0 +1,65 @@
+name: Validate site and database
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the submission client
+        run: node --test tests/*.test.cjs
+      - name: Build the static site
+        env:
+          SUPABASE_URL: https://ci.example.invalid
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
+        run: node scripts/build-hosting.mjs --require-config
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: '3.5.0'
+      - name: Adopt the existing schema, deploy twice and test the database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+          PGDATABASE: postgres
+        shell: bash
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated;'
+          # Production began with this migration applied through the SQL Editor.
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202000000_form_submissions.sql
+          export SUPABASE_DB_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE?sslmode=disable"
+          bash scripts/deploy-supabase.sh
+          bash scripts/deploy-supabase.sh
+
+          printf '%s\n' supabase/migrations/*.sql | sed -E 's|^.*/([0-9]+)_.*\.sql$|\1|' > "$RUNNER_TEMP/expected-migrations"
+          psql -XAt -v ON_ERROR_STOP=1 -c 'SELECT version FROM supabase_migrations.schema_migrations ORDER BY version' |
+            diff -u "$RUNNER_TEMP/expected-migrations" -
+          for file in supabase/tests/*.sql; do
+            echo "Running $file"
+            psql -X -v ON_ERROR_STOP=1 -f "$file"
+          done

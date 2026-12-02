@@ -39,6 +39,10 @@ For a new Supabase Free project with the Data API enabled, run [the SQL migratio
 
 Run `node --test tests/submissions.test.cjs` to check the client contract and retry behavior. The [database checks](supabase/tests/form_submissions.sql) exercise the RPC and role permissions inside a transaction that rolls back.
 
+## Deploy through GitHub Actions
+
+Pull requests to `main` validate the static site and database migrations. Pushing to `main` applies pending Supabase migrations, deploys to Firebase Hosting and checks the published files. The same release can be started from the Actions tab. Configure the `production` environment before the first deployment. [GitHub Actions setup and operations](docs/github-actions.md)
+
 ## Deploy to Firebase Hosting on Spark
 
 The default Alchimie project is `alchimie-platform-01` on Spark. This repository configures classic Firebase Hosting for static files. Install the Firebase CLI and authenticate the account that manages the target project. [Firebase Hosting setup](https://firebase.google.com/docs/hosting/quickstart) · [Firebase plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)

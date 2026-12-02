@@ -1,0 +1,69 @@
+name: Publish Firebase Hosting
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://alchimie-platform-01.web.app
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install Firebase CLI
+        run: npm install --global --no-audit --no-fund firebase-tools@15.37.0
+
+      - name: Check production configuration
+        env:
+          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          PUBLIC_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          : "${PROVIDER:?Set the GCP_WORKLOAD_IDENTITY_PROVIDER Actions variable}"
+          : "${ACCOUNT:?Set the FIREBASE_DEPLOY_SERVICE_ACCOUNT Actions variable}"
+          : "${PUBLIC_KEY:?Set the SUPABASE_PUBLISHABLE_KEY Actions variable}"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: alchimie-platform-01
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Verify the release still matches main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/check-release.sh
+
+      - name: Build and deploy the production site
+        env:
+          SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: firebase deploy --only hosting --project alchimie-platform-01 --non-interactive
+
+      - name: Check published files against this release
+        shell: bash
+        run: |
+          site=https://alchimie-platform-01.web.app
+          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' alchimie-config.js; do
+            public_path="${file// /%20}"
+            if [[ "$file" == index.html ]]; then public_path=''; fi
+            curl --fail --silent --show-error --retry 3 --max-time 20 "$site/$public_path?release=$GITHUB_SHA" |
+              cmp "dist/hosting/$file" -
+          done
