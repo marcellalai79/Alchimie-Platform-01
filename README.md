@@ -2,10 +2,10 @@
 
 The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and membership, together with the Journey App and Account pages.
 
-[Open the live platform](https://alchimie-platform-01.web.app)
+[Open the live platform](https://alchimiejourney.com)
 
 ## Pages
-- `Alchimie Platform v2.dc.html`: the main platform (home, catalogue, journal, profile, community, membership)
+- `index.html` serves the main platform at `/` (home, catalogue, journal, profile, community, membership). The build also publishes it at the original `Alchimie Platform v2.dc.html` URL for existing bookmarks.
 - `Alchimie Journey App.dc.html`: Soulful Journey matchmaking app
 - `Alchimie Account.dc.html`: account and membership plans
 - `Alchimie Offerings.dc.html`: the two signature offerings (Earth to Heart retreat, The Alchimie Immersion) with enquiry and waiting-list forms
@@ -13,7 +13,7 @@ The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and
 ## Supporting files
 - `venues.js`: the stay library (generated from `alchimie_stay_library.xlsx`)
 - `alchimie-i18n.js`: EN / IT copy
-- `support.js`: runtime that renders the `.dc.html` pages
+- `support.js` renders the DC templates. The Hosting build bundles it with the pinned React and React DOM files in `vendor/react-18.3.1/` so these scripts load from the site's own domain.
 - `manifest.webmanifest`, `sw.js`, `assets/`: app icons, logos and photos
 
 ## Form delivery

@@ -2,10 +2,1301 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Alchimie</title>
-<meta http-equiv="refresh" content="0; url=Alchimie%20Platform%20v2.dc.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alchimie — a soulful journey.</title>
+<link rel="canonical" href="https://alchimiejourney.com/">
+<link rel="preload" as="image" href="./assets/alchimie-hero.jpg" fetchpriority="high">
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  let lang, route;
+  try {
+    lang = localStorage.getItem('alchimie-lang');
+    route = localStorage.getItem('alchimie-v2-route');
+  } catch {}
+  lang = params.get('lang') || lang;
+  route = params.get('section') || route;
+  document.documentElement.lang = lang === 'it' ? 'it' : 'en';
+  if (['catalogue','journal','profile','community','membership'].includes(route)) {
+    document.documentElement.dataset.entryAway = route;
+  }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Jost:wght@300;400;500&amp;family=Libre+Caslon+Text:ital,wght@0,400;1,400&amp;family=Hanken+Grotesk:wght@300;400;500&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:#F5F7F7}
+  a{color:inherit;text-decoration:none}
+  a:hover{color:#854C57}
+  ::selection{background:#BD868A;color:#FBFDFD}
+  @keyframes alcRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+  @keyframes alcMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes alcKen{from{transform:scale(1)}to{transform:scale(1.07)}}
+  .alc-tint{position:absolute;inset:0;background:#b1906a;mix-blend-mode:soft-light;opacity:.15;pointer-events:none;z-index:1}
+  .alc-tint2{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:150px;mix-blend-mode:soft-light;opacity:.16;pointer-events:none;z-index:1}
+  .alc-media{position:relative;overflow:hidden;isolation:isolate}
+  .alc-media img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.8) brightness(1.01) sepia(.12);transition:transform 1.3s cubic-bezier(.2,.7,.2,1)}
+  .alc-card:hover .alc-media img{transform:scale(1.05)}
+  .alc-offer-link{font:500 10px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;background:none;color:#342A2B;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer}
+  .alc-offer-link:hover{color:#854C57}
+  .alc-cta:hover{opacity:.6}
+  .alc-fill:hover{background:#854C57 !important;color:#FBFDFD !important}
+  .alc-out:hover{background:#342A2B !important;color:#FBFDFD !important}
+  .alc-masthead{position:sticky;top:0;z-index:50;padding:13px clamp(18px,4vw,56px);background:rgba(245,247,247,.86);backdrop-filter:blur(12px);border-bottom:1px solid rgba(52,42,43,.1)}
+  .alc-nav-main{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .alc-nav-caption{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.5;flex:1;min-width:0}
+  .alc-home-link{background:none;border:none;padding:0;cursor:pointer;display:flex}
+  .alc-nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex:1}
+  .alc-languages{display:flex;align-items:center;gap:7px;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.24em;text-transform:uppercase}
+  .alc-profile-link{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#342A2B;background:transparent;border:1px solid #342A2B;padding:10px 17px;white-space:nowrap}
+  .alc-member-link{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#FBFDFD;background:#342A2B;border:none;padding:11px 18px;cursor:pointer;white-space:nowrap}
+  .alc-nav-links{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2.4vw,40px);margin-top:12px;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase}
+  .alc-cover{position:relative;min-height:min(94svh,900px);display:flex;background:#342A2B;color:#F5F7F7}
+  .alc-cover-image{position:absolute;inset:0;animation:alcKen 24s ease-in-out infinite alternate;width:100%;height:100%;object-fit:cover}
+  .alc-cover-shade{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 26%,rgba(20,15,13,.06) 50%,rgba(20,15,13,.66) 100%)}
+  .alc-cover-rail{position:absolute;left:clamp(14px,2.4vw,30px);top:50%;transform:translateY(-50%);z-index:3;writing-mode:vertical-rl;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.34em;text-transform:uppercase;opacity:.7}
+  .alc-cover-inner{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(40px,7vw,80px);padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(34px,5vw,58px)}
+  .alc-cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .alc-cover-top .alc-cover-logo{height:clamp(30px,6.4vw,84px);width:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))}
+  .alc-cover-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:clamp(28px,5vw,64px)}
+  .alc-cover-story{flex:1 1 min(100%,520px)}
+  .alc-cover-intro{font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.7vw,19px);margin:0 0 14px;opacity:.9;line-height:1.55}
+  .alc-cover-heading{font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(36px,6vw,74px);line-height:1;margin:0 0 18px;text-transform:lowercase;text-wrap:pretty;color:#D7ABAE;font-variation-settings:'opsz' 15}
+  .alc-cover-dek{font-family:'Hanken Grotesk',sans-serif;font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;opacity:.82;max-width:46ch;margin:0 0 26px;text-wrap:pretty}
+  .alc-cover-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .alc-cover-catalogue{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px 30px;background:#F5F7F7;color:#342A2B;border:none;cursor:pointer}
+  .alc-cover-profile{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#F5F7F7;background:none;border:none;border-bottom:1px solid #F5F7F7;padding:0 0 4px;cursor:pointer}
+  .alc-cover-featured{flex:0 1 340px;min-width:min(100%,260px);border-top:1px solid rgba(245,247,247,.4);padding-top:14px}
+  .alc-cover-featured-label{font-family:'Jost',sans-serif;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;opacity:.65;margin:0 0 4px}
+  .alc-cover-place{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid rgba(245,247,247,.2);color:#F5F7F7}
+  .alc-cover-category{font-family:'Jost',sans-serif;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.75}
+  .alc-cover-place-name{font-family:'Bodoni Moda',serif;font-size:clamp(17px,2.2vw,20px);text-align:right;font-weight:560;font-variation-settings:'opsz' 15}
+  x-dc{display:none!important}
+  .alc-platform,.alc-entry{font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  .alc-it,html[lang=it] .alc-en,.alc-entry[hidden],html[data-entry-away] .alc-entry .alc-cover{display:none}
+  html[lang=it] .alc-it{display:inline}
+  .alc-entry .alc-navrow a{font:inherit;letter-spacing:inherit;text-transform:uppercase;white-space:nowrap;opacity:.65;padding:0 0 3px;border-bottom:1px solid transparent}
+  .alc-entry .alc-navrow a:first-child{opacity:1;border-color:#BD868A}
+  .alc-masthead :focus-visible,.alc-cover :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  @media (max-width:900px){
+    .alc-nav-tag{display:none}
+    .alc-brand{flex:1;justify-content:flex-start}
+    .alc-navrow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .alc-navrow::-webkit-scrollbar{display:none}
+    .alc-navrow button{padding:6px 0 5px !important}
+    .alc-issue-rail{display:none}
+    .alc-hero{min-height:auto !important}
+    .alc-featured{flex:1 1 100% !important}
+  }
+  @media (max-width:1024px){
+    .alc-hero{min-height:min(84svh,760px) !important}
+  }
+  @media (max-width:900px){
+    .alc-hero{min-height:min(88svh,680px) !important}
+    .alc-navrow button,.alc-entry .alc-navrow a{min-height:44px;display:flex;align-items:center}
+    .alc-navrow{margin-top:5px}
+    .alc-filter button{min-height:44px}
+  }
+  @media (max-width:560px){
+    .alc-cover-shade{background:linear-gradient(180deg,rgba(20,15,13,.44) 0%,rgba(20,15,13,.24) 23%,rgba(20,15,13,.64) 43%,rgba(20,15,13,.68) 68%,rgba(20,15,13,.75) 100%)}
+    .alc-member{padding:11px 13px !important;letter-spacing:.16em !important}
+    .alc-hide-sm{display:none !important}
+    .alc-gather span[data-alc-status]{margin-left:0 !important}
+    .alc-triptych{grid-template-columns:1fr 1fr !important}
+    .alc-triptych > div:nth-child(3){grid-column:1 / -1}
+    .alc-hero-top{flex-direction:column;gap:12px !important}
+    .alc-hero-top span{letter-spacing:.24em !important;font-size:9px !important;opacity:.7 !important}
+    .alc-hero-top img{height:52px !important;order:-1}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .alc-cover-image,.alc-platform [style*="alcMarquee"]{animation:none!important}
+  }
+  @media (hover:none){
+    .alc-card:hover .alc-media img{transform:none}
+  }
+</style>
+<script defer src="./alchimie-offers.js"></script>
+<script defer src="./alchimie-config.js"></script>
+<script defer src="./alchimie-submissions.js"></script>
+<script defer src="./venues.js"></script>
+<script defer src="./support.js"></script>
 </head>
 <body>
-<a href="Alchimie%20Platform%20v2.dc.html">Open Alchimie</a>
+<div class="alc-entry" id="first-view">
+  <header class="alc-masthead">
+    <div class="alc-nav-main">
+      <span class="alc-nav-caption alc-nav-tag"><span class="alc-en">Wellness · Hospitality</span><span class="alc-it">Benessere · Ospitalità</span></span>
+      <a href="?section=home" data-entry-action="goHome" class="alc-home-link alc-brand"><img src="./assets/alchimie-monogram-black.png" alt="Alchimie" style="height:clamp(16px,2.2vw,22px);width:auto;display:block"></a>
+      <div class="alc-nav-actions">
+        <div class="alc-languages">
+          <a href="?lang=en" data-entry-action="setEn" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:inherit">EN</a>
+          <span style="opacity:.35">/</span>
+          <a href="?lang=it" data-entry-action="setIt" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:inherit">IT</a>
+        </div>
+        <a href="Alchimie Journey App.dc.html" class="alc-profile-link alc-out alc-member"><span class="alc-en">Find your place</span><span class="alc-it">Trova il tuo luogo</span></a>
+        <a href="?section=membership" data-entry-action="goMembership" class="alc-member-link alc-fill alc-member alc-hide-sm"><span class="alc-en">Become a Member</span><span class="alc-it">Diventa Socio</span></a>
+      </div>
+    </div>
+    <div class="alc-nav-links alc-navrow">
+        <a href="?section=home" data-entry-action="nav-home">Home</a>
+        <a href="?section=catalogue" data-entry-action="nav-catalogue"><span class="alc-en">Catalogue</span><span class="alc-it">Catalogo</span></a>
+        <a href="?section=journal" data-entry-action="nav-journal">The Journal</a>
+        <a href="Alchimie Journey App.dc.html" data-entry-action="nav-profile">Soul Profile</a>
+        <a href="?section=community" data-entry-action="nav-community">Community</a>
+        <a href="?section=membership" data-entry-action="nav-membership">Membership</a>
+    </div>
+  </header>
+
+    <section class="alc-cover alc-media alc-hero">
+      <img src="./assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <div class="alc-tint"></div><div class="alc-tint2"></div>
+      <div class="alc-cover-shade"></div>
+
+      <div class="alc-cover-rail alc-issue-rail">The Wellness Edit · Issue N°01</div>
+
+      <div class="alc-cover-inner">
+        <div class="alc-cover-top alc-hero-top">
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">Worldwide</span>
+          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">Est. MMXXVI</span>
+        </div>
+
+        <div class="alc-cover-bottom">
+          <div class="alc-cover-story">
+            <p class="alc-cover-intro"><span class="alc-en">Joy, freedom &amp; presence</span><span class="alc-it">Gioia, libertà e presenza</span></p>
+            <h1 class="alc-cover-heading">a soulful journey.</h1>
+            <p class="alc-cover-dek"><span class="alc-en">A curator of transformative wellness destinations — handpicked with embodied intention.</span><span class="alc-it">Una selezione di destinazioni di benessere trasformativo, scelte con cura e intenzione.</span></p>
+            <div class="alc-cover-actions">
+              <a href="?section=catalogue" class="alc-cover-catalogue" data-entry-action="goCatalogue"><span class="alc-en">Explore the Edit</span><span class="alc-it">Esplora la selezione</span></a>
+              <a href="Alchimie Journey App.dc.html" class="alc-cover-profile alc-cta" data-entry-action="goProfile"><span class="alc-en">Find your Soul Profile</span><span class="alc-it">Scopri il tuo Soul Profile</span></a>
+            </div>
+          </div>
+
+          <div class="alc-cover-featured alc-featured">
+            <p class="alc-cover-featured-label"><span class="alc-en">Featured Now</span><span class="alc-it">In evidenza</span></p>
+            <a class="alc-cover-place" href="https://bhutan.travel?utm_source=alchimie&amp;utm_medium=affiliate&amp;utm_campaign=home" target="_blank" rel="noopener"><span class="alc-cover-category"><span class="alc-en">Gathering</span><span class="alc-it">Incontro</span></span><span class="alc-cover-place-name">Paro Tsechu Festival</span></a>
+            <a class="alc-cover-place" href="https://alchimie.co/maxja?utm_source=alchimie&amp;utm_medium=affiliate&amp;utm_campaign=home" target="_blank" rel="noopener"><span class="alc-cover-category"><span class="alc-en">Gathering</span><span class="alc-it">Incontro</span></span><span class="alc-cover-place-name">Maxja</span></a>
+            <a class="alc-cover-place" href="https://sixsenses.com?utm_source=alchimie&amp;utm_medium=affiliate&amp;utm_campaign=home" target="_blank" rel="noopener"><span class="alc-cover-category">Hotel</span><span class="alc-cover-place-name">Six Senses Douro Valley</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+</div>
+<noscript><style>.alc-entry .alc-navrow,.alc-entry .alc-languages,.alc-entry .alc-member-link,.alc-entry .alc-cover-catalogue{display:none}</style><p style="text-align:center"><a href="mailto:info@alchimiejourney.com">info@alchimiejourney.com</a></p></noscript>
+<x-dc>
+
+
+<div class="alc-platform">
+
+  <!-- NAV -->
+  <header class="alc-masthead">
+    <div class="alc-nav-main">
+      <span class="alc-nav-caption alc-nav-tag">{{ t.tagline }}</span>
+      <button onClick="{{ goHome }}" data-entry-action="goHome" class="alc-home-link alc-brand"><img src="./assets/alchimie-monogram-black.png" alt="Alchimie" style="height:clamp(16px,2.2vw,22px);width:auto;display:block"></button>
+      <div class="alc-nav-actions">
+        <div class="alc-languages">
+          <button onClick="{{ setEn }}" data-entry-action="setEn" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:{{ enColor }}">EN</button>
+          <span style="opacity:.35">/</span>
+          <button onClick="{{ setIt }}" data-entry-action="setIt" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:{{ itColor }}">IT</button>
+        </div>
+        <a href="Alchimie Journey App.dc.html" class="alc-profile-link alc-out alc-member">{{ t.findPlace }}</a>
+        <button onClick="{{ goMembership }}" data-entry-action="goMembership" class="alc-member-link alc-fill alc-member alc-hide-sm">{{ t.becomeMember }}</button>
+      </div>
+    </div>
+    <div class="alc-nav-links alc-navrow">
+      <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="6">
+        <button onClick="{{ nv.onClick }}" data-entry-action="nav-{{ nv.key }}" style="font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase;background:none;border:none;padding:0 0 3px;cursor:pointer;white-space:nowrap;color:#342A2B;opacity:{{ nv.op }};border-bottom:1px solid {{ nv.line }}">{{ nv.label }}</button>
+      </sc-for>
+    </div>
+  </header>
+
+  <div key="{{ route }}">
+
+  <!-- ================= HOME ================= -->
+  <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+  <div>
+    <section class="alc-cover alc-media alc-hero">
+      <img src="./assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <div class="alc-tint"></div><div class="alc-tint2"></div>
+      <div class="alc-cover-shade"></div>
+
+      <div class="alc-cover-rail alc-issue-rail">{{ t.issue }}</div>
+
+      <div class="alc-cover-inner">
+        <div class="alc-cover-top alc-hero-top">
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.worldwide }}</span>
+          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">Est. MMXXVI</span>
+        </div>
+
+        <div class="alc-cover-bottom">
+          <div class="alc-cover-story">
+            <p class="alc-cover-intro">{{ t.coverRight }}</p>
+            <h1 class="alc-cover-heading">{{ t.h1a }}{{ t.h1b }}</h1>
+            <p class="alc-cover-dek">{{ t.heroDek }}</p>
+            <div class="alc-cover-actions">
+              <button onClick="{{ goCatalogue }}" data-entry-action="goCatalogue" style-hover="background:#EDE0D8" class="alc-cover-catalogue">{{ t.ctaCatalogue }}</button>
+              <button onClick="{{ goProfile }}" data-entry-action="goProfile" class="alc-cover-profile alc-cta">{{ t.ctaProfile }}</button>
+            </div>
+          </div>
+
+          <div class="alc-cover-featured alc-featured">
+            <p class="alc-cover-featured-label">{{ t.featuredNow }}</p>
+            <sc-for list="{{ teasers }}" as="p" hint-placeholder-count="3">
+              <a href="{{ p.bookUrl }}" onClick="{{ p.track }}" target="_blank" rel="noopener" class="alc-cover-place">
+                <span class="alc-cover-category">{{ p.category }}</span>
+                <span class="alc-cover-place-name">{{ p.title }}</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="overflow:hidden;white-space:nowrap;padding:13px 0;background:#FBFDFD;border-bottom:1px solid rgba(52,42,43,.14)">
+      <div style="display:inline-block;animation:alcMarquee 44s linear infinite;font-family:'Jost';font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#854C57">
+        <sc-for list="{{ marquee }}" as="w" hint-placeholder-count="24">
+          <span style="padding:0 20px">{{ w.label }}</span><span style="opacity:.4">·</span>
+        </sc-for>
+      </div>
+    </div>
+
+    <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 20px"><span style="opacity:.55;margin-right:10px">N°01</span>{{ t.letterLabel }}</p>
+      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 34px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.letterTitleA }}{{ t.letterTitleB }}</h2>
+      <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 34px"></div>
+      <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty">{{ t.letterBody }}</p>
+    </section>
+
+    <section class="alc-triptych" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(50%,200px),1fr));min-height:min(60vh,420px)">
+      <sc-for list="{{ triptych }}" as="im" hint-placeholder-count="3">
+        <div class="alc-media" style="min-height:240px"><img loading="lazy" sc-camel-src="{{ im.src }}" alt="" style="filter:{{ im.filter }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+      </sc-for>
+    </section>
+
+    <section style="max-width:900px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
+      <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 30px;text-wrap:pretty">{{ t.quote }}</p>
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0">{{ t.quoteAttr }}</p>
+    </section>
+
+    <section style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) clamp(24px,5vw,64px);border-top:1px solid rgba(52,42,43,.14)">
+      <div style="text-align:center;margin-bottom:clamp(40px,6vw,70px)">
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px"><span style="opacity:.55;margin-right:10px">N°02</span>{{ t.editLabel }}</p>
+        <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 22px;font-variation-settings:'opsz' 15">{{ t.editTitle }}</h2>
+        <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+        <button onClick="{{ goCatalogue }}" class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#342A2B;background:none;border:none;border-bottom:1px solid #342A2B;padding:0 0 4px;cursor:pointer">{{ t.viewAll }}</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:clamp(26px,3vw,44px) clamp(22px,2.4vw,36px)">
+        <sc-for list="{{ homeGrid }}" as="l" hint-placeholder-count="6">
+          <a href="{{ l.bookUrl }}" onClick="{{ l.track }}" target="_blank" rel="noopener" class="alc-card" style="display:block">
+            <div class="alc-media" style="aspect-ratio:4/5;margin-bottom:18px"><img loading="lazy" sc-camel-src="{{ l.image }}" alt="{{ l.title }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px">
+              <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0">{{ l.category }} · {{ l.country }}</p>
+              <span style="font-family:'Jost';font-size:11px;letter-spacing:.12em;opacity:.5">{{ l.priceRange }}</span>
+            </div>
+            <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(22px,2.2vw,28px);line-height:1.08;margin:0 0 6px;font-variation-settings:'opsz' 15">{{ l.title }}</h3>
+            <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:17px;opacity:.68;margin:0 0 10px">{{ l.subtitle }} · {{ l.location }}</p>
+            <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.72;margin:0;text-wrap:pretty">{{ l.description }}</p>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="border-top:1px solid rgba(52,42,43,.14)">
+      <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) clamp(24px,5vw,64px)">
+        <div style="text-align:center;margin-bottom:clamp(40px,6vw,70px)">
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px"><span style="opacity:.55;margin-right:10px">N°03</span>{{ t.journalPreview }}</p>
+          <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0;font-variation-settings:'opsz' 15">{{ t.journalMeta }}</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:clamp(26px,3vw,44px) clamp(22px,2.4vw,36px)">
+          <sc-for list="{{ homeStories }}" as="a" hint-placeholder-count="3">
+            <button onClick="{{ goJournal }}" class="alc-card" style="display:block;text-align:left;background:none;border:none;padding:0;cursor:pointer;color:inherit;width:100%">
+              <div class="alc-media" style="aspect-ratio:3/4;margin-bottom:18px"><img loading="lazy" sc-camel-src="{{ a.image }}" alt="{{ a.title }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+              <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 10px">{{ a.category }} · {{ a.readingTime }}</p>
+              <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(21px,2.2vw,27px);line-height:1.08;margin:0 0 8px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ a.title }}</h3>
+              <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.66;margin:0;text-wrap:pretty">{{ a.subtitle }}</p>
+            </button>
+          </sc-for>
+        </div>
+        <div style="text-align:center;margin-top:clamp(38px,5vw,60px)">
+          <button onClick="{{ goJournal }}" class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#342A2B;background:none;border:none;border-bottom:1px solid #342A2B;padding:0 0 4px;cursor:pointer">{{ t.readAll }}</button>
+        </div>
+      </div>
+    </section>
+
+    <section style="border-top:1px solid rgba(52,42,43,.14)">
+      <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) clamp(24px,5vw,64px)">
+        <div style="text-align:center;margin-bottom:clamp(46px,6vw,80px)">
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px"><span style="opacity:.55;margin-right:10px">N°04</span>{{ t.offeringsLabel }}</p>
+          <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.offeringsTitleA }}<span>{{ t.offeringsTitleB }}</span></h2>
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:32ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.offeringsDek }}</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(26px,3vw,44px)">
+          <sc-for list="{{ offerings }}" as="o" hint-placeholder-count="3">
+            <div class="alc-card" style="display:flex;flex-direction:column">
+              <div class="alc-media" style="aspect-ratio:3/4;margin-bottom:22px"><img loading="lazy" sc-camel-src="{{ o.image }}" alt="{{ o.title }}" style="filter:{{ o.filter }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+              <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 10px">{{ o.sub }}</p>
+              <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(23px,2.6vw,31px);margin:0 0 12px;font-variation-settings:'opsz' 15">{{ o.title }}</h3>
+              <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.72;margin:0 0 14px;text-wrap:pretty">{{ o.desc }}</p>
+              <p style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.55;margin:0 0 20px">{{ o.price }}</p>
+              <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
+                <sc-if value="{{ o.detailsUrl }}">
+                  <a class="alc-offer-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
+                  <a class="alc-offer-link" href="{{ o.enquiryUrl }}">{{ o.cta }}</a>
+                </sc-if>
+                <sc-if value="{{ o.isProfile }}">
+                  <button class="alc-offer-link" onClick="{{ o.onClick }}">{{ o.cta }}</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <section style="border-top:1px solid rgba(52,42,43,.14);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+      <div class="alc-media" style="min-height:min(70vh,440px)"><img loading="lazy" sc-camel-src="{{ circleImg }}" alt=""><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+      <div style="display:flex;flex-direction:column;justify-content:center;padding:clamp(34px,6vw,88px)">
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 20px">{{ t.livingCircle }}</p>
+        <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 28px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.circleTitleA }}<span>{{ t.circleTitleB }}</span></h2>
+        <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;opacity:.82;margin:0 0 34px;max-width:52ch;text-wrap:pretty">{{ t.circleBody }}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:14px">
+          <button onClick="{{ goMembership }}" class="alc-fill" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer">{{ t.joinCircle }}</button>
+          <button onClick="{{ goCommunity }}" class="alc-out" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer">{{ t.enterCommunity }}</button>
+        </div>
+      </div>
+    </section>
+
+    <section style="border-top:1px solid rgba(52,42,43,.14)">
+      <div style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.consultLabel }}</p>
+        <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 30px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.consultTitleA }}<span>{{ t.consultTitleB }}</span></h2>
+        <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 30px"></div>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:40ch;margin:0 auto 40px;line-height:1.5;text-wrap:pretty">{{ t.consultDek }}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(16px,2.4vw,24px);text-align:left">
+          <sc-for list="{{ consultTiers }}" as="c" hint-placeholder-count="3">
+            <div style="border:1px solid rgba(52,42,43,.2);padding:clamp(20px,2.6vw,28px);display:flex;flex-direction:column">
+              <p style="font-family:'Bodoni Moda',serif;font-size:clamp(20px,2.4vw,25px);line-height:1.15;margin:0;font-weight:560;font-variation-settings:'opsz' 15">{{ c.name }}</p>
+              <p style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.5;margin:8px 0 14px">{{ c.dur }}</p>
+              <p style="font-family:'Bodoni Moda',serif;font-size:clamp(26px,3.4vw,34px);line-height:1;margin:0 0 14px;color:#854C57;font-weight:560;font-variation-settings:'opsz' 15">{{ c.price }}</p>
+              <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.78;margin:0 0 22px;text-wrap:pretty">{{ c.desc }}</p>
+              <sc-if value="{{ c.filled }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.onClick }}" class="alc-fill" style="margin-top:auto;width:100%;font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:14px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer">{{ t.consultCta }}</button></sc-if>
+            </div>
+          </sc-for>
+        </div>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.62;margin:26px 0 0">{{ t.consultNote }}</p>
+      </div>
+    </section>
+
+    <section style="background:#342A2B;color:#F5F7F7">
+      <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,124px) clamp(24px,5vw,64px);display:flex;flex-wrap:wrap;gap:44px;align-items:center;justify-content:space-between">
+        <div style="flex:1.6 1 480px">
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;opacity:.6;margin:0 0 22px">{{ t.membershipMeta }}</p>
+          <h2 style="margin:0;display:flex;width:min(100%,380px);flex-direction:column;align-items:flex-start;gap:clamp(9px,1.3vw,16px)">
+<span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(17px,1.9vw,24px);line-height:1;letter-spacing:.02em;color:#F5F7F7;opacity:.85;font-variation-settings:'opsz' 15">{{ t.innerTitleA }}</span>
+<span role="img" aria-label="Alchimie" style="display:block;width:min(100%,380px);aspect-ratio:2325 / 535;background:#F8F1EC;-webkit-mask:url(./assets/alchimie-wordmark.png) center / contain no-repeat;mask:url(./assets/alchimie-wordmark.png) center / contain no-repeat"></span>
+<sc-if value="{{ t.innerTitleB }}" hint-placeholder-val="{{ true }}"><span style="align-self:flex-end;font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:clamp(20px,3vw,38px);line-height:1;letter-spacing:.01em;color:#BD868A">{{ t.innerTitleB }}</span></sc-if>
+</h2>
+        </div>
+        <div style="flex:0 1 380px">
+          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.72;margin:0 0 30px;text-wrap:pretty">{{ t.membershipBody }}</p>
+          <button onClick="{{ goMembership }}" class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 34px;background:#F5F7F7;color:#342A2B;border:none;cursor:pointer">{{ t.innerCta }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  </sc-if>
+
+  <!-- ================= CATALOGUE ================= -->
+  <sc-if value="{{ isCatalogue }}" hint-placeholder-val="{{ false }}">
+  <section style="max-width:1280px;margin:0 auto;padding:clamp(44px,7vw,92px) clamp(24px,5vw,64px) clamp(60px,8vw,110px)">
+    <div style="text-align:center;margin-bottom:clamp(30px,4vw,48px)">
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.catalogueLabel }}</p>
+      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 20px;font-variation-settings:'opsz' 15">{{ t.navCatalogue }}</h2>
+      <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+      <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:38ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.catalogueIntro }}</p>
+    </div>
+
+    <div class="alc-filter" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px">
+      <sc-for list="{{ filterTabs }}" as="tb" hint-placeholder-count="5">
+        <button onClick="{{ tb.onClick }}" style="font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;padding:10px 18px;border:1px solid #342A2B;cursor:pointer;background:{{ tb.bg }};color:{{ tb.fg }}">{{ tb.label }}</button>
+      </sc-for>
+    </div>
+    <div class="alc-filter" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:clamp(30px,4vw,50px)">
+      <sc-for list="{{ pillarTabs }}" as="tb" hint-placeholder-count="4">
+        <button onClick="{{ tb.onClick }}" style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;padding:8px 15px;border:1px solid rgba(52,42,43,.24);cursor:pointer;background:{{ tb.bg }};color:{{ tb.fg }}">{{ tb.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:clamp(26px,3vw,44px) clamp(22px,2.4vw,36px)">
+      <sc-for list="{{ filteredPlaces }}" as="l" hint-placeholder-count="9">
+        <a href="{{ l.bookUrl }}" onClick="{{ l.track }}" target="_blank" rel="noopener" class="alc-card" style="display:block">
+          <div class="alc-media" style="aspect-ratio:4/5;margin-bottom:18px">
+            <img loading="lazy" sc-camel-src="{{ l.image }}" alt="{{ l.title }}"><div class="alc-tint"></div><div class="alc-tint2"></div>
+            <div style="position:absolute;top:14px;left:14px;z-index:2;background:rgba(245,247,247,.9);color:#342A2B;font-family:'Jost';font-size:9px;letter-spacing:.24em;text-transform:uppercase;padding:6px 10px">{{ l.pillarLabel }}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px">
+            <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0">{{ l.category }} · {{ l.country }}</p>
+            <span style="font-family:'Jost';font-size:11px;letter-spacing:.12em;opacity:.5">{{ l.priceRange }}</span>
+          </div>
+          <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(22px,2.2vw,28px);line-height:1.08;margin:0 0 6px;font-variation-settings:'opsz' 15">{{ l.title }}</h3>
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:17px;opacity:.68;margin:0 0 10px">{{ l.subtitle }} · {{ l.location }}</p>
+          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.72;margin:0;text-wrap:pretty">{{ l.description }}</p>
+          <p style="font-family:'Jost';font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:#854C57;margin:10px 0 0">{{ l.memberRate }}</p>
+        </a>
+      </sc-for>
+    </div>
+    <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:12px;line-height:1.7;opacity:.55;max-width:60ch;margin:clamp(40px,5vw,64px) auto 0;text-align:center">{{ t.affiliateNote }}</p>
+  </section>
+  </sc-if>
+
+  <!-- ================= JOURNAL ================= -->
+  <sc-if value="{{ isJournal }}" hint-placeholder-val="{{ false }}">
+  <section style="max-width:1280px;margin:0 auto;padding:clamp(44px,7vw,92px) clamp(24px,5vw,64px) clamp(60px,8vw,110px)">
+    <div style="text-align:center;margin-bottom:clamp(40px,5vw,64px)">
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.journalMeta }}</p>
+      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0;font-variation-settings:'opsz' 15">{{ t.navJournal }}</h2>
+    </div>
+
+    <article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(26px,4vw,56px);align-items:center;padding-bottom:clamp(40px,5vw,64px);border-bottom:1px solid rgba(52,42,43,.14)">
+      <div class="alc-media" style="aspect-ratio:4/3"><img loading="lazy" sc-camel-src="{{ leadStory.image }}" alt="{{ leadStory.title }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+      <div>
+        <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 12px">{{ leadStory.category }} · {{ leadStory.readingTime }}</p>
+        <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(28px,3.8vw,48px);line-height:1.08;margin:0 0 14px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ leadStory.title }}</h3>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.72vw,19px);line-height:1.55;opacity:.7;margin:0 0 22px;text-wrap:pretty">{{ leadStory.subtitle }}</p>
+        <span class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;border-bottom:1px solid #342A2B;padding-bottom:4px">{{ t.readEssay }}</span>
+      </div>
+    </article>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:clamp(26px,3vw,44px) clamp(22px,2.4vw,36px);padding-top:clamp(34px,4vw,56px)">
+      <sc-for list="{{ stories }}" as="a" hint-placeholder-count="4">
+        <div class="alc-card">
+          <div class="alc-media" style="aspect-ratio:3/4;margin-bottom:18px"><img loading="lazy" sc-camel-src="{{ a.image }}" alt="{{ a.title }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
+          <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 10px">{{ a.category }} · {{ a.readingTime }}</p>
+          <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(21px,2.2vw,27px);line-height:1.08;margin:0 0 8px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ a.title }}</h3>
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.66;margin:0;text-wrap:pretty">{{ a.subtitle }}</p>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+
+  <!-- ================= SOUL PROFILE ================= -->
+  <sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+  <section style="max-width:1080px;margin:0 auto;padding:clamp(44px,7vw,92px) clamp(24px,5vw,64px) clamp(60px,8vw,110px)">
+    <div style="text-align:center;margin-bottom:clamp(38px,5vw,60px)">
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.profileLabel }}</p>
+      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 22px;font-variation-settings:'opsz' 15">{{ t.navProfile }}</h2>
+      <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+      <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:40ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.profileIntro }}</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(24px,4vw,44px)">
+      <sc-for list="{{ questions }}" as="q" hint-placeholder-count="3">
+        <div>
+          <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 10px">{{ q.no }}</p>
+          <p style="font-family:'Bodoni Moda',serif;font-size:22px;line-height:1.22;margin:0 0 18px;text-wrap:pretty;font-weight:560;font-variation-settings:'opsz' 15">{{ q.prompt }}</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ q.options }}" as="o" hint-placeholder-count="3">
+              <button onClick="{{ o.onClick }}" style="text-align:left;font-family:'Hanken Grotesk';font-weight:300;font-size:15px;padding:13px 16px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.fg }};cursor:pointer">{{ o.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ hasProfile }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:clamp(46px,6vw,84px);background:#342A2B;color:#F5F7F7;padding:clamp(30px,5vw,64px)">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(26px,4vw,56px);align-items:start">
+          <div>
+            <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#D7ABAE;margin:0 0 14px">{{ t.yourArchetype }}</p>
+            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,4.6vw,56px);line-height:1.05;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ archetype.name }}</p>
+            <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.8;margin:0 0 24px;max-width:44ch;text-wrap:pretty">{{ archetype.body }}</p>
+            <button onClick="{{ resetProfile }}" class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;background:none;border:none;border-bottom:1px solid rgba(245,247,247,.5);color:#F5F7F7;padding:0 0 4px;cursor:pointer">{{ t.startOver }}</button>
+          </div>
+          <div>
+            <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}">
+              <div style="border:1px solid rgba(245,247,247,.3);padding:clamp(22px,3vw,30px)">
+                <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#D7ABAE;margin:0 0 12px">{{ t.gateLabel }}</p>
+                <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.8;margin:0 0 20px;text-wrap:pretty">{{ t.gateBody }}</p>
+                <div style="display:flex;flex-wrap:wrap;gap:10px">
+                  <input value="{{ emailDraft }}" onChange="{{ setEmail }}" placeholder="{{ t.emailPlaceholder }}" style="flex:1 1 180px;min-width:0;background:transparent;border:1px solid rgba(245,247,247,.34);color:#F5F7F7;font-family:'Jost';font-size:13px;padding:14px 16px;outline:none">
+                  <button onClick="{{ unlock }}" class="alc-cta" style="background:#F5F7F7;color:#342A2B;border:none;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;padding:14px 22px;cursor:pointer">{{ t.gateCta }}</button>
+                </div>
+                <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:15px;opacity:.6;margin:14px 0 0">{{ t.gateNote }}</p>
+              </div>
+            </sc-if>
+            <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#D7ABAE;margin:0 0 6px;display:{{ matchesDisplay }}">{{ t.matchedPlaces }}</p>
+            <sc-for list="{{ shownMatches }}" as="p" hint-placeholder-count="4">
+              <a href="{{ p.bookUrl }}" onClick="{{ p.track }}" target="_blank" rel="noopener" class="alc-card" style="display:flex;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid rgba(245,247,247,.18);color:#F5F7F7">
+                <span class="alc-media" style="width:58px;height:44px;flex-shrink:0;display:block"><img loading="lazy" sc-camel-src="{{ p.image }}" alt=""></span>
+                <span style="flex:1;min-width:0">
+                  <span style="display:block;font-family:'Bodoni Moda',serif;font-size:21px;line-height:1.1;font-weight:560;font-variation-settings:'opsz' 15">{{ p.title }}</span>
+                  <span style="display:block;font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.7;margin-top:2px">{{ p.location }}, {{ p.country }}</span>
+                </span>
+                <span style="font-family:'Jost';font-size:15px">→</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <sc-if value="{{ journeyOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:clamp(52px,7vw,96px)">
+          <div style="text-align:center;margin-bottom:clamp(30px,4vw,48px)">
+            <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 16px">{{ t.journeyLabel }}</p>
+            <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(30px,4.4vw,52px);line-height:1.05;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.journeyTitleA }}<span style="font-style:italic">{{ t.journeyTitleB }}</span></h3>
+            <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;line-height:1.55;opacity:.72;max-width:46ch;margin:0 auto;text-wrap:pretty">{{ t.journeyBody }}</p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:clamp(18px,2.4vw,30px)">
+            <sc-for list="{{ journeys }}" as="j" hint-placeholder-count="3">
+              <article style="border-top:1px solid #342A2B;padding-top:20px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+                  <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:30px;line-height:1;color:#BD868A;font-variation-settings:'opsz' 15">{{ j.num }}</span>
+                  <span style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.6">{{ j.fit }}</span>
+                </div>
+                <p style="font-family:'Jost';font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:#854C57;margin:0">{{ j.slot }}</p>
+                <div>
+                  <h4 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:26px;line-height:1.1;margin:0 0 6px;font-variation-settings:'opsz' 15;text-wrap:pretty">{{ j.name }}</h4>
+                  <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.7;margin:0">{{ j.place }}</p>
+                </div>
+                <p style="font-family:'Jost';font-size:11px;letter-spacing:.08em;opacity:.62;margin:0">{{ j.meta }}</p>
+                <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:14.5px;line-height:1.6;opacity:.82;margin:0;text-wrap:pretty">{{ j.note }}</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <sc-for list="{{ j.reasons }}" as="r" hint-placeholder-count="3">
+                    <span style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;padding:5px 9px;background:#F1E4E4;color:#854C57">{{ r }}</span>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ j.lived }}" hint-placeholder-val="{{ false }}">
+                  <p style="font-family:'Jost';font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:#854C57;margin:0">— {{ t.livedIt }}</p>
+                </sc-if>
+                <div style="margin-top:auto;padding-top:14px;border-top:1px solid rgba(52,42,43,.14);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                  <sc-if value="{{ j.hasUrl }}" hint-placeholder-val="{{ true }}">
+                    <a href="{{ j.href }}" target="_blank" rel="noopener" style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#342A2B;border-bottom:1px solid #342A2B;padding-bottom:3px;text-decoration:none">{{ t.visit }}</a>
+                  </sc-if>
+                  <button onClick="{{ j.onSkip }}" style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;color:#342A2B;opacity:.6;cursor:pointer;padding:0">{{ t.another }}</button>
+                </div>
+              </article>
+            </sc-for>
+          </div>
+          <div style="text-align:center;margin-top:clamp(36px,5vw,56px)">
+            <button onClick="{{ planJourney }}" class="alc-fill" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 34px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer">{{ t.planCta }}</button>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+  </section>
+  </sc-if>
+
+  <!-- ================= COMMUNITY ================= -->
+  <sc-if value="{{ isCommunity }}" hint-placeholder-val="{{ false }}">
+  <section style="max-width:1280px;margin:0 auto;padding:clamp(44px,7vw,92px) clamp(24px,5vw,64px) clamp(60px,8vw,110px)">
+    <div style="text-align:center;margin-bottom:clamp(38px,5vw,60px)">
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.communityMeta }}</p>
+      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 22px;font-variation-settings:'opsz' 15">{{ t.navCommunity }}</h2>
+      <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+      <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:40ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.communityIntro }}</p>
+    </div>
+
+    <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0 0 6px">{{ t.gatherings }}</p>
+    <sc-for list="{{ gatherings }}" as="g" hint-placeholder-count="4">
+      <div class="alc-gather" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:clamp(10px,2vw,22px);padding:20px 0;border-bottom:1px solid rgba(52,42,43,.14)">
+        <span style="font-family:'Bodoni Moda',serif;font-size:20px;color:#BD868A;min-width:84px;font-weight:560;font-variation-settings:'opsz' 15">{{ g.date }}</span>
+        <span style="font-family:'Bodoni Moda',serif;font-size:clamp(21px,2.6vw,29px);line-height:1.1;font-weight:560;font-variation-settings:'opsz' 15">{{ g.title }}</span>
+        <span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:17px;opacity:.7">{{ g.loc }}</span>
+        <span style="margin-left:auto;font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;border:1px solid rgba(52,42,43,.24);padding:6px 12px;white-space:nowrap" data-alc-status="">{{ g.status }}</span>
+      </div>
+    </sc-for>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(22px,3vw,36px);margin-top:clamp(40px,5vw,68px)">
+      <sc-for list="{{ voices }}" as="v" hint-placeholder-count="3">
+        <figure style="margin:0;border-top:1px solid rgba(52,42,43,.2);padding-top:20px">
+          <blockquote style="margin:0;font-family:'Libre Caslon Text',serif;font-style:italic;font-size:18px;line-height:1.55;text-wrap:pretty">{{ v.quote }}</blockquote>
+          <figcaption style="font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;opacity:.55;margin-top:16px">{{ v.who }}</figcaption>
+        </figure>
+      </sc-for>
+    </div>
+
+    <div style="margin-top:clamp(44px,6vw,76px);background:#342A2B;color:#F5F7F7;padding:clamp(30px,5vw,60px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:30px;align-items:center">
+      <div>
+        <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(26px,3.4vw,40px);line-height:1.12;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ t.letterTitleCircle }}</h3>
+        <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.75;margin:0;max-width:46ch;text-wrap:pretty">{{ t.newsletterBody }}</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;min-width:min(100%,260px)">
+        <input placeholder="{{ t.emailPlaceholder }}" style="flex:1 1 200px;min-width:0;background:transparent;border:1px solid rgba(245,247,247,.34);color:#F5F7F7;font-family:'Jost';font-size:13px;padding:15px 16px;outline:none">
+        <button class="alc-cta" style="background:#F5F7F7;color:#342A2B;border:none;font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px 26px;cursor:pointer">{{ t.join }}</button>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+  <!-- ================= MEMBERSHIP ================= -->
+  <sc-if value="{{ isMembership }}" hint-placeholder-val="{{ false }}">
+  <section style="background:#342A2B;color:#F5F7F7;padding:clamp(44px,7vw,92px) clamp(24px,5vw,64px) clamp(60px,8vw,110px)">
+    <div style="max-width:1280px;margin:0 auto">
+      <div style="text-align:center;margin-bottom:clamp(38px,5vw,60px)">
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#D7ABAE;margin:0 0 18px">{{ t.membershipMeta }}</p>
+        <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 22px;font-variation-settings:'opsz' 15">{{ t.membershipTitle }}</h2>
+        <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
+        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:44ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.membershipBody }}</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(18px,2.5vw,28px)">
+        <sc-for list="{{ tiers }}" as="tr" hint-placeholder-count="3">
+          <div style="border:1px solid {{ tr.border }};background:{{ tr.bg }};color:{{ tr.fg }};padding:clamp(26px,3vw,40px);display:flex;flex-direction:column">
+            <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:{{ tr.tagColor }};margin:0 0 12px">{{ tr.tag }}</p>
+            <p style="font-family:'Bodoni Moda',serif;font-size:clamp(24px,3.6vw,30px);margin:0;font-weight:560;font-variation-settings:'opsz' 15">{{ tr.name }}</p>
+            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(38px,6vw,48px);line-height:1;margin:14px 0 4px;font-variation-settings:'opsz' 15">{{ tr.price }}<span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.5">{{ tr.per }}</span></p>
+            <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-weight:400;font-size:16px;opacity:.7;margin:0 0 22px">{{ tr.billing }}</p>
+            <sc-for list="{{ tr.perks }}" as="pk" hint-placeholder-count="4">
+              <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;margin:0;padding:10px 0;border-top:1px solid {{ tr.rule }}">{{ pk.label }}</p>
+            </sc-for>
+            <div style="margin-top:auto;padding-top:26px">
+              <button onClick="{{ tr.onClick }}" class="alc-cta" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px;background:{{ tr.btnBg }};color:{{ tr.btnFg }};border:1px solid {{ tr.btnBorder }};cursor:pointer">{{ tr.cta }}</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer style="background:#342A2B;color:#F5F7F7">
+    <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) clamp(24px,5vw,64px) 32px">
+      <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
+        <div style="max-width:340px">
+          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" style="height:22px;width:auto;display:block">
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
+        </div>
+        <div>
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.explore }}</p>
+          <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start">
+            <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="6">
+              <button onClick="{{ nv.onClick }}" style="font-family:'Jost';font-size:11px;letter-spacing:.26em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:#F5F7F7;opacity:.72" style-hover="opacity:1">{{ nv.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex:0 1 340px;min-width:min(100%,260px)">
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
+          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
+          <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
+              <input aria-label="{{ t.fieldEmail }}" type="email" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0">
+              <button disabled="{{ footSending }}" onClick="{{ submitFoot }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ footCta }}</button>
+            </div>
+            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}">
+              <p role="alert" style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p>
+            </sc-if>
+          </sc-if>
+          <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
+            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
+        <span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.7;line-height:1.5">{{ t.footerCopy }}</span>
+        <a href="mailto:info@alchimiejourney.com" style="font-family:'Jost',sans-serif;font-size:13px;letter-spacing:.04em;color:#F5F7F7;text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
+      </div>
+      <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:11px;line-height:1.7;opacity:.45;margin:20px 0 0;max-width:66ch;text-wrap:pretty">{{ t.affiliateNote }}</p>
+    </div>
+  </footer>
+
+  <sc-if value="{{ bookingOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeBooking }}" style="position:fixed;inset:0;z-index:100;background:rgba(30,22,23,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:clamp(14px,4vw,24px);overflow-y:auto;animation:alcRise .35s ease both">
+      <div onClick="{{ stop }}" style="background:#FBFDFD;max-width:480px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative">
+        <button onClick="{{ closeBooking }}" style="position:absolute;top:18px;right:18px;background:none;border:none;font-family:'Jost';font-size:20px;line-height:1;cursor:pointer;color:#342A2B">×</button>
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0 0 14px">{{ t.consultLabel }}</p>
+        <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:30px;line-height:1.1;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.modalTitleA }}<span style="font-family:'Bodoni Moda',serif;font-style:italic;font-weight:560;font-variation-settings:'opsz' 15">{{ t.modalTitleB }}</span></h3>
+        <sc-if value="{{ chosenTier }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-top:1px solid rgba(52,42,43,.2);border-bottom:1px solid rgba(52,42,43,.2);padding:13px 0;margin:0 0 22px">
+            <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.5">{{ t.modalTierLabel }}</span>
+            <span style="font-family:'Bodoni Moda',serif;font-size:19px;text-align:right;font-weight:560;font-variation-settings:'opsz' 15">{{ chosenTier.name }} · {{ chosenTier.price }}</span>
+          </div>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:26px">
+          <input onChange="{{ fName }}" placeholder="{{ t.fieldName }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none">
+          <input type="email" onChange="{{ fEmail }}" placeholder="{{ t.fieldEmail }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none">
+          <textarea onChange="{{ fMsg }}" placeholder="{{ t.fieldSeeking }}" rows="3" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;resize:none"></textarea>
+        </div>
+        <button onClick="{{ submitBooking }}" class="alc-fill" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer">{{ t.modalCta }}</button>
+        <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p style="font-family:'Jost';font-size:12px;text-align:center;color:#854C57;margin:12px 0 0">{{ t.emailErr }}</p></sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280},&quot;listEndpoint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mailing list&quot;}}">
+const IMG = {
+  cover:'https://images.unsplash.com/photo-1610641818989-c2051b5e2cfd?w=1000&q=80',
+  trip:[{src:'https://lirp.cdn-website.com/fc746e6b/dms3rep/multi/opt/9jaquorylunsford-35-1920w.jpg',f:'saturate(.8) brightness(1.01) sepia(.12)'},{src:'https://images.unsplash.com/photo-1583416750470-965b2707b355?w=800&q=80',f:'grayscale(1) contrast(1.05)'},{src:'https://cdn.prod.website-files.com/638a3d401b34fc8b58a4697e/696adbb8bd7120f6a75f74d4_villas-1.avif',f:'saturate(.8) brightness(1.01) sepia(.12)'}],
+  circle:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1200&q=80',
+  arrive:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&q=80',
+  somatic:'https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?w=800&q=80',
+  bhutan:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80',
+  lead:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&q=80',
+  guide:'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=800&q=80',
+};
+
+const OFFER_IMG = [
+  'https://images.unsplash.com/photo-1545389336-cf090694435e?w=800&q=80',
+  'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=800&q=80',
+  'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=800&q=80',
+];
+const OFFER_FILTER = ['saturate(.8) brightness(1.01) sepia(.12)','saturate(.8) brightness(1.01) sepia(.12)','grayscale(1) contrast(1.05)'];
+
+const PLACES = [
+  { id:'therme', title:'Therme Vals', subtitle:'Thermal sanctuary', category:'Hotel', location:'Graubünden', country:'Switzerland', pillar:'Restore', priceRange:'€€€€', image:'https://images.unsplash.com/photo-1583416750470-965b2707b355?w=800&q=80', url:'https://7132.com', affId:'',
+    description:"Peter Zumthor's mineral cathedral — quartzite, water, and absolute silence.",
+    it:{ subtitle:'Santuario termale', category:'Hotel', country:'Svizzera', description:'La cattedrale minerale di Peter Zumthor — quarzite, acqua e silenzio assoluto.' } },
+  { id:'maxja', venue:true, title:'Maxja', subtitle:'Gathering · 24–28 October 2026', category:'Gathering', location:'La Maddalena', country:'Sardinia', pillar:'Awaken', priceRange:'€€€', image:'https://commons.wikimedia.org/wiki/Special:FilePath/Spiaggia%20aspargi.jpg?width=1400', url:'https://alchimie.co/maxja', affId:'',
+    description:'Five days on a granite archipelago in the Tyrrhenian — circle, sea, and slow ceremony.',
+    it:{ subtitle:'Gathering · 24–28 ottobre 2026', category:'Incontro', country:'Sardegna', description:'Cinque giorni su un arcipelago di granito nel Tirreno — cerchio, mare e cerimonia lenta.' } },
+  { id:'kamalaya', venue:true, title:'Kamalaya Koh Samui', subtitle:'Holistic retreat', category:'Retreat', location:'Koh Samui', country:'Thailand', pillar:'Restore', priceRange:'€€€', image:'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=80', url:'https://kamalaya.com', affId:'',
+    description:"Built around a monk's cave — integrating Eastern healing with clinical expertise.",
+    it:{ subtitle:'Ritiro olistico', category:'Ritiro', country:'Thailandia', description:'Costruito attorno alla grotta di un monaco — guarigione orientale e competenza clinica.' } },
+  { id:'santani', venue:true, title:'Santani', subtitle:'Wellness resort & spa', category:'Retreat', location:'Kandy Hills', country:'Sri Lanka', pillar:'Restore', priceRange:'€€€', image:'https://www.santani.com/santaniwellness-kandy/wp-content/uploads/sites/4/2023/01/spa-thermal-pool-d.jpg', url:'https://www.santani.com', affId:'',
+    description:'A hillside sanctuary above tea country — Ayurveda, yoga, and architecture open to the mountains.',
+    it:{ subtitle:'Resort benessere e spa', category:'Ritiro', location:'Colline di Kandy', description:'Un santuario in collina sopra le piantagioni di tè — ayurveda, yoga e architettura aperta sulle montagne.' } },
+  { id:'somatic', venue:true, title:'Somatic Breathwork Immersion', subtitle:'Guided experience', category:'Experience', location:'Tuscany', country:'Italy', pillar:'Awaken', priceRange:'€€', image:'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=80', url:'https://alchimie.co/immersion', affId:'',
+    description:'A three-day immersion in breath, body, and land — led by our founder.',
+    it:{ subtitle:'Esperienza guidata', category:'Esperienza', location:'Toscana', country:'Italia', description:'Tre giorni di immersione nel respiro, nel corpo e nella terra — guidati dalla fondatrice.' } },
+  { id:'como', title:'COMO Shambhala Estate', subtitle:'Ayurvedic sanctuary', category:'Stay', location:'Ubud', country:'Bali', pillar:'Nourish', priceRange:'€€€€', image:'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=80', url:'https://comohotels.com', affId:'',
+    description:'Perched above the Ayung river gorge — Ayurveda, yoga, and extraordinary beauty.',
+    it:{ subtitle:'Santuario ayurvedico', category:'Soggiorno', description:'Sospeso sulla gola del fiume Ayung — ayurveda, yoga e bellezza straordinaria.' } },
+  { id:'paro', venue:true, title:'Paro Tsechu Festival', subtitle:'Sacred gathering', category:'Gathering', location:'Paro', country:'Bhutan', pillar:'Awaken', priceRange:'€€€', image:IMG.bhutan, url:'https://bhutan.travel', affId:'',
+    description:'An annual ceremonial gathering in the shadow of the Himalayas.',
+    it:{ subtitle:'Incontro sacro', category:'Incontro', description:'Un raduno cerimoniale annuale all’ombra dell’Himalaya.' } },
+  { id:'douro', title:'Six Senses Douro Valley', subtitle:'Biodynamic hotel', category:'Hotel', location:'Porto Region', country:'Portugal', pillar:'Nourish', priceRange:'€€€€', image:'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80', url:'https://sixsenses.com', affId:'',
+    description:'A 19th-century manor of biodynamic vineyards, river mist, and holistic care.',
+    it:{ subtitle:'Hotel biodinamico', category:'Hotel', location:'Regione di Porto', country:'Portogallo', description:'Una dimora ottocentesca tra vigne biodinamiche, foschia sul fiume e cura olistica.' } },
+  { id:'playaviva', venue:true, title:'Playa Viva', subtitle:'Regenerative eco retreat', category:'Retreat', location:'Juluchuca', country:'México', pillar:'Nourish', priceRange:'€€€', image:'https://lirp.cdn-website.com/fc746e6b/dms3rep/multi/opt/9jaquorylunsford-35-1920w.jpg', url:'https://www.playaviva.com', affId:'',
+    description:'A luxury regenerative sanctuary between jungle and Pacific surf.',
+    it:{ subtitle:'Eco ritiro rigenerativo', category:'Ritiro', description:'Un santuario rigenerativo di lusso tra la giungla e il surf del Pacifico.' } },
+  { id:'boca', venue:true, title:'Boca de Agua', subtitle:'Treehouse retreat', category:'Stay', location:'Bacalar', country:'México', pillar:'Restore', priceRange:'€€€€', image:'https://cdn.prod.website-files.com/638a3d401b34fc8b58a4697e/696adbb8bd7120f6a75f74d4_villas-1.avif', url:'https://www.bocadeagua.com', affId:'',
+    description:'Elevated treehouses above the lagoon of seven colours.',
+    it:{ subtitle:'Ritiro sugli alberi', category:'Soggiorno', description:'Case sugli alberi sospese sopra la laguna dai sette colori.' } },
+  { id:'punta', venue:true, title:'Punta Pájaros', subtitle:'Regenerative villas', category:'Villa', location:'Pacific Coast', country:'México', pillar:'Nourish', priceRange:'€€€', image:'https://www.puntapajaros.mx/images/fondos/back_01.jpg', url:'https://www.puntapajaros.mx', affId:'',
+    description:'Eleven beachfront villas immersed in a living, regenerative landscape.',
+    it:{ subtitle:'Ville rigenerative', category:'Villa', location:'Costa del Pacifico', description:'Undici ville fronte mare immerse in un paesaggio vivo e rigenerativo.' } },
+  { id:'cocolia', venue:true, title:'Cocolia', subtitle:'Surf & yoga bungalows', category:'Stay', location:'Mazunte', country:'México', pillar:'Awaken', priceRange:'€€', image:'https://images.unsplash.com/photo-1545389336-cf090694435e?w=800&q=80', url:'https://www.cocoliahotel.com', affId:'',
+    description:'Bungalows in the wild, a breath from the Oaxacan surf.',
+    it:{ subtitle:'Bungalow surf e yoga', category:'Soggiorno', description:'Bungalow nella natura, a un respiro dal surf oaxaqueño.' } },
+];
+
+const COPY = {
+  en:{
+    tagline:'Wellness · Hospitality', becomeMember:'Become a Member', findPlace:'Find your place',
+    navHome:'Home', navCatalogue:'Catalogue', navJournal:'The Journal', navProfile:'Soul Profile', navCommunity:'Community', navMembership:'Membership',
+    issue:'The Wellness Edit · Issue N°01',
+    h1a:'a soulful ', h1b:'journey.',
+    heroDek:'A curator of transformative wellness destinations — handpicked with embodied intention.',
+    coverLeftA:'The Soul Profile — ', coverLeftB:'chosen for you',
+    coverRight:'Joy, freedom & presence',
+    coverCaption:'Vol. 01 — MMXXVI · First light on the Atlantic shore, photographed for Alchimie',
+    ctaCatalogue:'Explore the Edit', ctaProfile:'Find your Soul Profile',
+    worldwide:'Worldwide', featuredNow:'Featured Now',
+    marqueeWords:['Hotels','Retreats','Villas','Experiences','Gatherings','Soulful Places Worldwide'],
+    letterLabel:"Editor's Letter",
+    letterTitleA:'Where beauty, intention, and embodiment ', letterTitleB:'converge.',
+    letterBody:'Founded by a holistic wellness curator, yoga and somatic movements teacher — every listing carries a personal note, an embodied endorsement. Not algorithmic. Not sponsored. Just deeply considered.',
+    quote:'"The body never lies. It knows where it needs to rest, what it needs to feel, and when it is finally home."',
+    quoteAttr:'— The Founder',
+    editLabel:'The Edit', editTitle:'Curated This Season', viewAll:'View All',
+    memberRate:'Member rate available',
+    journalPreview:'From the Journal', readAll:'Read All',
+    offeringsLabel:'From the Founder',
+    offerDetails:'View details', offeringsTitleA:'Where would you like ', offeringsTitleB:'to begin?',
+    offeringsDek:'Retreats, coaching, and curated wellness journeys — each designed to meet you exactly where you are.',
+    offerings:[
+      { sub:'Signature Retreat', ...window.AlchimieOffers.retreat, price:'From €2,400 · 5 days', cta:'Enquire →',
+        desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.' },
+      { sub:'Curated Travel Retreat', ...window.AlchimieOffers.immersion, price:'From €4,900 · 8 days', cta:'Enquire →',
+        desc:'We travel together to a hand-chosen destination. Land, practice, and presence — woven into one unforgettable arc.' },
+      { sub:'Personalised Path', title:'Your Soul Profile', price:'Complimentary', cta:'Discover →',
+        desc:'Not sure where to begin? Answer a few honest questions and receive a bespoke recommendation — just for you.' },
+    ],
+    consultLabel:'A Personal Invitation',
+    consultTitleA:'Not sure where to begin? ', consultTitleB:"Let's talk.",
+    consultDek:'Three ways to work with us directly. Each begins with a conversation and ends with a journey you could not have assembled alone.',
+    consultCta:'Enquire',
+    consultTiers:[
+      { name:'The Conversation', price:'€90', dur:'60 minutes', desc:'One call. We listen, then name the two or three places that genuinely suit you — and how to approach them.' },
+      { name:'', price:'', dur:'', desc:'' },
+      { name:'', price:'', dur:'', desc:'' },
+    ],
+    consultNote:'The fee is credited against any journey we go on to arrange for you.',
+    modalTierLabel:'Selected',
+    gateLabel:'Your selection is ready',
+    gateBody:'Tell us where to send your Soul Profile and we will include the places chosen for you, with member rates where we hold them.',
+    gateCta:'Send my profile',
+    gateNote:'One letter a month. Leave whenever you like.',
+    innerTitleA:'Join the', innerTitleB:'journey', innerCta:'Discover Membership',
+    modalTitleA:'Book a ', modalTitleB:'consultation',
+    fieldName:'Your name', fieldEmail:'Email address', fieldSeeking:'What are you seeking?',
+    modalCta:'Request the Conversation',
+    sending:'Sending…', deliveryErr:'We couldn’t confirm delivery. Try again or email us at',
+    emailErr:'Please enter a valid email address.',
+    letterLabel:'The Alchimie Letter', letterBody:'One place, one ritual, one date. Once a month, from the editors.', letterCta:'Subscribe', letterDone:'Thank you. You are on the list.',
+    livingCircle:'The Living Circle',
+    circleTitleA:"We don't sell a brand — ", circleTitleB:'we live one.',
+    circleBody:'When something truly moves you, you share it — not because you were asked, but because you care. Our community grows through lived experience, shared values, and the simple act of pointing someone towards something real.',
+    joinCircle:'Join the Circle', enterCommunity:'Enter the Community',
+    catalogueLabel:'Every place, one index',
+    catalogueIntro:'Filter by the kind of place, or by the practice you are travelling for.',
+    tabAll:'All', anyPractice:'Any Practice',
+    cats:{ Venues:'Venue', Hotel:'Hotel', Retreat:'Retreat', Stay:'Stay', Villa:'Villa', Experience:'Experience', Gathering:'Gathering' },
+    pillars:{ Nourish:'Nourish', Restore:'Restore', Awaken:'Awaken' },
+    journalMeta:'Words & Wisdom', readEssay:'Read the essay →',
+    leadStory:{ category:'Field Notes', readingTime:'12 min read', title:'A House That Holds the Light', subtitle:'A stay in Provence, and the art of staying longer' },
+    stories:[
+      { category:'Founder Note', readingTime:'4 min read', title:'The Art of Arriving Slowly', subtitle:'Why the journey to stillness begins before you land', image:IMG.arrive },
+      { category:'Yoga & Somatics', readingTime:'6 min read', title:'Somatic Intelligence', subtitle:'How your nervous system shapes the places you choose', image:IMG.somatic },
+      { category:'Travel', readingTime:'8 min read', title:'Bhutan: The Country That Measures Happiness', subtitle:'A personal account from the Paro Valley', image:IMG.bhutan },
+      { category:'Guides', readingTime:'5 min read', title:'How to Disappear, Beautifully', subtitle:'A field guide to finding yourself', image:IMG.guide },
+    ],
+    profileLabel:'Personalised path',
+    profileIntro:'Six honest questions. Your answers compose a Soul Profile — the practice, pace and landscape your next journey should hold.',
+    questions:[
+      { no:'Question I', prompt:'What are you travelling for?', options:['To be nourished','To be restored','To be awakened'] },
+      { no:'Question II', prompt:'What pace do you need?', options:['Slow and unstructured','Held by a daily rhythm','Full and immersive'] },
+      { no:'Question III', prompt:'Where should the land meet you?', options:['Ocean and open surf','Forest, water, silence','Somewhere remote'] },
+      { no:'Question IV', prompt:'Who is travelling with you?', options:['I go alone','My partner','Friends, family or a group'] },
+      { no:'Question V', prompt:'How should the place feel?', options:['Simple and barefoot','Designed and considered','Quietly luxurious'] },
+      { no:'Question VI', prompt:'Where in the world?', options:['Europe','The Americas','Asia, Africa & Oceania','Anywhere it calls me'] },
+    ],
+    journeyLabel:'Soulful journey matchmaking', journeyTitleA:'Your three ', journeyTitleB:'journeys',
+    journeyBody:'Matched from our library of stays and retreats worldwide, read against all six of your answers.',
+    slots:['Closest to your profile','The same feeling, another place','A soulful surprise'],
+    fit:'fit', visit:'Visit the house ↗', another:'Show another', planCta:'Plan this journey with us', livedIt:'Lived by Alchimie',
+    yourArchetype:'Your Soul Profile', matchedPlaces:'Chosen for you', startOver:'Start over',
+    archetypes:{
+      Nourish:{ name:'The Tender', body:'You travel to be fed — by gardens, by kitchens, by people who cook slowly. Your journey should be quiet, green and generous.' },
+      Restore:{ name:'The Still One', body:'You travel to put something down. Ceremony, water and long unstructured hours are the medicine you are looking for.' },
+      Awaken:{ name:'The Seeker', body:'You travel to be moved — by breath, by altitude, by the wild edge of a place. Your journey should ask something of your body.' },
+    },
+    communityMeta:'Gatherings & Voices',
+    communityIntro:'Alchimie is held by the people who travel with it. Gatherings in every destination, hosted by the houses in our index.',
+    gatherings:'Upcoming Gatherings',
+    gatheringList:[
+      { date:'14 Oct', title:'New Moon Ceremony & Sound Bath', loc:'Kamalaya, Koh Samui', status:'Open' },
+      { date:'02 Nov', title:'Regenerative Kitchen Table', loc:'Playa Viva, Guerrero', status:'Waitlist' },
+      { date:'21 Nov', title:'Sunrise Surf & Breath Immersion', loc:'Cocolia, Oaxaca', status:'Open' },
+      { date:'09 Dec', title:'The Founder’s Dinner', loc:'Six Senses, Douro Valley', status:'Members' },
+    ],
+    voices:[
+      { quote:'"I came for a week and left with a practice I have kept for a year."', who:'Elena R. · Milano' },
+      { quote:'"The index is the only travel list I have ever trusted twice."', who:'Tomás A. · Ciudad de México' },
+      { quote:'"Every house felt chosen by someone who had actually slept there."', who:'Sara V. · Lisboa' },
+    ],
+    letterTitleCircle:'Join the Circle.',
+    newsletterBody:'One letter a month: new houses, open gatherings and the field notes that never make the Journal.',
+    emailPlaceholder:'Your email', join:'Join',
+    membershipMeta:'The Inner Circle', membershipTitle:'Belong to the curation.',
+    membershipBody:'Full catalogue access, member rates, founder recommendations, somatic practice guides, and a private community of like-minded souls.',
+    tiers:[
+      { tag:'Free', name:'Traveller', price:'€0', per:'', billing:'Always open', perks:['The public catalogue','The Journal, in full','Monthly Circle letter'], cta:'Create a profile' },
+      { tag:'Most chosen', name:'Member', price:'€24', per:' / mo', billing:'Billed annually', perks:['Member rates at every house','The private index','Priority on gatherings','Saved Soul Profile & matches'], cta:'Request an invitation' },
+      { tag:'By invitation', name:'Inner Circle', price:'€180', per:' / mo', billing:'Membership by application', perks:['A private concierge','Journeys composed for you','Founder dinners worldwide','Two guest memberships'], cta:'Apply to the Circle' },
+    ],
+    explore:'Explore',
+    footerLine:'A curator of transformative wellness destinations — handpicked with embodied intention.',
+    footerCopy:'a soulful journey — Vol. 01, MMXXVI',
+    affiliateNote:'Reservations link to each house directly through our own affiliate and referral partnerships with each property — we may earn a commission at no cost to you.',
+  },
+  it:{
+    tagline:'Benessere · Ospitalità', becomeMember:'Diventa Socio', findPlace:'Trova il tuo luogo',
+    navHome:'Home', navCatalogue:'Catalogo', navJournal:'The Journal', navProfile:'Soul Profile', navCommunity:'Community', navMembership:'Membership',
+    issue:'The Wellness Edit · Issue N°01',
+    h1a:'a soulful ', h1b:'journey.',
+    heroDek:'Una selezione di destinazioni di benessere trasformativo, scelte con cura e intenzione.',
+    coverLeftA:"Il Soul Profile — ", coverLeftB:'scelto per te',
+    coverRight:'Gioia, libertà e presenza',
+    coverCaption:'Vol. 01 — MMXXVI · Prima luce sulla costa atlantica, fotografata per Alchimie',
+    ctaCatalogue:'Esplora la selezione', ctaProfile:"Scopri il tuo Soul Profile",
+    worldwide:'Worldwide', featuredNow:'In evidenza',
+    marqueeWords:['Hotel','Ritiri','Ville','Esperienze','Incontri',"Luoghi con un'Anima nel Mondo"],
+    letterLabel:"Editor's Letter",
+    letterTitleA:'Dove bellezza, intenzione e presenza ', letterTitleB:'si incontrano.',
+    letterBody:'Fondata da una curatrice di benessere olistico, insegnante di yoga e movimento somatico — ogni luogo porta una nota personale, un’approvazione incarnata. Non algoritmica. Non sponsorizzata. Solo profondamente considerata.',
+    quote:'«Il corpo non mente mai. Sa dove ha bisogno di riposare, cosa ha bisogno di sentire e quando è finalmente a casa.»',
+    quoteAttr:'— La Fondatrice',
+    editLabel:'The Edit', editTitle:'Curated This Season', viewAll:'Vedi Tutto',
+    memberRate:'Tariffa riservata ai soci',
+    journalPreview:'From the Journal', readAll:'Leggi Tutto',
+    offeringsLabel:'From the Founder',
+    offerDetails:'Vedi i dettagli', offeringsTitleA:'Da dove vuoi ', offeringsTitleB:'cominciare?',
+    offeringsDek:'Ritiri, accompagnamento e viaggi di benessere curati — ognuno pensato per incontrarti dove sei.',
+    offerings:[
+      { sub:'Signature Retreat', ...window.AlchimieOffers.retreat, price:'Da €2.400 · 5 giorni', cta:'Richiedi →',
+        desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.' },
+      { sub:'Curated Journey', ...window.AlchimieOffers.immersion, price:'Da €4.900 · 8 giorni', cta:'Richiedi →',
+        desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.' },
+      { sub:'Percorso Personalizzato', title:'Your Soul Profile', price:'Gratuito', cta:'Scopri →',
+        desc:'Non sai da dove iniziare? Rispondi a poche domande sincere e ricevi una raccomandazione su misura.' },
+    ],
+    consultLabel:'A Personal Invitation',
+    consultTitleA:'Non sai da dove iniziare? ', consultTitleB:'Parliamone.',
+    consultDek:'Tre modi per lavorare direttamente con noi. Ognuno inizia con una conversazione e finisce con un viaggio che non avresti potuto costruire da sola.',
+    consultCta:'Richiedi',
+    consultTiers:[
+      { name:'La Conversazione', price:'€90', dur:'60 minuti', desc:'Una chiamata. Ascoltiamo, poi nominiamo i due o tre luoghi che davvero ti somigliano — e come avvicinarli.' },
+      { name:'', price:'', dur:'', desc:'' },
+      { name:'', price:'', dur:'', desc:'' },
+    ],
+    consultNote:'L’onorario viene scalato dal viaggio che organizziamo per te.',
+    modalTierLabel:'Scelto',
+    gateLabel:'La tua selezione è pronta',
+    gateBody:'Dicci dove inviare il tuo Soul Profile e includeremo i luoghi scelti per te, con le tariffe riservate dove le abbiamo.',
+    gateCta:'Inviami il profilo',
+    gateNote:'Una lettera al mese. Puoi uscire quando vuoi.',
+    innerTitleA:'Entra nel viaggio', innerTitleB:'', innerCta:'Scopri la Membership',
+    modalTitleA:'Prenota una ', modalTitleB:'consulenza',
+    fieldName:'Il tuo nome', fieldEmail:'Indirizzo email', fieldSeeking:'Cosa stai cercando?',
+    modalCta:'Richiedi la Conversazione',
+    sending:'Invio in corso…', deliveryErr:'Non è stato possibile confermare l’invio. Riprova o scrivici a',
+    emailErr:'Inserisci un indirizzo email valido.',
+    letterLabel:'La Lettera di Alchimie', letterBody:'Un luogo, un rituale, una data. Una volta al mese, dalla redazione.', letterCta:'Iscriviti', letterDone:'Grazie. Sei nella lista.',
+    livingCircle:'The Living Circle',
+    circleTitleA:'Non vendiamo un marchio — ', circleTitleB:'lo viviamo.',
+    circleBody:'Quando qualcosa ti muove davvero, lo condividi — non perché te lo hanno chiesto, ma perché ti importa. La nostra comunità cresce attraverso l’esperienza vissuta, i valori condivisi e il semplice gesto di indicare qualcosa di autentico.',
+    joinCircle:'Join the Circle', enterCommunity:'Entra nella Comunità',
+    catalogueLabel:'Ogni luogo, un solo indice',
+    catalogueIntro:'Filtra per tipo di luogo, o per la pratica che cerchi.',
+    tabAll:'Tutti', anyPractice:'Ogni Pratica',
+    cats:{ Venues:'Venue', Hotel:'Hotel', Retreat:'Retreat', Stay:'Stay', Villa:'Villa', Experience:'Experience', Gathering:'Gathering' },
+    pillars:{ Nourish:'Nourish', Restore:'Restore', Awaken:'Awaken' },
+    journalMeta:'Words & Wisdom', readEssay:'Leggi il saggio →',
+    leadStory:{ category:'Field Notes', readingTime:'12 min', title:'Una Casa che Custodisce la Luce', subtitle:'Un soggiorno in Provenza, e l’arte di restare più a lungo' },
+    stories:[
+      { category:'Founder Note', readingTime:'4 min', title:'L’Arte di Arrivare Lentamente', subtitle:'Perché il viaggio verso la quiete comincia prima dell’atterraggio', image:IMG.arrive },
+      { category:'Yoga & Somatics', readingTime:'6 min', title:'Intelligenza Somatica', subtitle:'Come il sistema nervoso sceglie i luoghi per te', image:IMG.somatic },
+      { category:'Travel', readingTime:'8 min', title:'Bhutan: il Paese che Misura la Felicità', subtitle:'Un racconto personale dalla valle di Paro', image:IMG.bhutan },
+      { category:'Guides', readingTime:'5 min', title:'Come Sparire, con Grazia', subtitle:'Una guida per ritrovarsi', image:IMG.guide },
+    ],
+    profileLabel:'Personalised path',
+    profileIntro:'Sei domande sincere. Le tue risposte compongono un Soul Profile — la pratica, il ritmo e il paesaggio del tuo prossimo viaggio.',
+    questions:[
+      { no:'Domanda I', prompt:'Per cosa stai viaggiando?', options:['Per essere nutrito','Per rigenerarti','Per risvegliarti'] },
+      { no:'Domanda II', prompt:'Di quale ritmo hai bisogno?', options:['Lento e libero','Sostenuto da un ritmo quotidiano','Pieno e immersivo'] },
+      { no:'Domanda III', prompt:'Dove vuoi che la terra ti accolga?', options:['Oceano e surf aperto','Bosco, acqua, silenzio','In un luogo remoto'] },
+      { no:'Domanda IV', prompt:'Chi viaggia con te?', options:['Viaggio da sola','Con il mio partner','Amici, famiglia o un gruppo'] },
+      { no:'Domanda V', prompt:'Come deve essere il luogo?', options:['Semplice, a piedi nudi','Pensato con cura e design','Lusso discreto'] },
+      { no:'Domanda VI', prompt:'In quale parte del mondo?', options:['Europa','Le Americhe','Asia, Africa e Oceania','Ovunque mi chiami'] },
+    ],
+    journeyLabel:'Soulful journey matchmaking', journeyTitleA:'I tuoi tre ', journeyTitleB:'viaggi',
+    journeyBody:'Scelti dalla nostra libreria di soggiorni e ritiri nel mondo, letti alla luce di tutte e sei le tue risposte.',
+    slots:['Il più vicino al tuo profilo','La stessa sensazione, altrove','Una sorpresa con l’anima'],
+    fit:'affinità', visit:'Visita la casa ↗', another:'Mostrane un altro', planCta:'Pianifica il viaggio con noi', livedIt:'Vissuto da Alchimie',
+    yourArchetype:'Your Soul Profile', matchedPlaces:'Scelti per te', startOver:'Ricomincia',
+    archetypes:{
+      Nourish:{ name:'Chi si Nutre', body:'Viaggi per essere nutrito — da orti, cucine e persone che cucinano lentamente. Il tuo viaggio sarà quieto, verde e generoso.' },
+      Restore:{ name:'Chi Cerca Quiete', body:'Viaggi per posare qualcosa. Cerimonia, acqua e lunghe ore senza struttura sono la medicina che cerchi.' },
+      Awaken:{ name:'Chi Cerca', body:'Viaggi per essere mosso — dal respiro, dall’altitudine, dal bordo selvaggio di un luogo. Il tuo viaggio chiederà qualcosa al tuo corpo.' },
+    },
+    communityMeta:'Gatherings & Voices',
+    communityIntro:'Alchimie è custodita da chi viaggia con lei. Incontri in ogni destinazione, ospitati dalle case del nostro indice.',
+    gatherings:'Upcoming Gatherings',
+    gatheringList:[
+      { date:'14 Ott', title:'Cerimonia di Luna Nuova e Bagno di Suono', loc:'Kamalaya, Koh Samui', status:'Aperto' },
+      { date:'02 Nov', title:'Tavola della Cucina Rigenerativa', loc:'Playa Viva, Guerrero', status:'Lista d’attesa' },
+      { date:'21 Nov', title:'Surf all’Alba e Immersione nel Respiro', loc:'Cocolia, Oaxaca', status:'Aperto' },
+      { date:'09 Dic', title:'La Cena della Fondatrice', loc:'Six Senses, Douro Valley', status:'Soci' },
+    ],
+    voices:[
+      { quote:'«Sono venuta per una settimana e sono tornata con una pratica che porto avanti da un anno.»', who:'Elena R. · Milano' },
+      { quote:'«L’indice è l’unica lista di viaggio di cui mi sia mai fidata due volte.»', who:'Tomás A. · Ciudad de México' },
+      { quote:'«Ogni casa sembrava scelta da qualcuno che ci aveva davvero dormito.»', who:'Sara V. · Lisboa' },
+    ],
+    letterTitleCircle:'Entra nel Living Circle.',
+    newsletterBody:'Una lettera al mese: nuove case, incontri aperti e gli appunti che non arrivano mai al Journal.',
+    emailPlaceholder:'La tua email', join:'Iscriviti',
+    membershipMeta:'The Inner Circle', membershipTitle:'Entra a far parte della curatela.',
+    membershipBody:'Accesso completo al catalogo, tariffe riservate, raccomandazioni della fondatrice, guide di pratica somatica e una comunità privata di anime affini.',
+    tiers:[
+      { tag:'Gratuito', name:'Traveller', price:'€0', per:'', billing:'Sempre aperto', perks:['Il catalogo pubblico','Il Journal, per intero','Lettera mensile del Living Circle'], cta:'Crea un profilo' },
+      { tag:'Il più scelto', name:'Member', price:'€24', per:' / mese', billing:'Fatturazione annuale', perks:['Tariffe riservate in ogni casa','L’indice privato','Priorità sugli incontri','Soul Profile salvato'], cta:'Richiedi un invito' },
+      { tag:'Su invito', name:'Inner Circle', price:'€180', per:' / mese', billing:'Membership su candidatura', perks:['Un concierge privato','Viaggi composti su misura','Cene con la fondatrice nel mondo','Due membership per ospiti'], cta:'Candidati al Circolo' },
+    ],
+    explore:'Esplora',
+    footerLine:'Curatrice di destinazioni di benessere trasformativo — scelte a mano con intenzione incarnata.',
+    footerCopy:'a soulful journey — Vol. 01, MMXXVI',
+    affiliateNote:'Le prenotazioni rimandano direttamente a ogni casa attraverso le nostre partnership di affiliazione con ciascuna struttura — potremmo ricevere una commissione senza alcun costo per te.',
+  },
+};
+
+const JM = {
+  purpose:[ { phase:['Hearth','Tend','Root'], exp:['Food & wine','Slow living','Nature immersion','Holiday'] },
+            { phase:['Dissolve','Root','Tend'], exp:['Spa','Wellness','Healing','Ayurveda','Detox','Thalasso'] },
+            { phase:['Descend','Kindle'], exp:['Yoga','Plant medicine','Ceremony','Retreat','Holistic','Creativity'] } ],
+  pace:[ { exp:['Slow living','Holiday','Nature immersion'], vibe:['Barefoot','Simple'] },
+         { exp:['Yoga','Retreat','Pilates','Wellness'], ideal:['Wellness seeker'] },
+         { exp:['Teacher training','Workshops','Ceremony','Plant medicine','Community'] } ],
+  land:[ { env:['Sea','Island'], exp:['Surf'] }, { env:['Forest','Lake','River','Mountain','Hills'] }, { env:['Desert','Jungle','Island','Mountain'] } ],
+  who:[ { ideal:['Solo','Wellness seeker'] }, { ideal:['Couple'] }, { ideal:['Friends & family','Group retreat'] } ],
+  feel:[ { vibe:['Authentic','Simple','Barefoot','Eco','Bohemian'], budget:[1,2] }, { vibe:['Design','Heritage'], budget:[2,3] }, { vibe:['Luxury','Upscale'], budget:[3,4] } ],
+  where:[ ['Europe'], ['Central & South America'], ['Asia','Africa','Oceania'], null ],
+};
+const JW = { env:3, exp:3, phase:2, vibe:2, ideal:2 };
+const CATS = ['Hotel','Retreat','Stay','Villa','Experience','Gathering'];
+const PILLARS = ['Nourish','Restore','Awaken'];
+
+class Component extends DCLogic {
+  newsletterAttempt = {};
+  state = { route:document.documentElement.dataset.entryAway || 'home', lang:document.documentElement.lang, filter:'All', pillar:'Any', answers:{}, bookingOpen:false,
+             tier:null, emailDraft:'', lead:null };
+
+  track(place) {
+    try {
+      const log = JSON.parse(localStorage.getItem('alchimie-clicks') || '{}');
+      log[place.id] = (log[place.id] || 0) + 1;
+      localStorage.setItem('alchimie-clicks', JSON.stringify(log));
+    } catch(e){}
+  }
+  capture(rec) {
+    const email = (rec.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
+    const r = { email, name:(rec.name||'').trim(), source:rec.source, detail:rec.detail||'', message:(rec.message||'').trim(), lang:this.state.lang, date:new Date().toISOString() };
+    try {
+      const l = JSON.parse(localStorage.getItem('alchimie-list') || '[]');
+      const i = l.findIndex(x => x.email === email);
+      if (i > -1) { const prev = l[i]; l[i] = { ...prev, ...r, name: r.name || prev.name, sources: Array.from(new Set([...(prev.sources||[]), r.source])) }; }
+      else l.push({ ...r, firstSeen:r.date, sources:[r.source] });
+      localStorage.setItem('alchimie-list', JSON.stringify(l));
+    } catch(e){}
+    const ep = this.props.listEndpoint;
+    if (ep) fetch(ep, { method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' }, body: JSON.stringify(r) }).catch(()=>{});
+    return true;
+  }
+  f = {};
+  unlock() {
+    const v = (this.state.emailDraft || '').trim();
+    if (!this.capture({ email:v, source:'Soul Profile' })) return;
+    this.setState({ lead:v });
+    try { localStorage.setItem('alchimie-lead', v); } catch(e){}
+  }
+
+  go(r) {
+    this.setState({ route:r });
+    const url = new URL(location.href);
+    if (url.searchParams.has('section')) {
+      url.searchParams.delete('section');
+      history.replaceState(null, '', url);
+    }
+    try { localStorage.setItem('alchimie-v2-route', r); } catch(e){}
+    if (typeof window !== 'undefined') window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  journeyBrief(a) {
+    const b = { env:[], exp:[], phase:[], vibe:[], ideal:[], budget:null, cont:JM.where[a[5]] || null };
+    [[JM.purpose,a[0]],[JM.pace,a[1]],[JM.land,a[2]],[JM.who,a[3]],[JM.feel,a[4]]].forEach(([m,i]) => { const o = m[i]; if (!o) return;
+      Object.keys(JW).forEach(k => { if (o[k]) b[k] = Array.from(new Set(b[k].concat(o[k]))); }); if (o.budget) b.budget = o.budget; });
+    return b;
+  }
+  journeys(a) {
+    const V = (window.AJ_VENUES || []).filter(v => v.section === 'Stays');
+    const b = this.journeyBrief(a), skip = this.state.jSkip || [];
+    const scored = V.filter(v => !b.cont || b.cont.includes(v.continent) || v.continent === 'Worldwide').map(v => {
+      let s = 0, max = 0; const hits = [];
+      Object.keys(JW).forEach(k => { const w = JW[k], tags = v[k] || []; if (!b[k].length) return; max += w * 2;
+        const n = b[k].filter(x => tags.includes(x)); s += Math.min(2, n.length) * w; n.forEach(x => hits.push(x)); });
+      if (b.budget) { max += 3; if (b.budget.includes(v.budget)) s += 3; else if (v.budget && Math.min(...b.budget.map(x => Math.abs(x - v.budget))) > 1) s -= 2; }
+      if (v.lived) s += 1;
+      if (v.url) s += .5;
+      return { v, s, fit: max ? Math.max(0, Math.min(99, Math.round(s / max * 100))) : 0, hits };
+    }).filter(r => !skip.includes(r.v.id)).sort((x, y) => y.s - x.s);
+    const out = [], used = new Set();
+    const take = fn => { const r = scored.find(x => !used.has(x.v.id) && fn(x)) || scored.find(x => !used.has(x.v.id)); if (r) { used.add(r.v.id); out.push(r); } };
+    take(() => true);
+    if (out[0]) take(x => x.v.country !== out[0].v.country);
+    if (out[1]) take(x => !out.some(o => o.v.country === x.v.country || o.v.kind === x.v.kind) && x.s > 0);
+    return out;
+  }
+  setLang(l) {
+    document.documentElement.lang = l;
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    this.setState({ lang:l });
+    try { localStorage.setItem('alchimie-lang', l); } catch(e){}
+  }
+  answer(qi, val) {
+    const answers = { ...this.state.answers, [qi]:val };
+    this.setState({ answers });
+    try { localStorage.setItem('alchimie-v2-answers', JSON.stringify(answers)); } catch(e){}
+  }
+  componentDidMount() {
+    const entry = document.getElementById('first-view');
+    if (entry) {
+      const current = entry.contains(document.activeElement) ? document.activeElement : null;
+      const live = document.getElementById('dc-root');
+      if (current && live) {
+        const action = current.dataset.entryAction;
+        const matching = action ? live.querySelector('[data-entry-action="' + action + '"]') :
+          Array.from(live.querySelectorAll('a[href]')).find(link => link.href === current.href);
+        if (matching) matching.focus({ preventScroll:true });
+      }
+      entry.remove();
+    }
+    if (!window.AJ_VENUES) this.vt = setInterval(() => { if (window.AJ_VENUES) { clearInterval(this.vt); this.forceUpdate(); } }, 80);
+    try {
+      localStorage.setItem('alchimie-lang', this.state.lang);
+      localStorage.setItem('alchimie-v2-route', this.state.route);
+      const a = localStorage.getItem('alchimie-v2-answers'); if (a) this.setState({ answers: JSON.parse(a) });
+      const e2 = localStorage.getItem('alchimie-lead'); if (e2) this.setState({ lead:e2 });
+    } catch(e){}
+  }
+
+  renderVals() {
+    const lang = this.state.lang, t = COPY[lang], isIt = lang === 'it';
+    const route = this.state.route;
+
+    const places = PLACES.map(p => {
+      const q = { ...p };
+      if (isIt && p.it) Object.assign(q, p.it);
+      q.pillarLabel = t.pillars[p.pillar];
+      q.memberRate = t.memberRate;
+      const params = new URLSearchParams({ utm_source:'alchimie', utm_medium:'affiliate', utm_campaign:route });
+      if (p.affId) params.set('aff_id', p.affId);
+      q.bookUrl = p.url + (p.url.includes('?') ? '&' : '?') + params.toString();
+      q.track = () => this.track(p);
+      return q;
+    });
+
+    const navDefs = [['home',t.navHome],['catalogue',t.navCatalogue],['journal',t.navJournal],['profile',t.navProfile],['community',t.navCommunity],['membership',t.navMembership]];
+    const navItems = navDefs.map(([key,label]) => ({
+      key, label, onClick: key === 'profile' ? () => { window.location.href = 'Alchimie Journey App.dc.html'; } : () => this.go(key),
+      op: key === route ? '1' : '.6',
+      line: key === route ? '#BD868A' : 'transparent',
+    }));
+
+    const filter = this.state.filter, pillar = this.state.pillar;
+    const filterTabs = ['All','Venues'].concat(CATS).map(c => {
+      const active = c === filter;
+      return { label: c==='All' ? t.tabAll : t.cats[c],
+        bg: active ? '#342A2B' : 'transparent', fg: active ? '#FBFDFD' : '#342A2B',
+        onClick: () => this.setState({ filter:c }) };
+    });
+    const pillarTabs = ['Any'].concat(PILLARS).map(c => {
+      const active = c === pillar;
+      return { label: c==='Any' ? t.anyPractice : t.pillars[c],
+        bg: active ? '#BD868A' : 'transparent', fg: active ? '#FBFDFD' : '#342A2B',
+        onClick: () => this.setState({ pillar:c }) };
+    });
+    const filteredPlaces = places.filter(p =>
+      (filter==='All' || (filter==='Venues' ? !!PLACES.find(x => x.id===p.id).venue : PLACES.find(x => x.id===p.id).category===filter)) &&
+      (pillar==='Any' || p.pillar===pillar));
+
+    const answers = this.state.answers;
+    const questions = t.questions.map((q, qi) => ({
+      no:q.no, prompt:q.prompt,
+      options: q.options.map((label, oi) => {
+        const active = answers[qi] === oi;
+        return { label,
+          bg: active ? '#342A2B' : 'transparent',
+          fg: active ? '#FBFDFD' : '#342A2B',
+          border: active ? '#342A2B' : 'rgba(52,42,43,.24)',
+          onClick: () => this.answer(qi, oi) };
+      }),
+    }));
+    const hasProfile = t.questions.every((q, qi) => answers[qi] != null);
+    const key = PILLARS[answers[0] != null ? answers[0] : 0];
+    const matches = hasProfile ? places.filter(p => p.pillar===key).slice(0,4) : [];
+
+    const tiers = t.tiers.map((tr,i) => {
+      const light = i === 1;
+      return { ...tr, onClick: () => { window.location.href = 'Alchimie Account.dc.html?plan=' + ['traveller','member','inner'][i]; }, perks: tr.perks.map(label => ({ label })),
+        bg: light ? '#F5F7F7' : 'transparent',
+        fg: light ? '#342A2B' : '#F5F7F7',
+        border: light ? '#F5F7F7' : 'rgba(245,247,247,.3)',
+        tagColor: light ? '#854C57' : '#D7ABAE',
+        rule: light ? 'rgba(52,42,43,.16)' : 'rgba(245,247,247,.2)',
+        btnBg: light ? '#342A2B' : 'transparent',
+        btnFg: light ? '#FBFDFD' : '#F5F7F7',
+        btnBorder: light ? '#342A2B' : 'rgba(245,247,247,.5)' };
+    });
+
+    return {
+      t, route,
+      isHome: route==='home', isCatalogue: route==='catalogue', isJournal: route==='journal',
+      isProfile: route==='profile', isCommunity: route==='community', isMembership: route==='membership',
+      navItems, triptych: IMG.trip.map(o => ({ src:o.src, filter:o.f })), circleImg: IMG.circle,
+      homeGrid: places.slice(0,6),
+      homeStories: t.stories.slice(0,3),
+      teasers: [places[6], places[1], places[7]],
+      marquee: [0,1,2,3].reduce((acc) => acc.concat(t.marqueeWords.map(label => ({ label }))), []),
+      offerings: t.offerings.map((offer, i) => ({
+        ...offer, image: OFFER_IMG[i], filter: OFFER_FILTER[i],
+        detailsUrl: offer.id ? 'Alchimie%20Offerings.dc.html#' + offer.id : null,
+        enquiryUrl: offer.id ? 'Alchimie%20Offerings.dc.html?enquire=1#' + offer.id : null,
+        isProfile: !offer.id, onClick: () => this.go('profile'),
+      })),
+      submitBooking: () => {
+        const ok = this.capture({ ...this.f, source:'Consultation', detail: this.state.tier != null && t.consultTiers[this.state.tier] ? t.consultTiers[this.state.tier].name : '' });
+        if (ok) { this.f = {}; this.setState({ bookingOpen:false, formErr:false }); } else this.setState({ formErr:true });
+      },
+      formErr: !!this.state.formErr,
+      fName: (e) => { this.f.name = e.target.value; },
+      fEmail: (e) => { this.f.email = e.target.value; },
+      fMsg: (e) => { this.f.message = e.target.value; },
+      footEmail: this.state.footEmail || '',
+      setFootEmail: (e) => this.setState({ footEmail: e.target.value, footErr:false }),
+      submitFoot: async () => {
+        if (this.state.footSending || this.state.footDone) return;
+        this.setState({ footSending:true, footErr:null });
+        const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
+          email:this.state.footEmail, source:'Newsletter', lang:this.state.lang
+        }, this.newsletterAttempt);
+        this.setState({ footSending:false, footErr:error, footDone:!error });
+      },
+      footOpen: !this.state.footDone, footDone: !!this.state.footDone,
+      footCta: this.state.footSending ? t.sending : t.letterCta, footSending: !!this.state.footSending,
+      footErr: t[this.state.footErr], footDeliveryErr: this.state.footErr === 'deliveryErr',
+      bookingOpen: this.state.bookingOpen,
+      openBooking: () => this.setState({ bookingOpen:true, tier:null }),
+      closeBooking: () => { this.f = {}; this.setState({ bookingOpen:false, formErr:false }); },
+      stop: (e) => e.stopPropagation(),
+      goJournal: () => this.go('journal'),
+      filterTabs, pillarTabs, filteredPlaces,
+      leadStory: { ...t.leadStory, image: IMG.lead },
+      stories: t.stories,
+      questions, hasProfile, archetype: t.archetypes[key], matches,
+      locked: hasProfile && !this.state.lead,
+      shownMatches: this.state.lead ? matches : [],
+      resetProfile: () => { this.setState({ answers:{}, jSkip:[] }); try { localStorage.removeItem('alchimie-v2-answers'); } catch(e){} },
+      journeyOpen: hasProfile && !!this.state.lead,
+      journeys: hasProfile && this.state.lead ? this.journeys(answers).map((r, i) => { const v = r.v; return {
+        num: String(i + 1).padStart(2, '0'), slot: t.slots[i], name: v.name,
+        place: [v.area, v.country].filter(Boolean).filter((x, k, arr) => arr.indexOf(x) === k).join(', '),
+        meta: [v.kind, v.budget ? '€'.repeat(v.budget) : ''].filter(Boolean).join(' · '),
+        note: v.note, lived: !!v.lived, fit: r.fit + '% ' + t.fit,
+        reasons: Array.from(new Set(r.hits)).slice(0, 4),
+        hasUrl: !!v.url, href: v.url ? (v.url.startsWith('http') ? v.url : 'https://' + v.url) : '',
+        onSkip: () => this.setState(s => ({ jSkip: [...(s.jSkip || []), v.id] })) }; }) : [],
+      planJourney: () => this.setState({ bookingOpen:true }),
+      matchesDisplay: this.state.lead ? 'block' : 'none',
+      emailDraft: this.state.emailDraft,
+      setEmail: (e) => this.setState({ emailDraft: e.target.value }),
+      unlock: () => this.unlock(),
+      consultTiers: t.consultTiers.map((c, i) => ({
+        ...c, filled: !!c.name, onClick: () => this.setState({ bookingOpen:true, tier:i }),
+      })),
+      chosenTier: this.state.tier != null ? t.consultTiers[this.state.tier] : null,
+      gatherings: t.gatheringList, voices: t.voices, tiers,
+      goHome: () => this.go('home'), goCatalogue: () => this.go('catalogue'), goProfile: () => { window.location.href = 'Alchimie Journey App.dc.html'; },
+      goCommunity: () => this.go('community'), goMembership: () => this.go('membership'),
+      setEn: () => this.setLang('en'), setIt: () => this.setLang('it'),
+      enColor: isIt ? 'rgba(52,42,43,.45)' : '#342A2B',
+      itColor: isIt ? '#342A2B' : 'rgba(52,42,43,.45)',
+    };
+  }
+}
+</script>
 </body>
 </html>

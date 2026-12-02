@@ -1,4 +1,4 @@
-import { copyFile, lstat, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,9 +6,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
 const site = join(dist, 'hosting');
 const files = [
-  'index.html', 'Alchimie Platform v2.dc.html', 'Alchimie Offerings.dc.html',
+  'index.html', 'Alchimie Offerings.dc.html',
   'Alchimie Journey App.dc.html', 'Alchimie Account.dc.html',
-  'support.js', 'sw.js', 'venues.js', 'alchimie-i18n.js', 'alchimie-offers.js',
+  'sw.js', 'venues.js', 'alchimie-i18n.js', 'alchimie-offers.js',
   'alchimie-submissions.js', 'manifest.webmanifest', 'bwswimwoman00-mu18absj-jwc9.jpg',
 ];
 const images = [
@@ -60,6 +60,20 @@ try {
     await mkdir(dirname(target), { recursive: true });
     await copyFile(source, target);
   }
+  // Keep bookmarked and shared platform URLs functional from the same homepage source.
+  await copyFile(join(staging, 'index.html'), join(staging, 'Alchimie Platform v2.dc.html'));
+
+  // DC uses the existing React globals when they are already loaded. Serve them in
+  // its startup script so the browser can mount with one same-origin request.
+  const vendor = join(root, 'vendor', 'react-18.3.1');
+  const [license, react, reactDom, runtime] = await Promise.all([
+    readFile(join(vendor, 'LICENSE'), 'utf8'),
+    readFile(join(vendor, 'react.production.min.js'), 'utf8'),
+    readFile(join(vendor, 'react-dom.production.min.js'), 'utf8'),
+    readFile(join(root, 'support.js'), 'utf8'),
+  ]);
+  const client = `/*! React and React DOM 18.3.1\n${license}*/\n${react}\n;${reactDom}\n;(() => {\n${runtime}\n})();\n`;
+  await writeFile(join(staging, 'support.js'), client);
   await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
   await rm(site, { recursive: true, force: true });
   await rename(staging, site);

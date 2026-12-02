@@ -2,7 +2,7 @@
 
 ## Páginas y contenido
 
-- `index.html` abre la plataforma. Las páginas `*.dc.html` contienen las plantillas y su lógica en `script[data-dc-script]`. Sigue las convenciones del motor DC para eventos, estados y atributos. `support.js` es un archivo generado.
+- Edita la portada en `index.html`. La compilación también publica ese documento en la URL histórica `Alchimie Platform v2.dc.html`. La portada y las páginas `*.dc.html` contienen las plantillas y su lógica en `script[data-dc-script]`. Sigue las convenciones del motor DC para eventos, estados y atributos. `support.js` es un archivo generado.
 - Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
 - Usa los identificadores y nombres de `alchimie-offers.js` para las tarjetas, los enlaces a secciones y los envíos. Conserva los enlaces existentes al modificar un título.
 
