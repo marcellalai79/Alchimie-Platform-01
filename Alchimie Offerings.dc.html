@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./alchimie-config.js"></script>
+<script src="./alchimie-submissions.js"></script>
+<script src="./alchimie-offers.js"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -18,12 +21,19 @@ body{background:#F5F7F7}
 a{color:#854C57;text-decoration:none}
 a:hover{color:#342A2B}
 ::selection{background:#BD868A;color:#FBFDFD}
-@keyframes alcRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #854C57;outline-offset:3px}
+footer input:focus-visible{outline-color:#F5F7F7}
+@media (prefers-reduced-motion:no-preference){
+  .hero-photo{animation:alcKen 24s ease-in-out infinite alternate}
+}
 @keyframes alcKen{from{transform:scale(1)}to{transform:scale(1.07)}}
+#enquiry-dialog{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:transparent;color:inherit;padding:clamp(14px,4vw,24px)}
+#enquiry-dialog[open]{display:flex;align-items:center;justify-content:center}
+#enquiry-dialog::backdrop{background:rgba(30,22,23,.55);backdrop-filter:blur(6px)}
 </style>
 </helmet>
 
-<div style="font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:hidden">
+<div style="font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip">
 
   <div style="position:sticky;top:0;z-index:50;padding:14px clamp(18px,4vw,56px);background:rgba(245,247,247,.86);backdrop-filter:blur(12px);border-bottom:1px solid rgba(52,42,43,.1);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px">
     <div style="display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.24em;text-transform:uppercase">
@@ -31,14 +41,16 @@ a:hover{color:#342A2B}
       <span style="opacity:.35">/</span>
       <button onClick="{{ setIt }}" style="font:inherit;letter-spacing:.24em;background:none;border:none;padding:0;cursor:pointer;color:{{ itColor }}">IT</button>
     </div>
-    <img src="./assets/alchimie-3c-wordmark-mauve.png" alt="Alchimie" style="width:clamp(110px,13vw,160px);height:auto;display:block;margin:-6px auto;justify-self:center">
+    <a href="Alchimie%20Platform%20v2.dc.html" aria-label="{{ t.platformHome }}" style="justify-self:center">
+      <img src="./assets/alchimie-3c-wordmark-mauve.png" alt="Alchimie" style="width:clamp(110px,13vw,160px);height:auto;display:block;margin:-6px auto">
+    </a>
     <div style="display:flex;justify-content:flex-end">
       <button onClick="{{ openGeneral }}" style="font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#FBFDFD;background:#342A2B;border:none;padding:11px 18px;cursor:pointer;white-space:nowrap;min-height:40px" style-hover="background:#854C57">{{ t.navCta }}</button>
     </div>
   </div>
 
   <section style="position:relative;min-height:min(88svh,820px);display:flex;background:#342A2B;color:#F5F7F7;overflow:hidden;isolation:isolate">
-    <img src="./assets/hero-sand.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12);animation:alcKen 24s ease-in-out infinite alternate">
+    <img class="hero-photo" src="./assets/hero-sand.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12)">
     <div style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 30%,rgba(20,15,13,.1) 55%,rgba(20,15,13,.72) 100%)"></div>
     <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(36px,6vw,64px)">
       <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:16px;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase">
@@ -68,10 +80,13 @@ a:hover{color:#342A2B}
     <section id="{{ o.id }}" style="border-bottom:1px solid rgba(52,42,43,.14);scroll-margin-top:70px">
       <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,120px) clamp(24px,5vw,64px);display:flex;flex-wrap:wrap;flex-direction:{{ o.dir }};gap:clamp(32px,6vw,88px);align-items:center">
         <div style="flex:1 1 380px;position:relative;overflow:hidden;aspect-ratio:4/5;max-height:760px">
-          <img src="{{ o.image }}" alt="{{ o.title }}" style="width:100%;height:100%;object-fit:cover;display:block;filter:{{ o.filter }}">
+          <!-- Defer image URLs until the template runtime resolves this offer. -->
+          <img loading="lazy" decoding="async" sc-camel-src="{{ o.imageBase }}-800.webp"
+               sc-camel-src-set="{{ o.imageBase }}-480.webp 480w, {{ o.imageBase }}-800.webp 800w, {{ o.imageBase }}-1200.webp 1200w"
+               sizes="auto, (max-width: 905px) 90vw, (max-width: 1280px) 42vw, 540px" alt="{{ o.title }}" style="width:100%;height:100%;object-fit:cover;display:block;filter:{{ o.filter }}">
         </div>
         <div style="flex:1 1 380px;min-width:0">
-          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 20px"><span style="opacity:.55;margin-right:10px">{{ o.no }}</span>{{ o.sub }}</p>
+          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 20px"><span style="margin-right:10px">{{ o.no }}</span>{{ o.sub }}</p>
           <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 18px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ o.title }}</h2>
           <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);line-height:1.5;opacity:.75;margin:0 0 26px;max-width:40ch;text-wrap:pretty">{{ o.lede }}</p>
           <div style="width:48px;height:1px;background:#BD868A;margin:0 0 26px"></div>
@@ -79,13 +94,13 @@ a:hover{color:#342A2B}
           <div style="border-top:1px solid rgba(52,42,43,.2);margin:0 0 34px;max-width:520px">
             <sc-for list="{{ o.facts }}" as="f" hint-placeholder-count="4">
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px solid rgba(52,42,43,.1)">
-                <span style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.55">{{ f.k }}</span>
+                <span style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.7">{{ f.k }}</span>
                 <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:18px;text-align:right;font-variation-settings:'opsz' 15">{{ f.v }}</span>
               </div>
             </sc-for>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-            <button onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button>
+            <button class="offer-enquiry" onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button>
             <sc-if value="{{ showWait }}" hint-placeholder-val="{{ true }}"><button onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
           </div>
         </div>
@@ -95,18 +110,20 @@ a:hover{color:#342A2B}
 
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));border-bottom:1px solid rgba(52,42,43,.14)">
     <div style="min-height:min(70vh,520px);overflow:hidden">
-      <img src="./assets/founder.jpg" alt="" style="width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)">
+      <img loading="lazy" decoding="async" sc-camel-src="./assets/founder-800.webp"
+           sc-camel-src-set="./assets/founder-480.webp 480w, ./assets/founder-800.webp 800w, ./assets/founder-1200.webp 1200w, ./assets/founder-1600.webp 1600w"
+           sizes="auto, (max-width: 639px) 100vw, 50vw" width="800" height="800" alt="" style="width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)">
     </div>
     <div style="display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vw,100px)">
-      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 24px">{{ t.founderLabel }}</p>
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 24px">{{ t.founderLabel }}</p>
       <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty">{{ t.quote }}</p>
-      <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0 0 30px">{{ t.quoteAttr }}</p>
+      <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 30px">{{ t.quoteAttr }}</p>
       <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.8;margin:0;max-width:48ch;text-wrap:pretty">{{ t.founderBody }}</p>
     </div>
   </section>
 
   <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,140px) clamp(24px,5vw,48px);text-align:center">
-    <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#BD868A;margin:0 0 18px">{{ t.closeLabel }}</p>
+    <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 18px">{{ t.closeLabel }}</p>
     <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(30px,4.8vw,58px);line-height:1.08;margin:0 0 26px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.closeTitleA }}{{ t.closeTitleB }}</h2>
     <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 26px"></div>
     <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty">{{ t.closeDek }}</p>
@@ -124,11 +141,11 @@ a:hover{color:#342A2B}
           <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
           <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
-            <div style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
-              <input type="email" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0;outline:none">
-              <button onClick="{{ submitFoot }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ t.letterCta }}</button>
-            </div>
-            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ t.emailErr }}</p></sc-if>
+            <form noValidate="{{ true }}" onSubmit="{{ submitFoot }}" style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
+              <input type="email" aria-label="{{ t.fieldEmail }}" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0">
+              <button type="submit" disabled="{{ footSending }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ footCta }}</button>
+            </form>
+            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="color:inherit;text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
             <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
@@ -137,64 +154,68 @@ a:hover{color:#342A2B}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
         <span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.7">{{ t.footerCopy }}</span>
-        <a href="mailto:hello@alchimie.co" style="font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#F5F7F7;opacity:.6">hello@alchimie.co</a>
+        <a href="mailto:info@alchimiejourney.com" style="font-family:'Jost',sans-serif;font-size:13px;letter-spacing:.04em;color:#F5F7F7;text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
       </div>
     </div>
   </footer>
 
   <sc-if value="{{ enqOpen }}" hint-placeholder-val="{{ false }}">
-    <div onClick="{{ closeEnq }}" style="position:fixed;inset:0;z-index:100;background:rgba(30,22,23,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:clamp(14px,4vw,24px);animation:alcRise .35s ease both">
+    <dialog id="enquiry-dialog" aria-label="{{ dialogLabel }}" onKeyDown="{{ dialogKeyDown }}" onClick="{{ closeEnq }}">
       <div onClick="{{ stop }}" style="background:#FBFDFD;max-width:520px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative;color:#342A2B">
-        <button onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:44px;height:44px;background:none;border:none;font-family:'Jost';font-size:22px;line-height:1;cursor:pointer;color:#342A2B">×</button>
-        <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0 0 14px">{{ t.label }}</p>
+        <button aria-label="{{ t.close }}" onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:44px;height:44px;background:none;border:none;font-family:'Jost';font-size:22px;line-height:1;cursor:pointer;color:#342A2B">×</button>
+        <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 14px">{{ t.label }}</p>
 
         <sc-if value="{{ enqForm }}" hint-placeholder-val="{{ true }}">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px">
-            <sc-for list="{{ offerPick }}" as="p" hint-placeholder-count="2">
-              <button onClick="{{ p.onClick }}" style="text-align:left;padding:14px;border:1px solid {{ p.border }};background:{{ p.bg }};color:{{ p.fg }};cursor:pointer;display:flex;flex-direction:column;gap:4px">
-                <span style="font-family:'Jost';font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;opacity:.7">{{ p.sub }}</span>
-                <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:18px;line-height:1.1;font-variation-settings:'opsz' 15">{{ p.title }}</span>
-              </button>
-            </sc-for>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(52,42,43,.24);margin-bottom:14px">
-            <button onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button>
-            <button onClick="{{ setWaitMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button>
-          </div>
-          <p style="font-family:'Libre Caslon Text',serif;font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
-          <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
-            <input onChange="{{ fName }}" placeholder="{{ t.fieldName }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-            <input type="email" onChange="{{ fEmail }}" placeholder="{{ t.fieldEmail }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-            <sc-if value="{{ enqIsEnquire }}" hint-placeholder-val="{{ true }}">
-              <input type="tel" onChange="{{ fPhone }}" placeholder="{{ t.phone }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-            </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
-              <label style="display:flex;flex-direction:column;gap:6px">
-                <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.season }}</span>
-                <select style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-                  <sc-for list="{{ t.seasons }}" as="s" hint-placeholder-count="3"><option>{{ s }}</option></sc-for>
-                </select>
-              </label>
-              <label style="display:flex;flex-direction:column;gap:6px">
-                <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.guests }}</span>
-                <select style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-                  <sc-for list="{{ t.guestOpts }}" as="g" hint-placeholder-count="3"><option>{{ g }}</option></sc-for>
-                </select>
-              </label>
-            </div>
-            <textarea onChange="{{ fMsg }}" placeholder="{{ enqMsgPh }}" rows="3" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;resize:none;border-radius:0"></textarea>
-            <label style="display:flex;gap:10px;align-items:flex-start;font-family:'Jost';font-size:12px;line-height:1.5;opacity:.75;cursor:pointer">
-              <input type="checkbox" style="margin-top:3px;accent-color:#342A2B">
-              <span>{{ t.consent }}</span>
-            </label>
-          </div>
-          <button onClick="{{ submitEnq }}" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ enqCta }}</button>
-          <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p style="font-family:'Jost';font-size:12px;text-align:center;color:#854C57;margin:12px 0 0">{{ t.emailErr }}</p></sc-if>
-          <p style="font-family:'Jost';font-size:11px;text-align:center;opacity:.55;margin:14px 0 0">{{ t.note }}</p>
+          <form noValidate="{{ true }}" onSubmit="{{ submitEnq }}">
+              <fieldset disabled="{{ formSending }}" style="border:0;padding:0;margin:0;min-width:0">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px">
+                    <sc-for list="{{ offerPick }}" as="p" hint-placeholder-count="2">
+                      <button type="button" aria-pressed="{{ p.selected }}" onClick="{{ p.onClick }}" style="text-align:left;padding:14px;border:1px solid {{ p.border }};background:{{ p.bg }};color:{{ p.fg }};cursor:pointer;display:flex;flex-direction:column;gap:4px">
+                        <span style="font-family:'Jost';font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;opacity:.7">{{ p.sub }}</span>
+                        <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:18px;line-height:1.1;font-variation-settings:'opsz' 15">{{ p.title }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid rgba(52,42,43,.24);margin-bottom:14px">
+                    <button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button>
+                    <sc-if value="{{ showWait }}"><button type="button" aria-pressed="{{ enqIsWait }}" onClick="{{ setWaitMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button></sc-if>
+                  </div>
+                  <p style="font-family:'Libre Caslon Text',serif;font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
+                  <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
+                    <input name="name" value="{{ draft.name }}" aria-label="{{ t.fieldName }}" onChange="{{ updateDraft }}" placeholder="{{ t.fieldName }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                    <input type="email" name="email" value="{{ draft.email }}" aria-label="{{ t.fieldEmail }}" onChange="{{ updateDraft }}" placeholder="{{ t.fieldEmail }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                    <sc-if value="{{ enqIsEnquire }}" hint-placeholder-val="{{ true }}">
+                      <input type="tel" name="phone" value="{{ draft.phone }}" aria-label="{{ t.phone }}" onChange="{{ updateDraft }}" placeholder="{{ t.phone }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                    </sc-if>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
+                      <label style="display:flex;flex-direction:column;gap:6px">
+                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.season }}</span>
+                        <select name="season" value="{{ draft.season }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                          <sc-for list="{{ t.seasons }}" as="s" hint-placeholder-count="3"><option value="{{ $index }}">{{ s }}</option></sc-for>
+                        </select>
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:6px">
+                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.guests }}</span>
+                        <select name="party" value="{{ draft.party }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                          <sc-for list="{{ t.guestOpts }}" as="g" hint-placeholder-count="3"><option value="{{ $index }}">{{ g }}</option></sc-for>
+                        </select>
+                      </label>
+                    </div>
+                    <textarea name="message" value="{{ draft.message }}" aria-label="{{ enqMsgPh }}" onChange="{{ updateDraft }}" placeholder="{{ enqMsgPh }}" rows="3" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;resize:none;border-radius:0"></textarea>
+                    <label style="display:flex;gap:10px;align-items:flex-start;font-family:'Jost';font-size:12px;line-height:1.5;opacity:.75;cursor:pointer">
+                      <input type="checkbox" name="consent" checked="{{ draft.consent }}" onChange="{{ updateDraft }}" style="margin-top:3px;accent-color:#342A2B">
+                      <span>{{ t.consent }}</span>
+                    </label>
+                  </div>
+                  <button type="submit" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ enqCta }}</button>
+                  <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:'Jost';font-size:12px;text-align:center;color:#854C57;margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
+                  <p style="font-family:'Jost';font-size:11px;text-align:center;opacity:.55;margin:14px 0 0">{{ t.note }}</p>
+              </fieldset>
+          </form>
         </sc-if>
 
         <sc-if value="{{ enqSent }}" hint-placeholder-val="{{ false }}">
-          <div style="padding-top:10px;text-align:center">
+          <div role="status" style="padding-top:10px;text-align:center">
             <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(26px,4vw,32px);line-height:1.1;margin:0 0 8px;font-variation-settings:'opsz' 15">{{ enqOffer.title }}</h3>
             <div style="width:48px;height:1px;background:#BD868A;margin:22px auto"></div>
             <h4 style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:26px;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ enqDoneTitle }}</h4>
@@ -203,26 +224,26 @@ a:hover{color:#342A2B}
           </div>
         </sc-if>
       </div>
-    </div>
+    </dialog>
   </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;defaultLang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;en&quot;,&quot;it&quot;],&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;'en'|'it'&quot;,&quot;section&quot;:&quot;Content&quot;},&quot;showWaitlist&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Content&quot;},&quot;listEndpoint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mailing list&quot;}}">
 const OFFERS = [
-  { id:'earth-to-heart', image:'./assets/retreat.jpg', filter:'saturate(.8) brightness(1.01) sepia(.12)' },
-  { id:'immersion', image:'./assets/travel.jpg', filter:'grayscale(1) contrast(1.05)' },
+  { ...window.AlchimieOffers.retreat, imageBase:'./assets/retreat', filter:'saturate(.8) brightness(1.01) sepia(.12)' },
+  { ...window.AlchimieOffers.immersion, imageBase:'./assets/travel', filter:'grayscale(1) contrast(1.05)' },
 ];
 const COPY = {
   en:{
     navCta:'Enquire', heroLeft:'Retreats · Travel', label:'From the Founder',
     titleA:'Two ways to travel ', titleB:'with us.',
     dek:'A signature retreat and a curated travel journey, each held personally by the founder for a small circle.',
-    enquire:'Enquire', waitlist:'Waiting list',
+    platformHome:'Alchimie platform', enquire:'Enquire', waitlist:'Waiting list',
     offers:[
-      { no:'N°01', sub:'Signature Retreat', title:'Earth to Heart', lede:'Five days of somatic immersion.',
+      { no:'N°01', sub:'Signature Retreat', lede:'Five days of somatic immersion.',
         desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.',
         facts:[['Duration','5 days'],['From','€2,400'],['Practice','Breathwork · Movement · Ceremony'],['Held for','A small circle']] },
-      { no:'N°02', sub:'Curated Travel Retreat', title:'The Alchimie Immersion', lede:'One hand-chosen destination, travelled together.',
+      { no:'N°02', sub:'Curated Travel Retreat', lede:'One hand-chosen destination, travelled together.',
         desc:'We travel together to a hand-chosen destination. Land, practice, and presence — woven into one unforgettable arc.',
         facts:[['Duration','8 days'],['From','€4,900'],['Woven from','Land · Practice · Presence'],['Held for','A small circle']] },
     ],
@@ -245,6 +266,8 @@ const COPY = {
     bodyEnquire:'Your enquiry has reached us. Expect a personal letter within two days.',
     bodyWait:'We will write the moment a place opens, before dates are shared publicly.',
     close:'Close', emailErr:'Please enter a valid email address.',
+    consentErr:'Please agree to be contacted about this journey before sending your request.',
+    deliveryErr:'We could not confirm delivery. Try again or email us at', sending:'Sending…',
     footerLine:'A curator of transformative wellness destinations — handpicked with embodied intention.',
     letterLabel:'The Alchimie Letter', letterBody:'One place, one ritual, one date. Once a month, from the editors.', letterCta:'Subscribe', letterDone:'Thank you. You are on the list.',
     footerCopy:'a soulful journey — Vol. 01, MMXXVI',
@@ -253,12 +276,12 @@ const COPY = {
     navCta:'Richiedi', heroLeft:'Ritiri · Viaggi', label:'From the Founder',
     titleA:'Due modi per viaggiare ', titleB:'con noi.',
     dek:'Un ritiro signature e un viaggio curato, entrambi guidati personalmente dalla fondatrice per un piccolo cerchio.',
-    enquire:'Richiedi', waitlist:'Lista d’attesa',
+    platformHome:'Piattaforma Alchimie', enquire:'Richiedi', waitlist:'Lista d’attesa',
     offers:[
-      { no:'N°01', sub:'Signature Retreat', title:'Earth to Heart', lede:'Cinque giorni di immersione somatica.',
+      { no:'N°01', sub:'Signature Retreat', lede:'Cinque giorni di immersione somatica.',
         desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.',
         facts:[['Durata','5 giorni'],['Da','€2.400'],['Pratica','Respiro · Movimento · Cerimonia'],['Per','Un piccolo cerchio']] },
-      { no:'N°02', sub:'Curated Journey', title:'The Alchimie Immersion', lede:'Una destinazione scelta a mano, vissuta insieme.',
+      { no:'N°02', sub:'Curated Journey', lede:'Una destinazione scelta a mano, vissuta insieme.',
         desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.',
         facts:[['Durata','8 giorni'],['Da','€4.900'],['Intreccio','Terra · Pratica · Presenza'],['Per','Un piccolo cerchio']] },
     ],
@@ -281,85 +304,172 @@ const COPY = {
     bodyEnquire:'La tua richiesta ci è arrivata. Riceverai una lettera personale entro due giorni.',
     bodyWait:'Ti scriveremo appena si libera un posto, prima che le date siano pubbliche.',
     close:'Chiudi', emailErr:'Inserisci un indirizzo email valido.',
+    consentErr:'Per inviare la richiesta, accetta di essere contattata riguardo a questo viaggio.',
+    deliveryErr:'Non siamo riusciti a confermare la ricezione. Riprova o scrivici a', sending:'Invio in corso…',
     footerLine:'Curatrice di destinazioni di benessere trasformativo — scelte a mano con intenzione incarnata.',
     letterLabel:'La Lettera di Alchimie', letterBody:'Un luogo, un rituale, una data. Una volta al mese, dalla redazione.', letterCta:'Iscriviti', letterDone:'Grazie. Sei nella lista.',
     footerCopy:'un viaggio dell’anima — Vol. 01, MMXXVI',
   },
 };
 
+const EMPTY_DRAFT = { name:'', email:'', phone:'', season:'0', party:'0', message:'', consent:false };
+
 class Component extends DCLogic {
-  state = { lang:null, enq:null, enqMode:'enquire', enqSent:false, formErr:false, footEmail:'', footDone:false, footErr:false };
-  f = {};
+  newsletterAttempt = {};
+  state = { lang:null, enq:null, enqMode:'enquire', enqSent:false, formErr:null, formSending:false,
+    draft:EMPTY_DRAFT, footEmail:'', footDone:false, footErr:null, footSending:false };
+  enquiryVersion = 0;
   componentDidMount() {
-    try { const l = localStorage.getItem('alchimie-lang'); if (l==='en'||l==='it') this.setState({ lang:l }); } catch(e){}
-  }
-  setLang(l) { this.setState({ lang:l }); try { localStorage.setItem('alchimie-lang', l); } catch(e){} }
-  capture(rec) {
-    const email = (rec.email||'').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
-    const r = { email, name:(rec.name||'').trim(), phone:rec.phone||'', source:rec.source, detail:rec.detail||'', message:(rec.message||'').trim(), lang:this.lang(), date:new Date().toISOString() };
+    let lang = this.lang();
     try {
-      const l = JSON.parse(localStorage.getItem('alchimie-list')||'[]');
-      const i = l.findIndex(x => x.email === email);
-      if (i > -1) { const p = l[i]; l[i] = { ...p, ...r, name:r.name||p.name, sources:Array.from(new Set([...(p.sources||[]), r.source])) }; }
-      else l.push({ ...r, firstSeen:r.date, sources:[r.source] });
-      localStorage.setItem('alchimie-list', JSON.stringify(l));
-    } catch(e){}
-    const ep = this.props.listEndpoint;
-    if (ep) fetch(ep, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(r) }).catch(()=>{});
-    return true;
+      const saved = localStorage.getItem('alchimie-lang');
+      if (saved === 'en' || saved === 'it') lang = saved;
+    } catch {}
+    document.documentElement.lang = lang;
+    this.setState({ lang }, () => this.followOfferLink());
+  }
+  followOfferLink() {
+    const offerIndex = OFFERS.findIndex(offer => '#' + offer.id === window.location.hash);
+    if (offerIndex < 0) return;
+    const section = document.getElementById(OFFERS[offerIndex].id);
+    if (!section) return;
+    section.scrollIntoView();
+    if (new URLSearchParams(window.location.search).get('enquire') === '1') {
+      this.open(offerIndex, 'enquire', section.querySelector('.offer-enquiry'));
+    }
+  }
+  setLang(lang) {
+    document.documentElement.lang = lang;
+    this.setState({ lang });
+    try { localStorage.setItem('alchimie-lang', lang); } catch {}
+  }
+  componentDidUpdate() {
+    const dialog = document.getElementById('enquiry-dialog');
+    if (dialog && !dialog.open) {
+      dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        this.closeEnq();
+      });
+      dialog.showModal();
+      dialog.querySelector('button').focus();
+    } else if (dialog && (dialog === document.activeElement || !dialog.contains(document.activeElement))) {
+      dialog.querySelector('button').focus();
+    }
+    if (!dialog && this.enqTrigger) {
+      this.enqTrigger.focus({ preventScroll:true });
+      this.enqTrigger = null;
+    }
+  }
+  dialogKeyDown(event) {
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll('button, input, select, textarea, a[href]'))
+      .filter(control => !control.matches(':disabled') && control.getClientRects().length);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
   lang() { return this.state.lang || this.props.defaultLang || 'en'; }
-  open(i, mode) { this.f = {}; this.setState({ enq:i, enqMode:mode, enqSent:false, formErr:false }); }
+  open(i, mode, trigger) {
+    this.enquiryVersion++;
+    this.enqTrigger = trigger;
+    this.enquiryAttempt = {};
+    this.setState({ enq:i, enqMode:mode, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
+  }
+  closeEnq() {
+    this.enquiryVersion++;
+    this.enquiryAttempt = null;
+    this.setState({ enq:null, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
+  }
+  async submitEnq(event) {
+    event.preventDefault();
+    const { enq, enqMode, draft, formSending, enqSent } = this.state;
+    if (enq == null || formSending || enqSent) return;
+    if (!draft.consent) {
+      this.setState({ formErr:'consentErr' });
+      return;
+    }
+    const version = this.enquiryVersion;
+    const lang = this.lang();
+    const t = COPY[lang];
+    const wait = enqMode === 'wait' && (this.props.showWaitlist ?? true);
+    const record = {
+      email:draft.email, name:draft.name.trim(), message:draft.message.trim(), lang,
+      consent:draft.consent, season:t.seasons[draft.season], partySize:t.guestOpts[draft.party],
+      source:wait ? 'Waiting list' : 'Enquiry', offerId:OFFERS[enq].id, detail:OFFERS[enq].title,
+    };
+    if (!wait) record.phone = draft.phone.trim();
+    this.setState({ formSending:true, formErr:null });
+    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record, this.enquiryAttempt);
+    if (version === this.enquiryVersion) {
+      this.setState({ formSending:false, enqSent:!error, formErr:error });
+    }
+  }
+  async submitFoot(event) {
+    event.preventDefault();
+    if (this.state.footSending || this.state.footDone) return;
+    this.setState({ footSending:true, footErr:null });
+    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
+      email:this.state.footEmail, source:'Newsletter', lang:this.lang(),
+    }, this.newsletterAttempt);
+    this.setState({ footSending:false, footDone:!error, footErr:error });
+  }
 
   renderVals() {
-    const lang = this.lang(), t = COPY[lang], wait = this.state.enqMode === 'wait';
+    const lang = this.lang(), t = COPY[lang];
     const showWait = this.props.showWaitlist ?? true;
+    const wait = showWait && this.state.enqMode === 'wait';
     const offers = t.offers.map((o,i) => ({
       ...o, ...OFFERS[i], dir: i % 2 ? 'row-reverse' : 'row',
       facts: o.facts.map(([k,v]) => ({ k, v })),
-      enquire: () => this.open(i, 'enquire'),
-      wait: () => this.open(i, 'wait'),
+      enquire: event => this.open(i, 'enquire', event.currentTarget),
+      wait: event => this.open(i, 'wait', event.currentTarget),
     }));
     const sel = this.state.enq;
     return {
       t, offers, showWait,
+      dialogLabel: sel == null ? t.enquire : (wait ? t.waitlist : t.enquire) + ' — ' + offers[sel].title,
+      dialogKeyDown: event => this.dialogKeyDown(event),
       jumpLinks: offers.map(o => ({ href:'#'+o.id, label:o.title })),
       enColor: lang==='it' ? 'rgba(52,42,43,.45)' : '#342A2B',
       itColor: lang==='it' ? '#342A2B' : 'rgba(52,42,43,.45)',
       setEn: () => this.setLang('en'), setIt: () => this.setLang('it'),
-      openGeneral: () => this.open(0, 'enquire'),
+      openGeneral: event => this.open(0, 'enquire', event.currentTarget),
       enqOpen: sel != null, enqForm: !this.state.enqSent, enqSent: this.state.enqSent,
-      enqOffer: sel != null ? t.offers[sel] : {},
-      offerPick: t.offers.map((o,i) => ({ sub:o.sub, title:o.title,
+      enqOffer: sel != null ? offers[sel] : {},
+      offerPick: offers.map((o,i) => ({ sub:o.sub, title:o.title, selected:i===sel,
         bg: i===sel ? '#342A2B' : 'transparent', fg: i===sel ? '#FBFDFD' : '#342A2B',
         border: i===sel ? '#342A2B' : 'rgba(52,42,43,.24)',
         onClick: () => this.setState({ enq:i }) })),
-      enqIsEnquire: !wait,
+      enqIsEnquire: !wait, enqIsWait: wait,
       enqTabBg: !wait ? '#342A2B' : 'transparent', enqTabFg: !wait ? '#FBFDFD' : '#342A2B',
       waitTabBg: wait ? '#342A2B' : 'transparent', waitTabFg: wait ? '#FBFDFD' : '#342A2B',
       enqIntro: wait ? t.introWait : t.introEnquire,
       enqMsgPh: wait ? t.msgWait : t.msgEnquire,
-      enqCta: wait ? t.ctaWait : t.ctaEnquire,
+      enqCta: this.state.formSending ? t.sending : (wait ? t.ctaWait : t.ctaEnquire),
       enqDoneTitle: wait ? t.doneWait : t.doneEnquire,
       enqDoneBody: wait ? t.bodyWait : t.bodyEnquire,
       setEnqMode: () => this.setState({ enqMode:'enquire' }),
       setWaitMode: () => this.setState({ enqMode: showWait ? 'wait' : 'enquire' }),
-      fName: e => { this.f.name = e.target.value; },
-      fEmail: e => { this.f.email = e.target.value; },
-      fPhone: e => { this.f.phone = e.target.value; },
-      fMsg: e => { this.f.message = e.target.value; },
-      submitEnq: () => {
-        const ok = this.capture({ ...this.f, source: wait ? 'Waiting list' : 'Enquiry', detail: t.offers[sel].title });
-        this.setState(ok ? { enqSent:true, formErr:false } : { formErr:true });
+      draft: this.state.draft, formSending: this.state.formSending,
+      updateDraft: ({ target }) => {
+        const value = target.type === 'checkbox' ? target.checked : target.value;
+        this.setState({ draft:{ ...this.state.draft, [target.name]:value }, formErr:null });
       },
-      formErr: this.state.formErr,
-      closeEnq: () => { this.f = {}; this.setState({ enq:null, enqSent:false, formErr:false }); },
+      submitEnq: event => this.submitEnq(event),
+      formErr: t[this.state.formErr], formDeliveryErr: this.state.formErr === 'deliveryErr',
+      closeEnq: () => this.closeEnq(),
       stop: e => e.stopPropagation(),
       footEmail: this.state.footEmail,
-      setFootEmail: e => this.setState({ footEmail:e.target.value, footErr:false }),
-      submitFoot: () => { const ok = this.capture({ email:this.state.footEmail, source:'Newsletter' }); this.setState(ok ? { footDone:true } : { footErr:true }); },
-      footOpen: !this.state.footDone, footDone: this.state.footDone, footErr: this.state.footErr,
+      setFootEmail: e => this.setState({ footEmail:e.target.value, footErr:null }),
+      submitFoot: event => this.submitFoot(event), footSending: this.state.footSending,
+      footCta: this.state.footSending ? t.sending : t.letterCta,
+      footOpen: !this.state.footDone, footDone: this.state.footDone,
+      footErr: t[this.state.footErr], footDeliveryErr: this.state.footErr === 'deliveryErr',
     };
   }
 }

@@ -1,0 +1,68 @@
+name: Publish Firebase Hosting
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://alchimie-platform-01.web.app
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install Firebase CLI
+        run: npm install --global --no-audit --no-fund firebase-tools@15.37.0
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: alchimie-platform-01
+          workload_identity_provider: projects/526121545135/locations/global/workloadIdentityPools/alchimie-github/providers/github
+          service_account: alchimie-hosting@alchimie-platform-01.iam.gserviceaccount.com
+
+      - name: Verify the release still matches main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/check-release.sh
+
+      - name: Build and deploy the production site
+        env:
+          SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: firebase deploy --only hosting --project alchimie-platform-01 --non-interactive
+
+      - name: Check published files against this release
+        shell: bash
+        run: |
+          site=https://alchimie-platform-01.web.app
+          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' alchimie-config.js; do
+            public_path="${file// /%20}"
+            if [[ "$file" == index.html ]]; then public_path=''; fi
+            for attempt in 1 2 3 4 5; do
+              if curl --fail --silent --show-error --max-time 20 "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt" |
+                  cmp -s "dist/hosting/$file" -; then
+                break
+              fi
+              if [[ "$attempt" == 5 ]]; then
+                echo "::error::Firebase did not serve the expected $file"
+                exit 1
+              fi
+              sleep 3
+            done
+          done

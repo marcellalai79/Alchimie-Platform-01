@@ -1,0 +1,33 @@
+# Guía para trabajar en Alchimie
+
+## Páginas y contenido
+
+- `index.html` abre la plataforma. Las páginas `*.dc.html` contienen las plantillas y su lógica en `script[data-dc-script]`. Sigue las convenciones del motor DC para eventos, estados y atributos. `support.js` es un archivo generado.
+- Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
+- Usa los identificadores y nombres de `alchimie-offers.js` para las tarjetas, los enlaces a secciones y los envíos. Conserva los enlaces existentes al modificar un título.
+
+## Formularios
+
+- Centraliza la entrega en `alchimie-submissions.js`. Cada consulta, inscripción en la lista de espera y suscripción es un envío independiente, aunque se repita el correo.
+- Exige consentimiento expreso para contactar sobre el viaje. Envía las preferencias que ve el visitante, incluidos sus valores iniciales, y únicamente los campos del modo seleccionado. La suscripción al boletín requiere una acción propia.
+- Muestra la confirmación después de que el destinatario acepte el envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
+
+## Verificación local
+
+Desde la raíz, genera la misma carpeta que publica Firebase y ábrela con un servidor local.
+
+```sh
+node --test tests/submissions.test.cjs
+node scripts/build-hosting.mjs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/hosting
+```
+
+Abre `http://127.0.0.1:8080/`. Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
+
+## Alojamiento y base de datos
+
+- El sitio estático se publica en Firebase Hosting con el plan Spark. Usa Supabase Free para los registros de los formularios. Mantén en Git el código, las migraciones y ejemplos con valores ficticios.
+- Proporciona `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_ANON_KEY`) al proceso de generación. Todo valor incluido en la web es público. Mantén fuera de Git las claves reales, los archivos de entorno con credenciales, las exportaciones y los datos personales. Guarda las claves secretas, incluida `service_role`, únicamente en entornos de confianza.
+- Versiona los cambios de esquema en `supabase/migrations/`. En el proyecto previsto, aplica las migraciones con la CLI de Supabase o desde el SQL Editor. El navegador usa la función `public.submit_enquiry`; los registros quedan en `alchimie_private.form_submissions`. Comprueba que el rol anónimo solo pueda invocar el envío y que repetir la misma petición con el mismo identificador produzca una sola fila.
+- El flujo de GitHub valida las PR a `main` y despliega desde `main` en orden (migraciones de Supabase y luego Firebase Hosting). Configuración y reintentos en [la guía de GitHub Actions](docs/github-actions.md).
+- Para un despliegue manual con la CLI, verifica el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>`. El paso previo configurado prepara la carpeta pública. Comprueba la portada y los enlaces a las ofertas en la URL publicada.

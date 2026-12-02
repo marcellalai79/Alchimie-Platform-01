@@ -1,0 +1,13 @@
+{
+  "hosting": {
+    "public": "dist/hosting",
+    "predeploy": ["node scripts/build-hosting.mjs --require-config"],
+    "ignore": ["**/.*", "**/node_modules/**"],
+    "headers": [
+      {
+        "source": "/alchimie-config.js",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}
