@@ -16,14 +16,12 @@ En `marcellalai79/Alchimie-Platform-01`, crea el entorno **production** en **Set
 | --- | --- | --- |
 | Secret | `SUPABASE_DB_URL` | URI PostgreSQL del **Session pooler** de `gloldwwmnxfxmuarhwvf` (puerto 5432). En el panel de Supabase abre **Connect → Session pooler**, sustituye el marcador por la contraseña de la base codificada para URL y añade `sslmode=require`. |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave pública del mismo proyecto que comienza por `sb_publishable_`. Aparece en **Connect** y en la compilación del sitio. |
-| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Nombre completo del proveedor OIDC de Google, con el formato `projects/NUMERO/locations/global/workloadIdentityPools/POOL/providers/PROVEEDOR`. |
-| Variable | `FIREBASE_DEPLOY_SERVICE_ACCOUNT` | Correo de la cuenta de servicio de despliegue en el proyecto `alchimie-platform-01`. |
 
 La contraseña de la base solo se usa en el paso de migración. El trabajo de Hosting obtiene credenciales temporales de Google mediante OIDC. [Entornos en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 ## Identidad de Firebase Hosting
 
-Si el proyecto ya dispone de una identidad federada dedicada a este repositorio, usa sus valores en GitHub. Para crearla por primera vez, ejecuta los siguientes comandos en Google Cloud Shell con permisos de administración sobre el proyecto Firebase. Habilitan las APIs de identidad y configuran la cuenta de despliegue.
+El workflow utiliza el proveedor `alchimie-github/providers/github` del proyecto `526121545135` y la cuenta `alchimie-hosting@alchimie-platform-01.iam.gserviceaccount.com`. Los identificadores son públicos y están en el workflow. Los comandos de aprovisionamiento que siguen sirven para reconstruir esa configuración desde Google Cloud Shell con permisos administrativos.
 
 ```bash
 PROJECT=alchimie-platform-01
@@ -55,8 +53,6 @@ gcloud iam service-accounts add-iam-policy-binding "$EMAIL" --project="$PROJECT"
   --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository_id/1475851291"
 
-echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER"
-echo "FIREBASE_DEPLOY_SERVICE_ACCOUNT=$EMAIL"
 ```
 
 La condición de confianza identifica al repositorio y a su propietario mediante sus IDs numéricos. El permiso para solicitar tokens OIDC se concede únicamente al trabajo de Hosting. [Autenticación de Google Cloud en Actions](https://github.com/google-github-actions/auth) · [Roles de Firebase Hosting](https://firebase.google.com/docs/projects/iam/roles-predefined-product#hosting)

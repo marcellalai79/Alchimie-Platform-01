@@ -29,22 +29,12 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global --no-audit --no-fund firebase-tools@15.37.0
 
-      - name: Check production configuration
-        env:
-          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          ACCOUNT: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
-          PUBLIC_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          : "${PROVIDER:?Set the GCP_WORKLOAD_IDENTITY_PROVIDER Actions variable}"
-          : "${ACCOUNT:?Set the FIREBASE_DEPLOY_SERVICE_ACCOUNT Actions variable}"
-          : "${PUBLIC_KEY:?Set the SUPABASE_PUBLISHABLE_KEY Actions variable}"
-
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           project_id: alchimie-platform-01
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/526121545135/locations/global/workloadIdentityPools/alchimie-github/providers/github
+          service_account: alchimie-hosting@alchimie-platform-01.iam.gserviceaccount.com
 
       - name: Verify the release still matches main
         env:
@@ -64,6 +54,15 @@ jobs:
           for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' alchimie-config.js; do
             public_path="${file// /%20}"
             if [[ "$file" == index.html ]]; then public_path=''; fi
-            curl --fail --silent --show-error --retry 3 --max-time 20 "$site/$public_path?release=$GITHUB_SHA" |
-              cmp "dist/hosting/$file" -
+            for attempt in 1 2 3 4 5; do
+              if curl --fail --silent --show-error --max-time 20 "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt" |
+                  cmp -s "dist/hosting/$file" -; then
+                break
+              fi
+              if [[ "$attempt" == 5 ]]; then
+                echo "::error::Firebase did not serve the expected $file"
+                exit 1
+              fi
+              sleep 3
+            done
           done
