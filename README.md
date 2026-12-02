@@ -14,6 +14,10 @@ The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and
 - `support.js`: runtime that renders the `.dc.html` pages
 - `manifest.webmanifest`, `sw.js`, `assets/`: app icons, logos and photos
 
+## Form delivery
+
+Set the `listEndpoint` property on the Offerings page for retreat enquiries, waiting-list entries and its newsletter form. Set it on the Platform page for its newsletter form. The recipient must accept JSON POST requests and return a 2xx status after accepting a submission. A cross-origin recipient must allow the site origin and the JSON content type through CORS. With the default empty endpoint, visitors keep their input and can contact hello@alchimie.co.
+
 ## Run locally
 Serve the folder with any static server and open `index.html`:
 

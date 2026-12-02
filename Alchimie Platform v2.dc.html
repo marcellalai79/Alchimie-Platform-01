@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./alchimie-offers.js"></script>
+<script src="./alchimie-submissions.js"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -26,6 +28,8 @@
   .alc-media{position:relative;overflow:hidden;isolation:isolate}
   .alc-media img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.8) brightness(1.01) sepia(.12);transition:transform 1.3s cubic-bezier(.2,.7,.2,1)}
   .alc-card:hover .alc-media img{transform:scale(1.05)}
+  .alc-offer-link{font:500 10px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;background:none;color:#342A2B;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer}
+  .alc-offer-link:hover{color:#854C57}
   .alc-cta:hover{opacity:.6}
   .alc-fill:hover{background:#854C57 !important;color:#FBFDFD !important}
   .alc-out:hover{background:#342A2B !important;color:#FBFDFD !important}
@@ -217,8 +221,14 @@
               <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(23px,2.6vw,31px);margin:0 0 12px;font-variation-settings:'opsz' 15">{{ o.title }}</h3>
               <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.72;margin:0 0 14px;text-wrap:pretty">{{ o.desc }}</p>
               <p style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.55;margin:0 0 20px">{{ o.price }}</p>
-              <div style="margin-top:auto">
-                <button onClick="{{ o.onClick }}" class="alc-cta" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#342A2B;background:none;border:none;border-bottom:1px solid #342A2B;padding:0 0 4px;cursor:pointer">{{ o.cta }}</button>
+              <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
+                <sc-if value="{{ o.detailsUrl }}">
+                  <a class="alc-offer-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
+                  <a class="alc-offer-link" href="{{ o.enquiryUrl }}">{{ o.cta }}</a>
+                </sc-if>
+                <sc-if value="{{ o.isProfile }}">
+                  <button class="alc-offer-link" onClick="{{ o.onClick }}">{{ o.cta }}</button>
+                </sc-if>
               </div>
             </div>
           </sc-for>
@@ -554,10 +564,12 @@
           <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
             <div style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
-              <input type="email" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0;outline:none">
-              <button onClick="{{ submitFoot }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ t.letterCta }}</button>
+              <input aria-label="{{ t.fieldEmail }}" type="email" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0">
+              <button disabled="{{ footSending }}" onClick="{{ submitFoot }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ footCta }}</button>
             </div>
-            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ t.emailErr }}</p></sc-if>
+            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}">
+              <p role="alert" style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:hello@alchimie.co" style="text-decoration:underline">hello@alchimie.co</a></sc-if></p>
+            </sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
             <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
@@ -595,63 +607,6 @@
     </div>
   </sc-if>
 
-  <sc-if value="{{ enqOpen }}" hint-placeholder-val="{{ false }}">
-    <div onClick="{{ closeEnq }}" style="position:fixed;inset:0;z-index:100;background:rgba(30,22,23,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:clamp(14px,4vw,24px);overflow-y:auto;animation:alcRise .35s ease both">
-      <div onClick="{{ stop }}" style="background:#FBFDFD;max-width:520px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative;color:#342A2B">
-        <button onClick="{{ closeEnq }}" style="position:absolute;top:18px;right:18px;background:none;border:none;font-family:'Jost';font-size:20px;line-height:1;cursor:pointer;color:#342A2B">×</button>
-        <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#BD868A;margin:0 0 14px">{{ enqOffer.sub }}</p>
-        <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(26px,4vw,32px);line-height:1.1;margin:0 0 10px;font-variation-settings:'opsz' 15">{{ enqOffer.title }}</h3>
-        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.7;margin:0 0 24px">{{ enqOffer.price }}</p>
-
-        <sc-if value="{{ enqForm }}" hint-placeholder-val="{{ true }}">
-          <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(52,42,43,.24);margin-bottom:10px">
-            <button onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:12px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enq.tabEnquire }}</button>
-            <button onClick="{{ setWaitMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:12px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.enq.tabWait }}</button>
-          </div>
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
-
-          <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
-            <input onChange="{{ fName }}" placeholder="{{ t.fieldName }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none">
-            <input type="email" onChange="{{ fEmail }}" placeholder="{{ t.fieldEmail }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none">
-            <sc-if value="{{ enqIsEnquire }}" hint-placeholder-val="{{ true }}">
-              <input type="tel" placeholder="{{ t.enq.phone }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none">
-            </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
-              <label style="display:flex;flex-direction:column;gap:6px">
-                <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.enq.season }}</span>
-                <select style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-                  <sc-for list="{{ t.enq.seasons }}" as="s" hint-placeholder-count="3"><option>{{ s }}</option></sc-for>
-                </select>
-              </label>
-              <label style="display:flex;flex-direction:column;gap:6px">
-                <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.enq.guests }}</span>
-                <select style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;border-radius:0">
-                  <sc-for list="{{ t.enq.guestOpts }}" as="g" hint-placeholder-count="3"><option>{{ g }}</option></sc-for>
-                </select>
-              </label>
-            </div>
-            <textarea onChange="{{ fMsg }}" placeholder="{{ enqMsgPh }}" rows="3" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;outline:none;resize:none"></textarea>
-            <label style="display:flex;gap:10px;align-items:flex-start;font-family:'Jost';font-size:12px;line-height:1.5;opacity:.75;cursor:pointer">
-              <input type="checkbox" style="margin-top:3px;accent-color:#342A2B">
-              <span>{{ t.enq.consent }}</span>
-            </label>
-          </div>
-          <button onClick="{{ submitEnq }}" class="alc-fill" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer">{{ enqCta }}</button>
-          <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p style="font-family:'Jost';font-size:12px;text-align:center;color:#854C57;margin:12px 0 0">{{ t.emailErr }}</p></sc-if>
-          <p style="font-family:'Jost';font-size:11px;text-align:center;opacity:.55;margin:14px 0 0">{{ t.enq.note }}</p>
-        </sc-if>
-
-        <sc-if value="{{ enqSent }}" hint-placeholder-val="{{ false }}">
-          <div style="border-top:1px solid rgba(52,42,43,.2);padding-top:26px;text-align:center">
-            <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 22px"></div>
-            <h4 style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:26px;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ enqDoneTitle }}</h4>
-            <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.6;opacity:.75;margin:0 auto 26px;max-width:34ch;text-wrap:pretty">{{ enqDoneBody }}</p>
-            <button onClick="{{ closeEnq }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:14px 28px;background:transparent;color:#342A2B;border:1px solid #342A2B;cursor:pointer">{{ t.enq.close }}</button>
-          </div>
-        </sc-if>
-      </div>
-    </div>
-  </sc-if>
 </div>
 
 </x-dc>
@@ -735,12 +690,12 @@ const COPY = {
     memberRate:'Member rate available',
     journalPreview:'From the Journal', readAll:'Read All',
     offeringsLabel:'From the Founder',
-    offeringsTitleA:'Where would you like ', offeringsTitleB:'to begin?',
+    offerDetails:'View details', offeringsTitleA:'Where would you like ', offeringsTitleB:'to begin?',
     offeringsDek:'Retreats, coaching, and curated wellness journeys — each designed to meet you exactly where you are.',
     offerings:[
-      { sub:'Signature Retreat', title:'Heart to Heart', price:'From €2,400 · 5 days', cta:'Enquire →',
+      { sub:'Signature Retreat', ...window.AlchimieOffers.retreat, price:'From €2,400 · 5 days', cta:'Enquire →',
         desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.' },
-      { sub:'Curated Travel Retreat', title:'The Alchimie Immersion', price:'From €4,900 · 8 days', cta:'Enquire →',
+      { sub:'Curated Travel Retreat', ...window.AlchimieOffers.immersion, price:'From €4,900 · 8 days', cta:'Enquire →',
         desc:'We travel together to a hand-chosen destination. Land, practice, and presence — woven into one unforgettable arc.' },
       { sub:'Personalised Path', title:'Your Soul Profile', price:'Complimentary', cta:'Discover →',
         desc:'Not sure where to begin? Answer a few honest questions and receive a bespoke recommendation — just for you.' },
@@ -764,20 +719,9 @@ const COPY = {
     modalTitleA:'Book a ', modalTitleB:'consultation',
     fieldName:'Your name', fieldEmail:'Email address', fieldSeeking:'What are you seeking?',
     modalCta:'Request the Conversation',
+    sending:'Sending…', deliveryErr:'We couldn’t confirm delivery. Try again or email us at',
     emailErr:'Please enter a valid email address.',
     letterLabel:'The Alchimie Letter', letterBody:'One place, one ritual, one date. Once a month, from the editors.', letterCta:'Subscribe', letterDone:'Thank you. You are on the list.',
-    enq:{ tabEnquire:'Enquire', tabWait:'Waiting list', phone:'Phone (optional)', season:'Preferred season', guests:'Travelling as',
-      seasons:['Spring 2027','Summer 2027','Autumn 2027','Winter 2027','I am flexible'], guestOpts:['Alone','With a partner','A small group'],
-      introEnquire:'Tell us a little about yourself. We reply personally within two days with dates, availability, and what to expect.',
-      introWait:'This journey is held for a small circle and fills quickly. Join the list and you will hear first when the next dates open.',
-      msgEnquire:'What draws you to this journey?', msgWait:'Anything we should know?',
-      ctaEnquire:'Send Enquiry', ctaWait:'Join the Waiting List',
-      consent:'I agree to be contacted about this journey. No newsletters unless I ask.',
-      note:'No payment is taken at this stage.',
-      doneEnquire:'Thank you.', doneWait:'You are on the list.',
-      bodyEnquire:'Your enquiry has reached us. Expect a personal letter within two days.',
-      bodyWait:'We will write the moment a place opens, before dates are shared publicly.',
-      close:'Close' },
     livingCircle:'The Living Circle',
     circleTitleA:"We don't sell a brand — ", circleTitleB:'we live one.',
     circleBody:'When something truly moves you, you share it — not because you were asked, but because you care. Our community grows through lived experience, shared values, and the simple act of pointing someone towards something real.',
@@ -865,12 +809,12 @@ const COPY = {
     memberRate:'Tariffa riservata ai soci',
     journalPreview:'From the Journal', readAll:'Leggi Tutto',
     offeringsLabel:'From the Founder',
-    offeringsTitleA:'Da dove vuoi ', offeringsTitleB:'cominciare?',
+    offerDetails:'Vedi i dettagli', offeringsTitleA:'Da dove vuoi ', offeringsTitleB:'cominciare?',
     offeringsDek:'Ritiri, accompagnamento e viaggi di benessere curati — ognuno pensato per incontrarti dove sei.',
     offerings:[
-      { sub:'Signature Retreat', title:'Heart to Heart', price:'Da €2.400 · 5 giorni', cta:'Richiedi →',
+      { sub:'Signature Retreat', ...window.AlchimieOffers.retreat, price:'Da €2.400 · 5 giorni', cta:'Richiedi →',
         desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.' },
-      { sub:'Curated Journey', title:'The Alchimie Immersion', price:'Da €4.900 · 8 giorni', cta:'Richiedi →',
+      { sub:'Curated Journey', ...window.AlchimieOffers.immersion, price:'Da €4.900 · 8 giorni', cta:'Richiedi →',
         desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.' },
       { sub:'Percorso Personalizzato', title:'Your Soul Profile', price:'Gratuito', cta:'Scopri →',
         desc:'Non sai da dove iniziare? Rispondi a poche domande sincere e ricevi una raccomandazione su misura.' },
@@ -894,20 +838,9 @@ const COPY = {
     modalTitleA:'Prenota una ', modalTitleB:'consulenza',
     fieldName:'Il tuo nome', fieldEmail:'Indirizzo email', fieldSeeking:'Cosa stai cercando?',
     modalCta:'Richiedi la Conversazione',
+    sending:'Invio in corso…', deliveryErr:'Non è stato possibile confermare l’invio. Riprova o scrivici a',
     emailErr:'Inserisci un indirizzo email valido.',
     letterLabel:'La Lettera di Alchimie', letterBody:'Un luogo, un rituale, una data. Una volta al mese, dalla redazione.', letterCta:'Iscriviti', letterDone:'Grazie. Sei nella lista.',
-    enq:{ tabEnquire:'Richiedi', tabWait:'Lista d’attesa', phone:'Telefono (facoltativo)', season:'Stagione preferita', guests:'Viaggi',
-      seasons:['Primavera 2027','Estate 2027','Autunno 2027','Inverno 2027','Sono flessibile'], guestOpts:['Da sola','In coppia','In piccolo gruppo'],
-      introEnquire:'Raccontaci qualcosa di te. Rispondiamo personalmente entro due giorni con date, disponibilità e cosa aspettarti.',
-      introWait:'Questo viaggio è pensato per un piccolo cerchio e si riempie in fretta. Iscriviti e saprai per prima quando si aprono le nuove date.',
-      msgEnquire:'Cosa ti attira di questo viaggio?', msgWait:'C’è qualcosa che dovremmo sapere?',
-      ctaEnquire:'Invia la Richiesta', ctaWait:'Iscriviti alla Lista',
-      consent:'Accetto di essere contattata riguardo a questo viaggio. Nessuna newsletter se non la chiedo.',
-      note:'In questa fase non è richiesto alcun pagamento.',
-      doneEnquire:'Grazie.', doneWait:'Sei nella lista.',
-      bodyEnquire:'La tua richiesta ci è arrivata. Riceverai una lettera personale entro due giorni.',
-      bodyWait:'Ti scriveremo appena si libera un posto, prima che le date siano pubbliche.',
-      close:'Chiudi' },
     livingCircle:'The Living Circle',
     circleTitleA:'Non vendiamo un marchio — ', circleTitleB:'lo viviamo.',
     circleBody:'Quando qualcosa ti muove davvero, lo condividi — non perché te lo hanno chiesto, ma perché ti importa. La nostra comunità cresce attraverso l’esperienza vissuta, i valori condivisi e il semplice gesto di indicare qualcosa di autentico.',
@@ -995,7 +928,7 @@ const PILLARS = ['Nourish','Restore','Awaken'];
 
 class Component extends DCLogic {
   state = { route:'home', lang:'en', filter:'All', pillar:'Any', answers:{}, bookingOpen:false,
-             tier:null, emailDraft:'', lead:null, enq:null, enqMode:'enquire', enqSent:false };
+             tier:null, emailDraft:'', lead:null };
 
   track(place) {
     try {
@@ -1151,29 +1084,12 @@ class Component extends DCLogic {
       homeStories: t.stories.slice(0,3),
       teasers: [places[6], places[1], places[7]],
       marquee: [0,1,2,3].reduce((acc) => acc.concat(t.marqueeWords.map(label => ({ label }))), []),
-      offerings: t.offerings.map((o,i) => ({
-        ...o, image: OFFER_IMG[i], filter: OFFER_FILTER[i],
-        onClick: i === 2 ? (() => this.go('profile')) : (() => this.setState({ enq:i, enqMode:'enquire', enqSent:false })),
+      offerings: t.offerings.map((offer, i) => ({
+        ...offer, image: OFFER_IMG[i], filter: OFFER_FILTER[i],
+        detailsUrl: offer.id ? 'Alchimie%20Offerings.dc.html#' + offer.id : null,
+        enquiryUrl: offer.id ? 'Alchimie%20Offerings.dc.html?enquire=1#' + offer.id : null,
+        isProfile: !offer.id, onClick: () => this.go('profile'),
       })),
-      enqOpen: this.state.enq != null,
-      enqOffer: this.state.enq != null ? t.offerings[this.state.enq] : {},
-      enqForm: !this.state.enqSent, enqSent: !!this.state.enqSent,
-      enqIsEnquire: this.state.enqMode !== 'wait',
-      enqTabBg: this.state.enqMode !== 'wait' ? '#342A2B' : 'transparent', enqTabFg: this.state.enqMode !== 'wait' ? '#FBFDFD' : '#342A2B',
-      waitTabBg: this.state.enqMode === 'wait' ? '#342A2B' : 'transparent', waitTabFg: this.state.enqMode === 'wait' ? '#FBFDFD' : '#342A2B',
-      enqIntro: this.state.enqMode === 'wait' ? t.enq.introWait : t.enq.introEnquire,
-      enqMsgPh: this.state.enqMode === 'wait' ? t.enq.msgWait : t.enq.msgEnquire,
-      enqCta: this.state.enqMode === 'wait' ? t.enq.ctaWait : t.enq.ctaEnquire,
-      enqDoneTitle: this.state.enqMode === 'wait' ? t.enq.doneWait : t.enq.doneEnquire,
-      enqDoneBody: this.state.enqMode === 'wait' ? t.enq.bodyWait : t.enq.bodyEnquire,
-      setEnqMode: () => this.setState({ enqMode:'enquire' }),
-      setWaitMode: () => this.setState({ enqMode:'wait' }),
-      submitEnq: () => {
-        const o = t.offerings[this.state.enq] || {};
-        const ok = this.capture({ ...this.f, source: this.state.enqMode === 'wait' ? 'Waiting list' : 'Enquiry', detail: o.title });
-        this.setState(ok ? { enqSent:true, formErr:false } : { formErr:true });
-      },
-      closeEnq: () => { this.f = {}; this.setState({ enq:null, enqSent:false, formErr:false }); },
       submitBooking: () => {
         const ok = this.capture({ ...this.f, source:'Consultation', detail: this.state.tier != null && t.consultTiers[this.state.tier] ? t.consultTiers[this.state.tier].name : '' });
         if (ok) { this.f = {}; this.setState({ bookingOpen:false, formErr:false }); } else this.setState({ formErr:true });
@@ -1184,8 +1100,17 @@ class Component extends DCLogic {
       fMsg: (e) => { this.f.message = e.target.value; },
       footEmail: this.state.footEmail || '',
       setFootEmail: (e) => this.setState({ footEmail: e.target.value, footErr:false }),
-      submitFoot: () => { const ok = this.capture({ email:this.state.footEmail, source:'Newsletter' }); this.setState(ok ? { footDone:true } : { footErr:true }); },
-      footOpen: !this.state.footDone, footDone: !!this.state.footDone, footErr: !!this.state.footErr,
+      submitFoot: async () => {
+        if (this.state.footSending || this.state.footDone) return;
+        this.setState({ footSending:true, footErr:null });
+        const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
+          email:this.state.footEmail, source:'Newsletter', lang:this.state.lang
+        });
+        this.setState({ footSending:false, footErr:error, footDone:!error });
+      },
+      footOpen: !this.state.footDone, footDone: !!this.state.footDone,
+      footCta: this.state.footSending ? t.sending : t.letterCta, footSending: !!this.state.footSending,
+      footErr: t[this.state.footErr], footDeliveryErr: this.state.footErr === 'deliveryErr',
       bookingOpen: this.state.bookingOpen,
       openBooking: () => this.setState({ bookingOpen:true, tier:null }),
       closeBooking: () => { this.f = {}; this.setState({ bookingOpen:false, formErr:false }); },
