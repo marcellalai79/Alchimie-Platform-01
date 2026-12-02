@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./alchimie-config.js"></script>
 <script src="./alchimie-submissions.js"></script>
 <script src="./alchimie-offers.js"></script>
 <script src="./support.js"></script>
@@ -314,6 +315,7 @@ const COPY = {
 const EMPTY_DRAFT = { name:'', email:'', phone:'', season:'0', party:'0', message:'', consent:false };
 
 class Component extends DCLogic {
+  newsletterAttempt = {};
   state = { lang:null, enq:null, enqMode:'enquire', enqSent:false, formErr:null, formSending:false,
     draft:EMPTY_DRAFT, footEmail:'', footDone:false, footErr:null, footSending:false };
   enquiryVersion = 0;
@@ -375,10 +377,12 @@ class Component extends DCLogic {
   open(i, mode, trigger) {
     this.enquiryVersion++;
     this.enqTrigger = trigger;
+    this.enquiryAttempt = {};
     this.setState({ enq:i, enqMode:mode, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
   }
   closeEnq() {
     this.enquiryVersion++;
+    this.enquiryAttempt = null;
     this.setState({ enq:null, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
   }
   async submitEnq(event) {
@@ -400,7 +404,7 @@ class Component extends DCLogic {
     };
     if (!wait) record.phone = draft.phone.trim();
     this.setState({ formSending:true, formErr:null });
-    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record);
+    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record, this.enquiryAttempt);
     if (version === this.enquiryVersion) {
       this.setState({ formSending:false, enqSent:!error, formErr:error });
     }
@@ -411,7 +415,7 @@ class Component extends DCLogic {
     this.setState({ footSending:true, footErr:null });
     const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
       email:this.state.footEmail, source:'Newsletter', lang:this.lang(),
-    });
+    }, this.newsletterAttempt);
     this.setState({ footSending:false, footDone:!error, footErr:error });
   }
 
