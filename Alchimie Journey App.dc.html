@@ -931,7 +931,7 @@ class Component extends DCLogic {
       hasProof: !!this.props.memberCount, proofLine: 'Trusted by ' + (this.props.memberCount || '') + ' members',
       hasQuote: !!this.props.paywallQuote, quote: this.props.paywallQuote || '', quoteBy: this.props.paywallQuoteBy || '',
       openGift: () => this.setState({ paywall:true, pick:'gift' }),
-      partnersHref: 'mailto:' + (this.props.contactEmail || 'hello@alchimie.co') + '?subject=' + encodeURIComponent('Partner with ALCHIMIE'),
+      partnersHref: 'mailto:' + (this.props.contactEmail || 'info@alchimiejourney.com') + '?subject=' + encodeURIComponent('Partner with ALCHIMIE'),
       editorsLine: this.props.editorsLine || 'Edited by the ALCHIMIE editors, from Italy to Mexico',
       showSeason: s.plan === 'member' && done && !!s.profileAt && Date.now() - s.profileAt > 90 * 864e5,
       shareProfile: () => this.shareCard(arch, BODY[a[1]] || '', all.map(r => r.v.name), unlocked),

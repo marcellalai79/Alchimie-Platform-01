@@ -18,7 +18,7 @@ The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and
 
 ## Form delivery
 
-To use a custom recipient in place of Supabase, set the `listEndpoint` property on the Offerings page for retreat enquiries, waiting-list entries and its newsletter form. Set it on the Platform page for its newsletter form. The recipient must accept JSON POST requests and return a 2xx status after accepting a submission. A cross-origin recipient must allow the site origin and the JSON content type through CORS. When neither recipient is configured, visitors keep their input and can contact hello@alchimie.co.
+To use a custom recipient in place of Supabase, set the `listEndpoint` property on the Offerings page for retreat enquiries, waiting-list entries and its newsletter form. Set it on the Platform page for its newsletter form. The recipient must accept JSON POST requests and return a 2xx status after accepting a submission. A cross-origin recipient must allow the site origin and the JSON content type through CORS. When neither recipient is configured, visitors keep their input and can contact info@alchimiejourney.com.
 
 ## Run locally
 
