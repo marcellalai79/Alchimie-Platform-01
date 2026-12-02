@@ -10,6 +10,8 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 
 ## Configuración de GitHub
 
+GitHub habilita **Run workflow** cuando `.github/workflows/deploy.yml` está en la rama predeterminada. Durante la primera pull request, consulta su pestaña **Checks** para ver si se inició la validación.
+
 En `marcellalai79/Alchimie-Platform-01`, crea el entorno **production** en **Settings → Environments**. En sus reglas de despliegue selecciona únicamente la rama `main`. Añade estos valores al entorno antes de integrar la rama por primera vez.
 
 | Tipo | Nombre | Valor |
