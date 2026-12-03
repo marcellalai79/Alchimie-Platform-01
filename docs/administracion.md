@@ -4,7 +4,7 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 ## Contenido editorial
 
-En **Content / Contenuti** encontrarás la portada, la introducción de Offers, el libro, las ofertas Earth to Heart y The Alchimie Immersion, y el artículo inicial del Journal con sus dos traducciones. Puedes editar cualquiera de las tres páginas permanentes. Para añadir un retiro o viaje, selecciona **New offer / Nuova offerta**.
+En **Content / Contenuti** encontrarás la portada, la introducción de Offers, el libro, las ofertas Earth to Heart y The Alchimie Immersion, y el artículo inicial del Journal con sus dos traducciones. Para cambiar el título o la introducción que preceden a las fichas, edita **Offers page / Pagina delle proposte** en EN e IT. Cada ficha tiene su propia foto, descripción y opciones de inscripción. Para añadir un retiro o viaje, selecciona **New offer / Nuova offerta**.
 
 1. Elige un identificador permanente, por ejemplo `spring-retreat`. Forma parte del enlace `/offers/#spring-retreat` y de las peticiones que llegan a la bandeja. Puedes cambiar el título después.
 2. En EN e IT, completa el título, subtítulo, introducción y descripción. Revisa también la tarjeta de portada, el orden, la foto y los detalles como duración o precio. Con **Save draft / Salva bozza** puedes interrumpir la edición en cualquier momento. La edición ya publicada sigue disponible.

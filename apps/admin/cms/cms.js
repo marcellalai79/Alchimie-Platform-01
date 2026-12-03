@@ -5,6 +5,10 @@ import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.j
 const locales = ['en', 'it'];
 const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const sequence = ['home', 'offers', 'offer', 'book', 'article'];
+const retiredFields = {
+  offers: new Set(['heroLeft', 'heroTagline', 'established', 'navCta', 'platformHome']),
+  offer: new Set(['no']),
+};
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
 
 function button(text, onClick, className = 'secondary brand-button brand-button--secondary') {
@@ -242,6 +246,11 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return wrapper;
   }
 
+  function editablePhotoFields() {
+    if (editing.kind === 'offers') return ['founderImage'];
+    return 'founderImage' in editing.draft ? ['image', 'founderImage'] : ['image'];
+  }
+
   function languageSwitch() {
     const bar = el('div', undefined, 'languages');
     bar.setAttribute('role', 'group');
@@ -278,18 +287,19 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     idLabel.append(id);
     if (!id.readOnly) idLabel.append(el('small', t('idHint'), 'hint'));
     shared.append(idLabel);
-    for (const key of ['order', 'booking', 'waitlist', 'editions', 'image', 'founderImage']) {
-      if (!(key in editing.draft) && key !== 'image') continue;
-      if (key === 'image' || key === 'founderImage') shared.append(photo(key));
-      else if (key === 'editions') shared.append(arrayInput(editing.draft, key));
+    for (const key of ['order', 'booking', 'waitlist', 'editions']) {
+      if (!(key in editing.draft)) continue;
+      if (key === 'editions') shared.append(arrayInput(editing.draft, key));
       else shared.append(input(editing.draft, key));
     }
+    for (const key of editablePhotoFields()) shared.append(photo(key));
     const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
     const content = editing.draft[contentLang];
-    // Preserve all migrated fields, including uncommon copy in legacy singleton pages.
-    const preferred = ['title', 'sub', 'no', 'lede', 'desc', 'facts', 'homeSub', 'homePrice', 'homeDesc', 'description', 'path', 'opening', 'sections', 'closing', 'photo', 'heading', 'h1a', 'h1b', 'heroDek', 'titleA', 'titleB', 'dek'];
+    // Hide the retired Offers cover in the editor while preserving its data in saved drafts.
+    const preferred = ['title', 'sub', 'lede', 'desc', 'facts', 'homeSub', 'homePrice', 'homeDesc', 'description', 'path', 'opening', 'sections', 'closing', 'photo', 'heading', 'h1a', 'h1b', 'heroDek', 'titleA', 'titleB', 'dek'];
     const keys = [...new Set([...preferred, ...Object.keys(content)])].filter(key => key in content);
     for (const key of keys) {
+      if (retiredFields[editing.kind]?.has(key)) continue;
       if (Array.isArray(content[key])) { local.append(arrayInput(content, key, contentLang)); continue; }
       const stablePath = key === 'path' && Boolean(editing.paths_locked || editing.published?.[contentLang]?.path);
       local.append(input(content, key, key, { lang: contentLang, readOnly: stablePath,
@@ -310,7 +320,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const panel = el('article', undefined, 'cms-preview');
     panel.lang = contentLang;
     const content = editing.draft[contentLang];
-    const photoUrl = safePhoto(editing.draft.image);
+    const photoUrl = editing.kind !== 'offers' && safePhoto(editing.draft.image);
     if (photoUrl) {
       const photo = el('img');
       photo.src = photoUrl;
@@ -409,7 +419,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     if (pendingUpload) { feedback('photoUploadFailed', 'error'); return; }
     if (action === 'unpublish' && !window.confirm(t('confirmWithdraw'))) return;
     const doc = structuredClone(editing.draft);
-    for (const field of ['image', 'founderImage']) if (doc[field] === '') delete doc[field];
+    for (const field of editablePhotoFields()) if (doc[field] === '') delete doc[field];
     const key = editing.item_key || slug(doc.en.title || doc.it.title || '');
     if (!pattern.test(key)) {
       feedback('idInvalid', 'error');

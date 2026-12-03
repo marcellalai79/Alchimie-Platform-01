@@ -1,5 +1,5 @@
 const fieldNames = {
-  title: ['Title', 'Titolo'], sub: ['Subtitle', 'Sottotitolo'], no: ['Display number', 'Numero in evidenza'],
+  title: ['Title', 'Titolo'], sub: ['Subtitle', 'Sottotitolo'],
   lede: ['Introduction', 'Introduzione'], desc: ['Full description', 'Descrizione completa'],
   facts: ['Offer details', 'Dettagli della proposta'], factLabel: ['Detail', 'Dettaglio'], factValue: ['Value', 'Valore'],
   homeSub: ['Home card subtitle', 'Sottotitolo della scheda in home'], homePrice: ['Home card price and duration', 'Prezzo e durata nella home'],
@@ -61,7 +61,7 @@ export function fieldName(key, lang) {
 
 export function makeDocument(kind, order = 0) {
   const local = kind === 'offer'
-    ? { title: '', sub: '', no: '', lede: '', desc: '', facts: [], homeSub: '', homePrice: '', homeDesc: '' }
+    ? { title: '', sub: '', lede: '', desc: '', facts: [], homeSub: '', homePrice: '', homeDesc: '' }
     : { title: '', description: '', path: '', opening: '', sections: [], closing: '', photo: '' };
   const shared = kind === 'offer' ? { waitlist: true, booking: false, editions: [] } : {};
   return { en: structuredClone(local), it: structuredClone(local), order, image: '', ...shared };

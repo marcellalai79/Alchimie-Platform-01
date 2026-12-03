@@ -50,8 +50,7 @@ function offerView(entry, lang, home) {
     const dates = [edition.starts_on, edition.ends_on].filter(Boolean).join(' – ');
     return { id:edition.id, label:[edition.label, dates].filter(Boolean).join(' · ') };
   });
-  const filter = id === 'immersion' ? 'grayscale(1) contrast(1.05)' : 'saturate(.8) brightness(1.01) sepia(.12)';
-  return { ...fields, sub:t.sub, lede:t.lede, desc:t.desc, no:t.no, facts:t.facts ?? [], filter, editions };
+  return { ...fields, sub:t.sub, lede:t.lede, desc:t.desc, facts:t.facts ?? [], editions };
 }
 
 function articleView(entry, lang) {
@@ -68,6 +67,54 @@ function firstOffers(offers) {
     const title = bilingual(lang => offers[lang][i].title);
     return `<a data-entry-action="offer-${offer.id}" class="alc-cover-place" href="/offers/#${offer.id}"><span class="alc-cover-category">${category}</span><span class="alc-cover-place-name">${title}</span></a>`;
   }).join('\n');
+}
+
+function offerAction(id, copy, mode) {
+  const wait = mode === 'wait';
+  const parameter = wait ? 'waitlist' : 'enquire';
+  const classes = wait ? 'brand-button--secondary offer-waitlist' : 'offer-enquiry';
+  return languages.map(lang => {
+    const href = `/offers/?lang=${lang}&${parameter}=1#${id}`;
+    return `<a class="brand-button ${classes} alc-${lang}" lang="${lang}" data-offer-mode="${mode}" href="${html(href)}">${html(copy[lang][parameter])}</a>`;
+  }).join('\n');
+}
+
+function offerListing({ copy, offers }) {
+  const cards = offers.en.map((offer, i) => {
+    const translated = key => bilingual(lang => offers[lang][i][key]);
+    const facts = languages.map(lang => {
+      const rows = offers[lang][i].facts.map(([label, value]) => `<dt>${html(label)}</dt><dd>${html(value)}</dd>`);
+      return rows.length ? `<dl class="offer-facts alc-${lang}" lang="${lang}">${rows.join('\n')}</dl>` : '';
+    }).join('\n');
+    const variants = offer.imageSet ? ` srcset="${html(offer.imageSet)}" sizes="(max-width: 48rem) 5.5rem, (max-width: 76rem) 45vw, 35rem"` : '';
+    const image = offer.image ? `<img class="offer-photo" src="${html(offer.image)}"${variants} alt=""${i > 1 ? ' loading="lazy"' : ''}>` : '';
+    const actions = [
+      offer.booking && offerAction(offer.id, copy, 'enquire'),
+      offer.waitlist && offerAction(offer.id, copy, 'wait'),
+    ].filter(Boolean).join('\n');
+    return `<article class="offer-card" id="${html(offer.id)}">
+  ${image}
+  <div class="offer-copy">
+    <h2>${translated('title')}</h2>
+    <p class="offer-format">${translated('sub')}</p>
+    <p class="offer-lede">${translated('lede')}</p>
+    ${actions ? `<div class="offer-actions">${actions}</div>` : ''}
+    <details class="offer-details">
+      <summary>${bilingual(lang => lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details')}</summary>
+      <p>${translated('desc')}</p>
+      ${facts}
+    </details>
+  </div>
+</article>`;
+  });
+  const empty = bilingual(lang => lang === 'it' ? 'Al momento non ci sono offerte disponibili.' : 'There are currently no offers available.');
+  return `<main class="offers-listing">
+  <header class="offers-intro">
+    <h1>${bilingual(lang => copy[lang].titleA + copy[lang].titleB)}</h1>
+    <p>${bilingual(lang => copy[lang].dek)}</p>
+  </header>
+  ${cards.length ? `<div class="offers-grid">${cards.join('\n')}</div>` : `<p class="offers-empty">${empty}</p>`}
+</main>`;
 }
 
 function firstArticles(articles) {
@@ -88,6 +135,7 @@ async function render(staging, filename, data, tokens) {
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const result = template.replace(/<!--cms:([a-zA-Z]+)-->|__CMS_([A-Z_]+)__/g, (_, section, field) => {
     if (section === 'data') return `<script type="application/json" id="cms-data">${json}</script>`;
+    if (section === 'offerListing') return offerListing(data);
     if (section === 'featured') return firstOffers(data.offers);
     if (section === 'articles') return firstArticles(data.articles);
     if (section === 'heading') return bilingual(lang => data.copy[lang].h1a + data.copy[lang].h1b);
@@ -118,7 +166,7 @@ export async function buildCmsPages(staging, entries) {
     HERO_IMAGE:photo(home.image).src,
   });
   await render(staging, 'offers/index.html', {
-    copy:localized(lang => offers[lang]), image:photo(offers.image), founderImage:photo(offers.founderImage),
+    copy:localized(lang => offers[lang]), founderImage:photo(offers.founderImage),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
   }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek });
   await render(staging, 'book/index.html', {

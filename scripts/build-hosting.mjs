@@ -89,8 +89,9 @@ async function copyAsset(staging, relative, source) {
 // A release must contain every local editorial photo used by its HTML and srcset.
 async function checkEditorialMedia(staging, entries) {
   const required = new Set();
-  for (const { document } of entries) {
-    for (const field of ['image', 'founderImage']) {
+  for (const { kind, document } of entries) {
+    const fields = kind === 'offers' ? ['founderImage'] : ['image', 'founderImage'];
+    for (const field of fields) {
       const { src, srcset } = photo(document[field]);
       const variants = srcset ? srcset.split(', ').map(candidate => candidate.split(' ')[0]) : [];
       for (const address of [src, ...variants]) {

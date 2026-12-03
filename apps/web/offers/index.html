@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__CMS_TITLE__</title>
 <meta name="description" content="__CMS_DESCRIPTION__">
-<script src="/alchimie-config.js"></script>
-<script src="/alchimie-submissions.js"></script>
+<script>
+(() => {
+  let lang = new URLSearchParams(location.search).get('lang');
+  if (lang !== 'en' && lang !== 'it') {
+    try { lang = localStorage.getItem('alchimie-lang'); } catch {}
+  }
+  document.documentElement.lang = lang === 'it' ? 'it' : 'en';
+})();
+</script>
+<script defer src="/alchimie-config.js"></script>
+<script defer src="/alchimie-submissions.js"></script>
 <!--cms:data-->
-<script src="/support.js"></script>
-</head>
-<body>
-<!-- alchimie-site-nav:offers -->
-<x-dc>
-<helmet>
+<script defer src="/support.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -23,82 +27,52 @@ a:hover{color:var(--ink)}
 ::selection{background:#BD868A;color:var(--surface)}
 :where(a,button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .offers-footer :focus-visible{outline-color:var(--on-ink)}
-@media (prefers-reduced-motion:no-preference){
-  .hero-photo{animation:alcKen 24s ease-in-out infinite alternate}
+x-dc{display:none!important}
+html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.offers-listing[data-hide-waitlist] .offer-waitlist{display:none}
+.offers-listing{max-width:76rem;margin-inline:auto;padding:clamp(1.75rem,4vw,3.75rem) var(--gutter) clamp(2.5rem,7vw,5rem);color:var(--ink);font:var(--text-body)/1.55 var(--font-body)}
+.offers-intro{display:flex;flex-wrap:wrap;gap:.65rem clamp(2rem,6vw,5rem);align-items:end;margin-bottom:clamp(1.4rem,3vw,2.4rem)}
+.offers-intro h1,.offer-card h2{margin:0;font:500 var(--heading-page)/1.06 var(--font-display);letter-spacing:-.03em;text-wrap:balance;font-variation-settings:'opsz' 15}
+.offers-intro h1{flex:1 1 32rem}
+.offers-intro p{flex:1 1 23rem;max-width:48ch;margin:0;color:var(--muted)}
+.offers-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(1.75rem,5vw,4rem)}
+.offer-card{min-width:0;scroll-margin-block-start:1rem}
+.offer-photo{display:block;width:100%;aspect-ratio:2.4;object-fit:cover;margin-bottom:1.15rem}
+#immersion .offer-photo{filter:grayscale(1)}
+.offer-card h2{font-size:clamp(1.65rem,3vw,2.5rem);overflow-wrap:anywhere}
+.offer-format{margin:.35rem 0 0;color:var(--accent);font:500 .875rem/1.45 var(--font-ui)}
+.offer-lede{max-width:52ch;margin:.75rem 0;font:italic 1rem/1.55 var(--font-reading)}
+.offer-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.9rem}
+.offer-details{border-block:1px solid var(--line);margin-top:.85rem}
+.offer-details summary{display:list-item;align-content:center;min-height:var(--control-height);padding:.55rem .15rem;color:var(--link);font:500 1rem/1.6 var(--font-ui);cursor:pointer}
+.offer-details summary:hover{text-decoration:underline;text-underline-offset:.2em}
+.offer-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.offer-details p{margin-block:.45rem 1rem;white-space:pre-line}
+.offer-facts{margin:0 0 1rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:.45rem 1rem;font:1rem/1.5 var(--font-body);overflow-wrap:anywhere}
+.offer-facts dt{color:var(--muted)}
+.offer-facts dd{margin:0}
+@media (max-width:48rem){
+  .offers-grid{grid-template-columns:minmax(0,1fr);gap:1.6rem}
+  .offer-card:has(.offer-photo){display:grid;align-items:start;grid-template-columns:minmax(0,1fr) 5.5rem;grid-template-rows:auto auto 1fr;column-gap:.8rem}
+  .offer-card:has(.offer-photo) .offer-copy{display:contents}
+  .offer-photo{grid-area:1/2/3/3;width:5.5rem;aspect-ratio:1.25;margin:0}
+  .offer-copy h2,.offer-format{grid-column:1}
+  .offer-lede,.offer-actions,.offer-details{grid-column:1/-1}
+  .offer-actions{margin-block:0}
 }
-@keyframes alcKen{from{transform:scale(1)}to{transform:scale(1.07)}}
 #enquiry-dialog{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:transparent;color:inherit;padding:clamp(14px,4vw,24px)}
 #enquiry-dialog[open]{display:flex;align-items:center;justify-content:center}
 #enquiry-dialog::backdrop{background:rgba(30,22,23,.55);backdrop-filter:blur(6px)}
-section[id]{scroll-margin-top:8rem}
 .enquiry-submit{width:100%}
 .enquiry-field{display:flex;flex-direction:column;gap:6px}
 .enquiry-label{font:500 .875rem/1.45 var(--font-ui);color:var(--muted)}
 .founder-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:24px}
 </style>
-</helmet>
-
+</head>
+<body>
+<!-- alchimie-site-nav:offers -->
+<!--cms:offerListing-->
+<x-dc>
 <div style="font-family:var(--font-ui);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:clip">
-
-  <section style="position:relative;min-height:min(88svh,820px);display:flex;background:var(--ink);color:var(--on-ink);overflow:hidden;isolation:isolate">
-    <img class="hero-photo" sc-camel-src="{{ heroImage }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12)">
-    <div style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 30%,rgba(20,15,13,.1) 55%,rgba(20,15,13,.72) 100%)"></div>
-    <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(30px,5vw,54px) var(--gutter) clamp(36px,6vw,64px)">
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:16px;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase">
-        <span style="opacity:.85;justify-self:start">{{ t.heroLeft }}</span>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vw,22px)">
-          <img src="/assets/alchimie-3c-wordmark-cream.png" alt="Alchimie" style="width:clamp(140px,26vw,360px);height:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))">
-          <span style="font-family:var(--font-ui);font-weight:400;font-size:clamp(8px,1.1vw,12px);letter-spacing:.5em;text-transform:uppercase;color:#F5F0E8;text-shadow:0 2px 12px rgba(0,0,0,.45);margin-top:clamp(-14px,-1.4vw,-6px);padding-left:.5em">{{ heroTagline }}</span>
-        </div>
-        <span style="opacity:.85;justify-self:end">{{ established }}</span>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px">
-      <div style="max-width:640px">
-        <p style="font-family:var(--font-ui);font-weight:500;font-size:clamp(12px,1.3vw,14px);letter-spacing:.4em;text-transform:uppercase;color:var(--on-ink);margin:0 0 18px;text-shadow:0 1px 12px rgba(0,0,0,.45)">{{ t.label }}</p>
-        <h1 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-page);line-height:1;margin:0 0 20px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.titleA }}{{ t.titleB }}</h1>
-        <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(15px,1.7vw,19px);line-height:1.55;opacity:.9;margin:0 0 30px;max-width:44ch;text-wrap:pretty">{{ t.dek }}</p>
-        <div style="display:flex;flex-wrap:wrap;gap:12px">
-          <sc-for list="{{ jumpLinks }}" as="j" hint-placeholder-count="2">
-            <a class="brand-button brand-button--secondary brand-button--inverse" href="{{ j.href }}">{{ j.label }}</a>
-          </sc-for>
-          <sc-if value="{{ canEnquire }}"><button type="button" class="brand-button brand-button--inverse hero-enquiry" onClick="{{ openGeneral }}">{{ t.navCta }}</button></sc-if>
-        </div>
-      </div>
-      </div>
-    </div>
-  </section>
-
-  <sc-for list="{{ offers }}" as="o" hint-placeholder-count="2">
-    <section id="{{ o.id }}" style="border-bottom:1px solid rgba(52,42,43,.14);scroll-margin-top:70px">
-      <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,120px) var(--gutter);display:flex;flex-wrap:wrap;flex-direction:{{ o.dir }};gap:clamp(32px,6vw,88px);align-items:center">
-        <div style="flex:1 1 380px;position:relative;overflow:hidden;aspect-ratio:4/5;max-height:760px">
-          <!-- Defer image URLs until the template runtime resolves this offer. -->
-          <img loading="lazy" decoding="async" sc-camel-src="{{ o.image }}"
-               sc-camel-src-set="{{ o.imageSet }}"
-               sizes="auto, (max-width: 905px) 90vw, (max-width: 1280px) 42vw, 540px" alt="{{ o.title }}" style="width:100%;height:100%;object-fit:cover;display:block;filter:{{ o.filter }}">
-        </div>
-        <div style="flex:1 1 380px;min-width:0">
-          <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 20px"><span style="margin-right:10px">{{ o.no }}</span>{{ o.sub }}</p>
-          <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 18px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ o.title }}</h2>
-          <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(16px,1.7vw,19px);line-height:1.5;opacity:.75;margin:0 0 26px;max-width:40ch;text-wrap:pretty">{{ o.lede }}</p>
-          <div style="width:48px;height:1px;background:#BD868A;margin:0 0 26px"></div>
-          <p style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0 0 30px;max-width:52ch;text-wrap:pretty">{{ o.desc }}</p>
-          <div style="border-top:1px solid rgba(52,42,43,.2);margin:0 0 34px;max-width:520px">
-            <sc-for list="{{ o.facts }}" as="f" hint-placeholder-count="4">
-              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px solid rgba(52,42,43,.1)">
-                <span style="font-family:var(--font-ui);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.7">{{ f.k }}</span>
-                <span style="font-family:var(--font-display);font-weight:560;font-size:18px;text-align:right;font-variation-settings:'opsz' 15">{{ f.v }}</span>
-              </div>
-            </sc-for>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-            <sc-if value="{{ o.booking }}"><button class="brand-button offer-enquiry" onClick="{{ o.enquire }}">{{ t.enquire }}</button></sc-if>
-            <sc-if value="{{ o.waitlist }}" hint-placeholder-val="{{ true }}"><button class="brand-button brand-button--secondary offer-waitlist" onClick="{{ o.wait }}">{{ t.waitlist }}</button></sc-if>
-          </div>
-        </div>
-      </div>
-    </section>
-  </sc-for>
 
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));border-bottom:1px solid rgba(52,42,43,.14)">
     <div style="min-height:min(70vh,520px);overflow:hidden">
@@ -262,40 +236,41 @@ class Component extends DCLogic {
   state = { lang:document.documentElement.lang, enq:null, enqMode:'enquire', enqSent:false, formErr:null, formSending:false,
     draft:EMPTY_DRAFT, footEmail:'', footDone:false, footErr:null, footSending:false };
   enquiryVersion = 0;
+  handleOfferClick = event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[data-offer-mode]');
+    if (!link) return;
+    event.preventDefault();
+    const id = link.closest('.offer-card').id;
+    const index = OFFERS[this.lang()].findIndex(offer => offer.id === id);
+    this.open(index, link.dataset.offerMode, link);
+  };
   componentDidMount() {
-    let lang = this.lang();
-    try {
-      const saved = localStorage.getItem('alchimie-lang');
-      if (saved === 'en' || saved === 'it') lang = saved;
-    } catch {}
-    const requested = new URLSearchParams(location.search).get('lang');
-    if (requested === 'it' || requested === 'en') lang = requested;
-    this.setLang(lang, () => this.followOfferLink());
+    this.listing = document.querySelector('.offers-listing');
+    this.listing.toggleAttribute('data-hide-waitlist', this.props.showWaitlist === false);
+    this.listing.addEventListener('click', this.handleOfferClick);
+    const lang = this.lang();
+    document.title = COPY[lang].pageTitle;
+    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek;
+    this.followOfferLink();
+  }
+  componentWillUnmount() {
+    this.listing?.removeEventListener('click', this.handleOfferClick);
   }
   followOfferLink() {
     const offerIndex = OFFERS[this.lang()].findIndex(offer => '#' + offer.id === window.location.hash);
     if (offerIndex < 0) return;
     const section = document.getElementById(OFFERS[this.lang()][offerIndex].id);
     if (!section) return;
-    section.scrollIntoView();
     const params = new URLSearchParams(location.search);
+    const langSelector = '.alc-' + this.lang();
     if (params.get('waitlist') === '1' && (this.props.showWaitlist ?? true)) {
-      this.open(offerIndex, 'wait', section.querySelector('.offer-waitlist'));
+      this.open(offerIndex, 'wait', section.querySelector('.offer-waitlist' + langSelector));
     } else if (params.get('enquire') === '1') {
-      this.open(offerIndex, 'enquire', section.querySelector('.offer-enquiry'));
+      this.open(offerIndex, 'enquire', section.querySelector('.offer-enquiry' + langSelector));
+    } else {
+      section.querySelector('.offer-details').open = true;
     }
-  }
-  setLang(lang, afterRender) {
-    document.documentElement.lang = lang;
-    document.title = COPY[lang].pageTitle;
-    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek;
-    const url = new URL(location.href);
-    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
-      url.searchParams.set('lang', lang);
-      history.replaceState(null, '', url);
-    }
-    this.setState({ lang }, afterRender);
-    try { localStorage.setItem('alchimie-lang', lang); } catch {}
   }
   componentDidUpdate() {
     const dialog = document.getElementById('enquiry-dialog');
@@ -380,20 +355,16 @@ class Component extends DCLogic {
   renderVals() {
     const lang = this.lang(), t = COPY[lang];
     const offers = OFFERS[lang].map((o,i) => ({
-      ...o, index:i, dir:i % 2 ? 'row-reverse' : 'row',
+      ...o, index:i,
       waitlist:o.waitlist && this.props.showWaitlist !== false,
-      facts:o.facts.map(([k,v]) => ({ k, v })),
-      enquire:event => this.open(i, 'enquire', event.currentTarget),
-      wait:event => this.open(i, 'wait', event.currentTarget),
     }));
     const available = offers.filter(o => o.booking || o.waitlist);
     const sel = this.state.enq, selected = offers[sel];
     const wait = this.state.enqMode === 'wait';
     const editions = selected?.editions || [];
     return {
-      t, offers, showWait:selected?.waitlist, showBooking:selected?.booking,
-      heroImage:CMS.image.src, founderImage:CMS.founderImage.src, founderImageSet:CMS.founderImage.srcset,
-      heroTagline:t.heroTagline || 'A soulful journey', established:t.established || 'Est. MMXXVI',
+      t, showWait:selected?.waitlist, showBooking:selected?.booking,
+      founderImage:CMS.founderImage.src, founderImageSet:CMS.founderImage.srcset,
       editions, hasEditions:editions.length > 0,
       editionLabel:lang === 'it' ? 'Edizione' : 'Edition', anyEdition:lang === 'it' ? 'Qualsiasi edizione' : 'Any edition',
       canEnquire:available.length > 0,
@@ -401,7 +372,6 @@ class Component extends DCLogic {
       consultationUrl:'/?lang=' + lang + '#conversation',
       dialogLabel: sel == null ? t.enquire : (wait ? t.waitlist : t.enquire) + ' — ' + offers[sel].title,
       dialogKeyDown: event => this.dialogKeyDown(event),
-      jumpLinks: offers.map(o => ({ href:'#'+o.id, label:o.title })),
       openGeneral: event => this.open(available[0].index, available[0].booking ? 'enquire' : 'wait', event.currentTarget),
       enqOpen: sel != null, enqForm: !this.state.enqSent, enqSent: this.state.enqSent,
       enqOffer: sel != null ? offers[sel] : {},
