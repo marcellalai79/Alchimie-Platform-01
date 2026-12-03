@@ -1,4 +1,4 @@
-import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut } from './api.js';
+import { acceptInvite, ApiError, publicMedia, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut, uploadPhoto } from './api.js';
 import { translate } from './i18n.js';
 
 const byId = id => document.getElementById(id);
@@ -6,6 +6,7 @@ const login = byId('login');
 const passwordForm = byId('set-password');
 const recoveryForm = byId('recovery');
 const form = byId('place');
+const photoField = byId('photo-file');
 const records = byId('records');
 const pageSize = 20;
 let initialLink = readInvite();
@@ -26,6 +27,7 @@ let loading = false;
 let editing = null;
 let dirty = false;
 let busy = false;
+let pendingPhoto = null;
 let notice = { key: '', kind: '' };
 
 const t = (key, values) => translate(lang, key, values);
@@ -40,6 +42,20 @@ function feedback(key = '', kind = '') {
   notice = { key, kind };
   byId('feedback').dataset.kind = kind;
   byId('feedback').textContent = key ? t(key) : '';
+}
+
+function photoFeedback(key = '') {
+  const node = byId('photo-feedback');
+  if (key) node.dataset.text = key;
+  else delete node.dataset.text;
+  node.textContent = key ? t(key) : '';
+  byId('retry-photo').hidden = !pendingPhoto || key !== 'photoUploadFailed';
+}
+
+function clearPhoto() {
+  pendingPhoto = null;
+  photoField.value = '';
+  photoFeedback();
 }
 
 function dateText(value) {
@@ -154,6 +170,7 @@ function resetAccess(key = '') {
   passwordForm.reset();
   recoveryForm.reset();
   form.reset();
+  clearPhoto();
   void signOut();
   feedback(key, key ? 'error' : '');
   render();
@@ -334,8 +351,9 @@ function openEditor(row) {
   loading = false;
   editing = row || { id: crypto.randomUUID(), revision: 0, status: 'draft' };
   form.reset();
+  clearPhoto();
   dirty = false;
-  for (const field of form.querySelectorAll('input, textarea, select')) {
+  for (const field of form.querySelectorAll('[name]')) {
     field.setCustomValidity('');
     if (field.type === 'checkbox') field.checked = Boolean(editing[field.name]);
     else field.value = editing[field.name] ?? '';
@@ -351,7 +369,63 @@ function closeEditor(ask = true) {
   editing = null;
   dirty = false;
   form.reset();
+  clearPhoto();
   return true;
+}
+
+async function sendPhoto() {
+  const selection = pendingPhoto;
+  const place = editing;
+  if (!selection || busy || authView !== 'ready' || !editing) return;
+  lock(true);
+  photoFeedback('uploadingPhoto');
+  try {
+    const url = await uploadPhoto(selection.file, selection.id, selection.retried);
+    if (pendingPhoto !== selection) return;
+    form.elements.image_url.value = url;
+    form.elements.image_url.setCustomValidity('');
+    dirty = true;
+    clearPhoto();
+    photoFeedback('uploadedPhoto');
+  } catch (error) {
+    if (pendingPhoto !== selection) return;
+    if (error.message === 'photoSize' || error.message === 'photoType') {
+      clearPhoto();
+      photoFeedback(error.message);
+    } else {
+      selection.retried = true;
+      photoFeedback('photoUploadFailed');
+    }
+  } finally {
+    if (editing === place) lock(false);
+  }
+}
+
+photoField.addEventListener('change', () => {
+  const file = photoField.files[0];
+  if (!file) return clearPhoto();
+  pendingPhoto = { file, id: crypto.randomUUID(), retried: false };
+  void sendPhoto();
+});
+byId('retry-photo').addEventListener('click', sendPhoto);
+form.elements.image_url.addEventListener('input', clearPhoto);
+
+function checkHostedPhoto(address) {
+  return new Promise(resolve => {
+    const photo = new Image();
+    const finish = result => {
+      clearTimeout(timer);
+      photo.onload = photo.onerror = null;
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(false), 12000);
+    photo.onload = () => finish(true);
+    photo.onerror = () => finish(false);
+    photo.referrerPolicy = 'no-referrer';
+    const url = new URL(address);
+    url.searchParams.set('check', Date.now());
+    photo.src = url.href;
+  });
 }
 
 form.addEventListener('input', () => { dirty = true; });
@@ -361,7 +435,7 @@ form.elements.status.addEventListener('change', () => {
 });
 
 function validatePlace() {
-  for (const field of form.querySelectorAll('input, textarea')) {
+  for (const field of form.querySelectorAll('input[name], textarea')) {
     field.setCustomValidity('');
     if (field.type === 'checkbox') continue;
     field.value = field.value.trim();
@@ -380,11 +454,25 @@ function validatePlace() {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (busy || !editing || !validatePlace()) return;
+  if (pendingPhoto) {
+    photoFeedback('photoUploadFailed');
+    byId('retry-photo').focus();
+    return;
+  }
   const item = Object.fromEntries(new FormData(form));
   item.partner_agreement = form.elements.partner_agreement.checked;
   lock(true);
   feedback('saving');
   try {
+    const image = item.image_url ? new URL(item.image_url).href : '';
+    if (item.status === 'published' && image.startsWith(publicMedia) &&
+        (editing.status !== 'published' || editing.image_url !== item.image_url) && !await checkHostedPhoto(image)) {
+      photoFeedback('photoUnavailable');
+      feedback();
+      lock(false);
+      form.elements.image_url.focus();
+      return;
+    }
     await rpc('admin_save_catalogue_item', { item_id: editing.id, expected_revision: editing.revision, item });
   } catch (error) {
     handleError(error, 'invalidItem');

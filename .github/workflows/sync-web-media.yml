@@ -1,0 +1,44 @@
+name: Sync Supabase photos to Firebase
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: alchimie-web-media-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'marcellalai79/Alchimie-Platform-01' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Compare Storage inventory with the live website
+        id: media
+        env:
+          SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/ci/check-web-media.mjs
+
+      - name: Queue a production publication when the photos changed
+        if: steps.media.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main -f sync_media=true

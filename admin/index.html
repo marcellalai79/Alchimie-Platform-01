@@ -77,6 +77,13 @@
               <label><span data-text="affiliate"></span><input name="affiliate_url" type="url" maxlength="2048" placeholder="https://"></label>
               <label><span data-text="image"></span><input name="image_url" type="url" maxlength="2048" placeholder="https://"></label>
             </div>
+            <div class="photo-upload">
+              <label for="photo-file" data-text="uploadPhoto"></label>
+              <p class="hint" id="photo-hint" data-text="photoHint"></p>
+              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="photo-hint photo-feedback">
+              <p id="photo-feedback" aria-live="polite" aria-atomic="true"></p>
+              <button type="button" class="secondary" id="retry-photo" data-text="retry" hidden></button>
+            </div>
             <fieldset class="publication">
               <legend data-text="publication"></legend>
               <label><span data-text="visibility"></span><select name="status"><option value="draft" data-text="draft"></option><option value="published" data-text="published"></option></select></label>

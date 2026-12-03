@@ -7,6 +7,9 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 | Pull request hacia `main` | Tests y compilación con datos ficticios. |
 | Push a `main` (incluido un merge) | Validación, migraciones de Supabase y publicación del sitio en Firebase Hosting. |
 | **Actions → Validate and deploy Alchimie → Run workflow**, rama `main` | Ejecuta el mismo proceso de producción. En otra rama solo se ejecuta la validación. |
+| **Sync Supabase photos to Firebase**, cada media hora o mediante **Run workflow** | Compara los metadatos de `web-media` con `/media-release.json`. Si cambiaron, solicita el despliegue de `main` con `sync_media=true`. |
+
+La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización de fotos despliega solo `hosting:public`. Cada compilación de producción incorpora las fotos actuales; un error de descarga detiene el despliegue. [Subir fotos desde el panel](administracion.md#subir-una-foto)
 
 ## Configuración de GitHub
 

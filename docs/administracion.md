@@ -10,6 +10,14 @@ En **Catalogue / Catalogo**, crea una ficha como borrador y complétala con la u
 
 Las fichas publicadas aparecen en [el catálogo de la web](https://alchimiejourney.com/catalog/) sin un despliegue. El enlace de portada aparece cuando hay al menos una ficha publicada.
 
+### Subir una foto
+
+En la ficha, selecciona **Upload a public photo / Carica una foto pubblica**. Elige un JPG, PNG o WebP de hasta 5 MiB. El panel lo sube a Supabase Storage y rellena la URL que tendrá en la web. Puedes guardar el borrador inmediatamente. Para publicarlo con esa foto, espera a que el panel compruebe que la imagen ya abre en Firebase.
+
+El contenedor `web-media` está dedicado a fotos destinadas al público. Subir una foto la hace accesible por enlace, incluso si su ficha sigue como borrador. También puedes añadir fotos desde **Supabase → Storage → Files → web-media**. Cada ruta corresponde a `https://alchimiejourney.com/media/<ruta>`. Eliminar un archivo desde Supabase lo retirará de la web en la siguiente sincronización; cambia antes las fichas que lo utilicen.
+
+GitHub comprueba si hay cambios dos veces por hora. Para adelantar la comprobación, abre [Sync Supabase photos to Firebase](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/sync-web-media.yml) y pulsa **Run workflow** en `main`. Si hay cambios, sigue la publicación en [Validate and deploy Alchimie](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml).
+
 ## Acceso de administración
 
 El panel usa Supabase Auth. Cada operación privada comprueba en el servidor si el UUID de la sesión pertenece a `alchimie_private.platform_admins`. Las claves publicables sirven para conectar los dos sitios y pueden distribuirse en el navegador.

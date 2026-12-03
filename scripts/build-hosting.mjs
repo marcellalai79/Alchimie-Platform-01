@@ -2,6 +2,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildJournal } from './hosting/journal.mjs';
+import { syncPublishedMedia } from './hosting/media.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
@@ -71,7 +72,7 @@ async function copyAsset(staging, relative, source = relative) {
   await copyFile(path, target);
 }
 
-async function buildPublic(staging) {
+async function buildPublic(staging, config) {
   for (const relative of [...files, ...images.map(name => join('assets', name))]) {
     await copyAsset(staging, relative);
   }
@@ -81,6 +82,12 @@ async function buildPublic(staging) {
     await copyFile(join(root, 'scripts', 'hosting', 'phase-one-entry.html'), join(staging, legacyPage));
   }
   await buildJournal(staging);
+  if (process.argv.includes('--sync-media')) {
+    const { revision, files } = await syncPublishedMedia(staging, config);
+    const state = { release: process.env.GITHUB_SHA || null, revision };
+    await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
+    console.log('Prepared ' + files.length + ' images from web-media.');
+  }
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
@@ -113,7 +120,7 @@ for (const [site, build, siteConfig] of [
       (site === 'admin' && process.argv.includes('--public'))) continue;
   const staging = await mkdtemp(join(dist, site + '-'));
   try {
-    await build(staging);
+    await build(staging, siteConfig);
     await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(siteConfig) + ';\n');
     const destination = join(dist, site);
     await rm(destination, { recursive: true, force: true });

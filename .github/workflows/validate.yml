@@ -60,6 +60,7 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated;'
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/auth.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/storage.sql
           # Production began with this migration applied through the SQL Editor.
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202000000_form_submissions.sql
           export SUPABASE_DB_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE?sslmode=disable"

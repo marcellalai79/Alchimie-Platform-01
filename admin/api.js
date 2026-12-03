@@ -21,18 +21,19 @@ function settings() {
 
 async function request(path, body, bearer, method = 'POST') {
   const { origin, key } = settings();
-  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  const isFile = body instanceof Blob;
+  const headers = { apikey: key, 'Content-Type': isFile ? body.type : 'application/json' };
   if (bearer) headers.Authorization = 'Bearer ' + bearer;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), isFile ? 120000 : 20000);
   try {
     const response = await fetch(origin + path, {
-      method, headers, body: JSON.stringify(body), signal: controller.signal,
+      method, headers, body: isFile ? body : JSON.stringify(body), signal: controller.signal,
       referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit', redirect: 'error'
     });
     const text = await response.text();
     const result = text ? JSON.parse(text) : null;
-    if (!response.ok) throw new ApiError('requestFailed', response.status, result?.code);
+    if (!response.ok) throw new ApiError('requestFailed', response.status, result?.code || result?.error);
     return result;
   } catch (error) {
     if (error instanceof ApiError) throw error;
@@ -101,6 +102,33 @@ async function authenticated(path, body, method) {
 
 export function rpc(name, body = {}) {
   return authenticated('/rest/v1/rpc/' + name, body);
+}
+
+export const publicMedia = 'https://alchimiejourney.com/media/';
+
+export async function uploadPhoto(file, uploadId, retry = false) {
+  if (!file.size || file.size > 5 * 1024 * 1024) throw new ApiError('photoSize');
+  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const startsWith = bytes => bytes.every((byte, i) => head[i] === byte);
+  let extension;
+  if (startsWith([0xff, 0xd8, 0xff])) {
+    extension = 'jpg';
+  } else if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    extension = 'png';
+  } else if (startsWith([0x52, 0x49, 0x46, 0x46]) && String.fromCharCode(...head.slice(8)) === 'WEBP') {
+    extension = 'webp';
+  } else {
+    throw new ApiError('photoType');
+  }
+  const filename = uploadId + '.' + extension;
+  const type = extension === 'jpg' ? 'image/jpeg' : 'image/' + extension;
+  try {
+    await authenticated('/storage/v1/object/web-media/' + filename, file.slice(0, file.size, type), 'POST');
+  } catch (error) {
+    // A previous attempt with this same file and UUID may already have reached Storage.
+    if (!retry || !['Duplicate', 'KeyAlreadyExists', 'ResourceAlreadyExists'].includes(error.code)) throw error;
+  }
+  return publicMedia + filename;
 }
 
 export function setPassword(password) {

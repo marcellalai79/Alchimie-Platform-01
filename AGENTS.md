@@ -34,6 +34,8 @@ Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las
 
 **Publicación de fichas.** Las operaciones de alta, consulta, edición y eliminación pasan por las RPC `admin_*` y la tabla `alchimie_private.catalogue_items`. La revisión de cada ficha evita sobrescribir una edición concurrente. Para publicar hacen falta ubicación, descripción y nota de la fundadora en ambos idiomas, un enlace HTTPS al alojamiento y su acuerdo confirmado. La web consume `list_published_catalogue` en cada consulta, de modo que publicar una ficha o devolverla a borrador surte efecto sin desplegar la web.
 
+**Fotos del catálogo.** El panel sube imágenes al bucket editorial público `web-media` con la sesión de la administradora. El workflow `sync-web-media.yml` compara su inventario con la revisión de Firebase y solicita un despliegue si cambia. El paso previo de Hosting ejecuta `scripts/hosting/media.mjs` durante la compilación pública y distribuye las fotos en `/media/`. Para reproducirlo, proporciona la configuración pública de un proyecto con el bucket migrado y ejecuta `node scripts/build-hosting.mjs --public --require-config --sync-media`.
+
 ## Compilación y despliegue
 
 - Desde la raíz, `node scripts/build-hosting.mjs` genera las dos salidas. En `firebase.json`, el destino `public` sirve `dist/hosting/` para `alchimiejourney.com` y `admin` sirve `dist/admin/` para `back.alchimiejourney.com`. `.firebaserc` asocia ambos destinos con sus sitios en el proyecto Firebase. Firebase Hosting usa el plan Spark y Supabase el plan Free.

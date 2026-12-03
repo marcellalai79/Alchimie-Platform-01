@@ -2,6 +2,10 @@ name: Publish Firebase Hosting
 
 on:
   workflow_call:
+    inputs:
+      sync_media:
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -42,14 +46,28 @@ jobs:
         run: bash scripts/ci/check-release.sh
 
       - name: Build and deploy the production site
+        id: deploy
         env:
+          MEDIA_REQUESTED: ${{ inputs.sync_media }}
           SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           BOOK_AMAZON_URL: ${{ vars.BOOK_AMAZON_URL }}
-        run: firebase deploy --only hosting --project alchimie-platform-01 --non-interactive
+        run: |
+          target=hosting
+          # A new main revision also needs its admin release. Only an already
+          # published revision can run as a photos-only Hosting deployment.
+          if [[ "$MEDIA_REQUESTED" == true ]] &&
+              curl -fsS --max-time 15 "https://alchimie-platform-01.web.app/media-release.json?run=$GITHUB_RUN_ID" |
+              jq -e --arg sha "$GITHUB_SHA" '.release == $sha' >/dev/null; then
+            target=hosting:public
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          firebase deploy --only "$target" --project alchimie-platform-01 --non-interactive
 
       - name: Check published files against this release
         shell: bash
+        env:
+          HOSTING_TARGET: ${{ steps.deploy.outputs.target }}
         run: |
           check_file() {
             local site="$1" directory="$2" file="$3" public_path
@@ -65,9 +83,11 @@ jobs:
             echo "::error::$site did not serve the expected $file"
             return 1
           }
-          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html catalog/index.html catalog/catalog.js alchimie-catalog.js alchimie-config.js; do
+          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html catalog/index.html catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json; do
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"
           done
-          for file in index.html app.js api.js i18n.js styles.css alchimie-config.js; do
-            check_file https://alchimie-platform-back.web.app dist/admin "$file"
-          done
+          if [[ "$HOSTING_TARGET" == hosting ]]; then
+            for file in index.html app.js api.js i18n.js styles.css alchimie-config.js; do
+              check_file https://alchimie-platform-back.web.app dist/admin "$file"
+            done
+          fi
