@@ -117,11 +117,11 @@ export async function buildCmsPages(staging, entries) {
     DESCRIPTION:home.en.metaDescription || home.en.heroDek,
     HERO_IMAGE:photo(home.image).src,
   });
-  await render(staging, 'Alchimie Offerings.dc.html', {
+  await render(staging, 'offers/index.html', {
     copy:localized(lang => offers[lang]), image:photo(offers.image), founderImage:photo(offers.founderImage),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
   }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek });
-  await render(staging, 'Alchimie Earth to Heart.dc.html', {
+  await render(staging, 'book/index.html', {
     copy:localized(lang => book[lang]), image:photo(book.image),
     hasRetreat:offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
   }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro });

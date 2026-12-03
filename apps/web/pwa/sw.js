@@ -3,7 +3,7 @@ const offlineFiles = [
   '/', '/offers/', '/book/', '/journal/', '/catalog/',
   '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js',
   '/catalog/catalog.css', '/catalog/catalog.js', '/assets/alchimie-monogram-black.png',
-  './support.js', './alchimie-offers.js', './alchimie-submissions.js', './alchimie-config.js',
+  './support.js', './alchimie-submissions.js', './alchimie-config.js',
 ];
 
 self.addEventListener('install', event => {

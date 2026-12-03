@@ -51,7 +51,7 @@ jobs:
       - name: Apply pending migrations
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: bash scripts/deploy-supabase.sh
+        run: bash supabase/deploy.sh
 
   firebase:
     name: Deploy website

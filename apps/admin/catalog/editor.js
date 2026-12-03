@@ -1,0 +1,243 @@
+import { publicMedia, rpc, uploadPhoto } from '../api.js';
+import { byId, element } from '../dom.js';
+
+export function createCatalogEditor({ t, language, dateText, canEdit, showEditor, loadPage, feedback, handleError, lock }) {
+  const form = byId('place');
+  const photoField = byId('photo-file');
+  let editing = null;
+  let dirty = false;
+  let pendingPhoto = null;
+
+  function photoFeedback(key = '') {
+    const node = byId('photo-feedback');
+    if (key) node.dataset.text = key;
+    else delete node.dataset.text;
+    node.textContent = key ? t(key) : '';
+    byId('retry-photo').hidden = !pendingPhoto || key !== 'photoUploadFailed';
+  }
+
+  function clearPhoto() {
+    pendingPhoto = null;
+    photoField.value = '';
+    photoFeedback();
+  }
+
+  function catalogueRow(row) {
+    const article = element('article', undefined, 'record place-record');
+    const copy = element('div');
+    copy.append(element('h2', row.name));
+    const subtitle = [t(row.status), row['location_' + language()], t('updated') + ' ' + dateText(row.updated_at)];
+    copy.append(element('p', subtitle.filter(Boolean).join(' · '), 'meta'));
+    const edit = element('button', t('edit'), 'secondary');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', t('edit') + ' · ' + row.name);
+    edit.addEventListener('click', () => openEditor(row));
+    article.append(copy, edit);
+    return article;
+  }
+
+  function createTranslationFields() {
+    for (const [suffix, language] of [['en', 'english'], ['it', 'italian']]) {
+      const group = element('fieldset', undefined, 'copy-group');
+      const legend = element('legend');
+      legend.dataset.text = language;
+      group.append(legend);
+      for (const [name, key] of [['location', 'location'], ['description', 'description'], ['founder_note', 'founderNote']]) {
+        const label = element('label');
+        const span = element('span');
+        span.dataset.text = key;
+        const field = document.createElement(name === 'location' ? 'input' : 'textarea');
+        field.name = name + '_' + suffix;
+        field.lang = suffix;
+        field.maxLength = name === 'location' ? 200 : 4000;
+        label.append(span, field);
+        group.append(label);
+      }
+      byId('translations').append(group);
+    }
+  }
+
+  function syncRequirements() {
+    const published = form.elements.status.value === 'published';
+    for (const field of form.querySelectorAll('.copy-group input, .copy-group textarea, [name="affiliate_url"], [name="partner_agreement"]')) {
+      field.required = published;
+    }
+  }
+
+  function openEditor(row) {
+    if (!canEdit()) return;
+    editing = row || { id: crypto.randomUUID(), revision: 0, status: 'draft' };
+    form.reset();
+    clearPhoto();
+    dirty = false;
+    for (const field of form.querySelectorAll('[name]')) {
+      field.setCustomValidity('');
+      if (field.type === 'checkbox') field.checked = Boolean(editing[field.name]);
+      else field.value = editing[field.name] ?? '';
+    }
+    syncRequirements();
+    showEditor();
+    byId('edit-title').focus();
+  }
+
+  function canLeave() {
+    return !dirty || window.confirm(t('confirmDiscard'));
+  }
+
+  function closeEditor(ask = true) {
+    if (ask && !canLeave()) return false;
+    editing = null;
+    dirty = false;
+    form.reset();
+    clearPhoto();
+    return true;
+  }
+
+  async function sendPhoto() {
+    const selection = pendingPhoto;
+    const place = editing;
+    if (!selection || !canEdit() || !editing) return;
+    lock(true);
+    photoFeedback('uploadingPhoto');
+    try {
+      const url = await uploadPhoto(selection.file, selection.id, selection.retried);
+      if (pendingPhoto !== selection) return;
+      form.elements.image_url.value = url;
+      form.elements.image_url.setCustomValidity('');
+      dirty = true;
+      clearPhoto();
+      photoFeedback('uploadedPhoto');
+    } catch (error) {
+      if (pendingPhoto !== selection) return;
+      if (error.message === 'photoSize' || error.message === 'photoType') {
+        clearPhoto();
+        photoFeedback(error.message);
+      } else {
+        selection.retried = true;
+        photoFeedback('photoUploadFailed');
+      }
+    } finally {
+      if (editing === place) lock(false);
+    }
+  }
+
+  photoField.addEventListener('change', () => {
+    const file = photoField.files[0];
+    if (!file) return clearPhoto();
+    pendingPhoto = { file, id: crypto.randomUUID(), retried: false };
+    void sendPhoto();
+  });
+  byId('retry-photo').addEventListener('click', sendPhoto);
+  form.elements.image_url.addEventListener('input', clearPhoto);
+
+  function checkHostedPhoto(address) {
+    return new Promise(resolve => {
+      const photo = new Image();
+      const finish = result => {
+        clearTimeout(timer);
+        photo.onload = photo.onerror = null;
+        resolve(result);
+      };
+      const timer = setTimeout(() => finish(false), 12000);
+      photo.onload = () => finish(true);
+      photo.onerror = () => finish(false);
+      photo.referrerPolicy = 'no-referrer';
+      const url = new URL(address);
+      url.searchParams.set('check', Date.now());
+      photo.src = url.href;
+    });
+  }
+
+  form.addEventListener('input', () => { dirty = true; });
+  form.elements.status.addEventListener('change', () => {
+    syncRequirements();
+    for (const field of form.querySelectorAll('input, textarea')) field.setCustomValidity('');
+  });
+
+  function validatePlace() {
+    for (const field of form.querySelectorAll('input[name], textarea')) {
+      field.setCustomValidity('');
+      if (field.type === 'checkbox') continue;
+      field.value = field.value.trim();
+      if (field.type === 'url' && field.value) {
+        try {
+          const url = new URL(field.value);
+          if (url.protocol !== 'https:' || !url.host || url.username || url.password) throw new Error();
+        } catch {
+          field.setCustomValidity(t('invalidUrl'));
+        }
+      }
+    }
+    return form.reportValidity();
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!canEdit() || !editing || !validatePlace()) return;
+    if (pendingPhoto) {
+      photoFeedback('photoUploadFailed');
+      byId('retry-photo').focus();
+      return;
+    }
+    const item = Object.fromEntries(new FormData(form));
+    item.partner_agreement = form.elements.partner_agreement.checked;
+    lock(true);
+    feedback('saving');
+    try {
+      const image = item.image_url ? new URL(item.image_url).href : '';
+      if (item.status === 'published' && image.startsWith(publicMedia) &&
+          (editing.status !== 'published' || editing.image_url !== item.image_url) && !await checkHostedPhoto(image)) {
+        photoFeedback('photoUnavailable');
+        feedback();
+        lock(false);
+        form.elements.image_url.focus();
+        return;
+      }
+      await rpc('admin_save_catalogue_item', { item_id: editing.id, expected_revision: editing.revision, item });
+    } catch (error) {
+      handleError(error, 'invalidItem');
+      lock(false);
+      return;
+    }
+    closeEditor(false);
+    lock(false);
+    byId('page-title').focus();
+    await loadPage('saved', { firstPage: true });
+  });
+
+  byId('delete').addEventListener('click', async () => {
+    if (!canEdit() || !editing?.revision || !window.confirm(t('confirmDelete', { name: editing.name }))) return;
+    lock(true);
+    try {
+      await rpc('admin_delete_catalogue_item', { item_id: editing.id, expected_revision: editing.revision });
+    } catch (error) {
+      handleError(error);
+      lock(false);
+      return;
+    }
+    closeEditor(false);
+    lock(false);
+    byId('page-title').focus();
+    await loadPage('deleted');
+  });
+
+  byId('create').addEventListener('click', () => openEditor());
+  byId('cancel').addEventListener('click', async () => {
+    if (!closeEditor()) return;
+    await loadPage();
+    byId('create').focus();
+  });
+
+  function render(busy) {
+    byId('editor').hidden = !editing;
+    byId('edit-title').textContent = t(editing?.revision ? 'editPlace' : 'create');
+    byId('delete').hidden = !editing?.revision;
+    for (const id of ['delete', 'save', 'cancel', 'edit-fields']) byId(id).disabled = busy;
+  }
+
+  createTranslationFields();
+  return {
+    catalogueRow, close: closeEditor, canLeave, render,
+    get isOpen() { return Boolean(editing); }
+  };
+}

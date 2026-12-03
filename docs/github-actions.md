@@ -23,10 +23,10 @@ En **Validate site and database**, el paso **Verify public routes, navigation an
 
 ```sh
 node scripts/build-hosting.mjs
-node --test tests/navigation.integration.cjs
+node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
 
-Después de publicar, **Check published files against this release** descarga la portada, las cuatro secciones, los documentos de compatibilidad y los recursos de navegación desde Firebase. Encuentra las traducciones del Journal en los directorios de la compilación, por lo que comprueba todos los artículos vigentes aunque se haya retirado el inicial. Compara los bytes con `dist/hosting/`. Cuando se despliega el panel, también compara sus archivos, incluidos `cms.js` y `cms-fields.js`, con `dist/admin/`. Un fallo identifica el archivo y el sitio que deben investigarse.
+Después de publicar, **Check published files against this release** descarga la portada, las cuatro secciones, los documentos de compatibilidad y los recursos de navegación desde Firebase. Encuentra las traducciones del Journal en los directorios de la compilación, por lo que comprueba todos los artículos vigentes aunque se haya retirado el inicial. Compara los bytes con `dist/hosting/`. Cuando se despliega el panel, también compara sus archivos, incluidos `cms/cms.js` y `cms/cms-fields.js`, con `dist/admin/`. Un fallo identifica el archivo y el sitio que deben investigarse.
 
 ## Configuración de GitHub
 
@@ -84,6 +84,6 @@ La condición de confianza identifica al repositorio y a su propietario mediante
 
 ## Primera migración y reintentos
 
-La migración `20261202000000` ya se aplicó en el editor SQL de Alchimie. En una base sin historial, el script comprueba la definición y los permisos existentes antes de registrar esa versión como aplicada. En una base vacía, la CLI crea el esquema desde las migraciones del repositorio. Si hay diferencias en la base existente, consulta el error del trabajo **Apply Supabase migrations** y compara el esquema con el SQL versionado antes de continuar.
+La migración `20261202000000` ya se aplicó en el editor SQL de Alchimie. En una base sin historial, `supabase/deploy.sh` utiliza `supabase/baseline-signature.sql` para comprobar la definición y los permisos existentes antes de registrar esa versión como aplicada. En una base vacía, la CLI crea el esquema desde las migraciones del repositorio. Si hay diferencias en la base existente, consulta el error del trabajo **Apply Supabase migrations** y compara el esquema con el SQL versionado antes de continuar.
 
 Añade los siguientes cambios de esquema como nuevos archivos en `supabase/migrations/`. Cada despliegue publica primero los cambios de base de datos. Diseña las migraciones para que la versión anterior de la web siga funcionando si falla el paso de Firebase. Un nuevo despliegue retoma las migraciones pendientes y comprueba el contenido servido por Hosting. [Migraciones de Supabase](https://supabase.com/docs/guides/deployment/managing-environments)

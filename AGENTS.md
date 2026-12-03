@@ -9,17 +9,20 @@
 
 ## Estructura de la solución
 
-Hay dos sitios estáticos con destinos independientes en Firebase Hosting y un backend compartido en Supabase. Los archivos que se editan están en las siguientes rutas.
+La web y el panel se editan por separado y comparten el backend de Supabase. Los directorios de `apps/` contienen las fuentes. El compilador prepara `dist/hosting/` y `dist/admin/` con los nombres y rutas que sirve Firebase.
 
 | Componente | Dónde trabajar | Responsabilidad |
 | --- | --- | --- |
-| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas DC de `/`, `/offers/` y `/book/`. `scripts/hosting/cms-pages.mjs` compone el contenido EN/IT de las páginas y tarjetas con el documento publicado. Las ofertas conservan el identificador de su ficha CMS al editar el título. |
-| Navegación compartida | `scripts/hosting/navigation.mjs`, `site-nav.js`, `site-nav.css`, `legacy-route.js` | El compilador incorpora la cabecera y las URL canónicas. El cliente conserva el idioma, muestra el enlace al catálogo tras comprobar las publicaciones y dirige los marcadores antiguos a su destino. |
-| Journal | `scripts/hosting/journal.mjs` | La sección se abre en `/journal/`. Este módulo genera las dos traducciones de cada artículo publicado en `/journal/en/<slug>/` y `/journal/it/<slug>/`. |
-| Catálogo público | `catalog/`, `alchimie-catalog.js` | La página `/catalog/` y la cabecera consultan las fichas publicadas. La navegación muestra el enlace al catálogo cuando hay al menos una ficha. |
-| Panel privado | `admin/` | `index.html` y `styles.css` definen la interfaz, `app.js` gestiona la bandeja y el catálogo, `cms.js` y `cms-fields.js` gestionan el editor de contenido bilingüe, `api.js` conecta con Supabase Auth y las RPC y `i18n.js` contiene las traducciones. |
-| Base de datos | `supabase/migrations/`, `supabase/tests/` | Migraciones SQL versionadas para las tablas privadas, las funciones públicas y sus permisos. Las pruebas ejercitan el acceso con distintos roles. |
-| Recursos y compilación | `assets/`, `vendor/react-18.3.1/`, `scripts/build-hosting.mjs` | El compilador copia los recursos declarados, empaqueta React y el runtime DC generado de `support.js` y genera las páginas en sus rutas canónicas y los documentos de compatibilidad para los enlaces históricos. Añade los recursos públicos nuevos a la lista de compilación. |
+| Portada, ofertas y libro | `apps/web/home/index.html`, `apps/web/offers/index.html`, `apps/web/book/index.html` | Plantillas DC de `/`, `/offers/` y `/book/`. La portada también da forma a `/journal/`. Cambia la lógica de estado y eventos en `script[data-dc-script]` y el contenido editorial en el CMS. Conserva el identificador de cada oferta al modificar el título. |
+| Journal, catálogo y navegación | `apps/web/journal/render.mjs`, `apps/web/catalog/`, `apps/web/navigation/` | El Journal genera las traducciones HTML de los artículos. El catálogo consulta los alojamientos publicados. La navegación genera la cabecera y los documentos que redirigen los marcadores antiguos. |
+| Formularios y PWA | `apps/web/forms/`, `apps/web/pwa/` | Cliente de envíos, manifiesto de instalación y service worker. Mantén el identificador de la PWA y sus rutas públicas al actualizar estas fuentes. |
+| Recursos web | `apps/web/assets/`, `apps/web/runtime/`, `shared/assets/` | Fotos de la edición inicial y recursos de marca. El runtime incluye el archivo DC generado y React con su licencia. El directorio compartido contiene la marca que usan la web y el panel. |
+| Administración | `apps/admin/` | La interfaz coordina sesión, idioma y paginación. `auth/` integra el gestor de contraseñas del navegador, `inbox/` presenta las peticiones, `catalog/` edita los alojamientos y `cms/` edita el contenido bilingüe. |
+| Base de datos | `supabase/` | `migrations/` conserva el historial SQL y la semilla editorial. `tests/` verifica las RPC y los permisos. `deploy.sh` aplica las migraciones y usa `baseline-signature.sql` al adoptar una base existente. |
+| Notificaciones | `services/notifications/` | El proceso `notify-founder.cjs` lee la cola de formularios y entrega los avisos al proveedor de correo. |
+| Compilación, CI y pruebas | `scripts/build-hosting.mjs`, `scripts/hosting/`, `scripts/ci/`, `tests/` | El compilador carga el contenido publicado o la semilla local, incorpora las fotos y prepara ambos destinos. Las pruebas de Node y las comprobaciones de CI se ejecutan desde la raíz. |
+
+Al añadir un recurso estático, declara su fuente y su ruta de salida en `scripts/build-hosting.mjs`. Los nombres de las fotos en `/assets/` y `/media/` pueden aparecer en fichas del CMS o en enlaces ya compartidos. Las variantes WebP forman parte de los `srcset` de las páginas. Los originales de 6300 × 6300 de `founder.jpg` y `retreat.jpg` se conservan en el commit `130bc65`, dentro de `assets/`.
 
 Usa `/`, `/offers/`, `/book/`, `/journal/` y `/catalog/` en los enlaces públicos. La cabecera común incluye enlaces reales y el selector EN/IT. Las páginas de sección usan `?lang=it` o `?lang=en`. Cada traducción de un artículo tiene su propia ruta. Conserva los marcadores de oferta como `/offers/?lang=it#earth-to-heart`. Los documentos históricos `*.dc.html` y los enlaces de portada con `?section=journal` conducen a su sección actual y conservan los demás parámetros y el fragmento.
 
@@ -33,12 +36,12 @@ Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las
 
 ## Recorrido de las peticiones y del catálogo
 
-**Formularios.** Centraliza los envíos en `alchimie-submissions.js`. El cliente invoca `public.submit_enquiry` y esta función valida y guarda la petición en `alchimie_private.form_submissions`. Cada acción nueva tiene su propio identificador, aunque se repita el correo. Un reintento de la misma acción conserva ese identificador para registrar una sola fila.
+**Formularios.** Centraliza los envíos en `apps/web/forms/alchimie-submissions.js`. El cliente invoca `public.submit_enquiry` y esta función valida y guarda la petición en `alchimie_private.form_submissions`. Cada acción nueva tiene su propio identificador, aunque se repita el correo. Un reintento de la misma acción conserva ese identificador para registrar una sola fila.
 
 - Para una petición de plaza o lista de espera, pasa el identificador estable de la oferta y, si el visitante la seleccionó, la edición (`editionId`). La RPC verifica en el momento del alta que la oferta, el modo y la edición estén disponibles. Conserva las peticiones anteriores y reconoce sus reintentos aunque se retire la oferta.
 - Exige consentimiento expreso para contactar sobre el viaje. Envía las preferencias que ve el visitante, incluidos sus valores iniciales, y únicamente los campos del modo seleccionado. La suscripción al boletín requiere una acción propia.
 - Muestra la confirmación después de la aceptación del envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
-- La bandeja del panel lee las peticiones guardadas mediante `admin_list_submissions`. Al guardarse una petición nueva, un disparador la añade a `alchimie_private.form_notifications`. Cuando están habilitados los avisos, `.github/workflows/form-notifications.yml` ejecuta `scripts/notify-founder.cjs` para enviarlos por Resend. Comprueba por separado el registro en la bandeja, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita. [Configuración de avisos](docs/notificaciones.md)
+- La bandeja del panel lee las peticiones guardadas mediante `admin_list_submissions`. Al guardarse una petición nueva, un disparador la añade a `alchimie_private.form_notifications`. Cuando están habilitados los avisos, `.github/workflows/form-notifications.yml` ejecuta `services/notifications/notify-founder.cjs` para enviarlos por Resend. Comprueba por separado el registro en la bandeja, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita. [Configuración de avisos](docs/notificaciones.md)
 
 **Acceso al panel.** Supabase Auth identifica a la persona. Las RPC administrativas comprueban en el servidor que el UUID de esa cuenta figure en `alchimie_private.platform_admins`. El panel mantiene la sesión en memoria. Para invitar usuarios, conceder o revocar acceso y gestionar las fichas, sigue la [guía de administración](docs/administracion.md).
 
@@ -50,7 +53,7 @@ Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las
 
 - Desde la raíz, `node scripts/build-hosting.mjs` genera las dos salidas. En `firebase.json`, el destino `public` sirve `dist/hosting/` para `alchimiejourney.com` y `admin` sirve `dist/admin/` para `back.alchimiejourney.com`. `.firebaserc` asocia ambos destinos con sus sitios en el proyecto Firebase. Firebase Hosting usa el plan Spark y Supabase el plan Free.
 - Para conectar una compilación, proporciona `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_ANON_KEY`). El proceso genera un `alchimie-config.js` público por sitio. `BOOK_AMAZON_URL` activa la compra en la web pública cuando existe el enlace oficial. Mantén fuera de Git las credenciales, los archivos de entorno con secretos, las exportaciones y los datos personales. Guarda `SUPABASE_DB_URL` y cualquier clave `service_role` únicamente en entornos de confianza.
-- `.github/workflows/deploy.yml` valida las PR a `main`. En producción, tras la validación, `scripts/deploy-supabase.sh` aplica las migraciones y `.github/workflows/firebase-hosting.yml` despliega ambos sitios y verifica sus archivos publicados. Para un despliegue manual de Hosting, comprueba el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>` con las variables de compilación. [Configuración de GitHub Actions y reintentos](docs/github-actions.md)
+- `.github/workflows/deploy.yml` valida las PR a `main`. En producción, tras la validación, `supabase/deploy.sh` aplica las migraciones y `.github/workflows/firebase-hosting.yml` despliega ambos sitios y verifica sus archivos publicados. Para un despliegue manual de Hosting, comprueba el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>` con las variables de compilación. [Configuración de GitHub Actions y reintentos](docs/github-actions.md)
 
 ## Verificación local
 
@@ -59,7 +62,7 @@ Desde la raíz, ejecuta las pruebas del cliente y genera las mismas carpetas que
 ```sh
 node --test tests/*.test.cjs
 node scripts/build-hosting.mjs
-node --test tests/navigation.integration.cjs
+node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
 
 Sirve las carpetas en dos terminales. Para probar formularios, autenticación y CRUD, configura la compilación con un proyecto Supabase de pruebas que tenga las migraciones aplicadas.

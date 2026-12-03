@@ -28,10 +28,10 @@
     <section id="gate" class="gate">
       <h1 data-text="administration"></h1>
       <p class="intro" data-text="signInIntro"></p>
-      <form id="login" class="login-form">
-        <label><span data-text="email"></span><input type="email" name="email" autocomplete="username" required></label>
-        <label><span data-text="password"></span><input type="password" name="password" autocomplete="current-password" required></label>
-        <button class="primary" data-text="signIn"></button>
+      <form id="login" class="login-form" method="post" autocomplete="on">
+        <label><span data-text="email"></span><input id="login-email" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label><span data-text="password"></span><input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary" data-text="signIn"></button>
         <button type="button" class="quiet recovery-link" id="open-recovery" data-text="recover"></button>
       </form>
       <form id="recovery" class="login-form" hidden>
@@ -40,7 +40,7 @@
         <button type="button" class="quiet recovery-link" id="back-to-login" data-text="backToLogin"></button>
       </form>
       <button type="button" class="secondary" id="retry-access" data-text="retry" hidden></button>
-      <form id="set-password" class="login-form" hidden>
+      <form id="set-password" class="login-form" method="post" hidden>
         <label><span data-text="newPassword"></span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
         <label><span data-text="confirmPassword"></span><input name="confirmation" type="password" autocomplete="new-password" required></label>
         <button class="primary" data-text="setPassword"></button>

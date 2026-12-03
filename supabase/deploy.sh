@@ -24,7 +24,7 @@ fi
 if [[ "$history" == empty ]]; then
   has_objects=$("${database[@]}" -c "select to_regnamespace('alchimie_private') is not null or to_regprocedure('public.submit_enquiry(jsonb)') is not null")
   if [[ "$has_objects" == t ]]; then
-    signature=$("${database[@]}" -f scripts/ci/baseline-signature.sql)
+    signature=$("${database[@]}" -f supabase/baseline-signature.sql)
     if [[ "$signature" != 3309fc4c22cb171563f9369c7391ccef0dec941cb43d4d2b9c06e65578af768a ]]; then
       echo "The existing form schema differs from migration $baseline. Inspect its definition and permissions before deploying." >&2
       exit 1

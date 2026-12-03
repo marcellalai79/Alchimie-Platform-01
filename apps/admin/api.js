@@ -1,4 +1,4 @@
-// The session belongs to this page. Only the interface language is persisted.
+// Supabase tokens stay in memory for the lifetime of this page.
 let session;
 let refreshing;
 

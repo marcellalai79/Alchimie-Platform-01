@@ -65,16 +65,14 @@ const legacyPages = {
 };
 
 export async function buildNavigation(directory) {
-  // Read the sources before replacing the historical filenames with redirects.
+  // Home and the Journal index share a template. Read it before rendering either page.
   const home = await readFile(join(directory, 'index.html'), 'utf8');
-  const templates = {
-    offers: 'Alchimie Offerings.dc.html', book: 'Alchimie Earth to Heart.dc.html', catalog: 'catalog/index.html',
-  };
   for (const [section, [path]] of Object.entries(sections)) {
-    const html = templates[section] ? await readFile(join(directory, templates[section]), 'utf8') : home;
     const target = join(directory, path);
+    const file = join(target, 'index.html');
+    const html = section === 'home' || section === 'journal' ? home : await readFile(file, 'utf8');
     await mkdir(target, { recursive: true });
-    await writeFile(join(target, 'index.html'), renderNavigation(html, section, path));
+    await writeFile(file, renderNavigation(html, section, path));
   }
   for (const lang of ['en', 'it']) {
     const parent = join(directory, 'journal', lang);

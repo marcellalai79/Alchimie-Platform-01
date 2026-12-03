@@ -6,10 +6,23 @@ Alchimie brings together the founder’s retreats and journeys, The Conversation
 
 ## Pages
 
-- The homepage at `/` includes The Conversation. The Journal index at `/journal/` uses the same source template, `index.html`.
-- At `/offers/`, the `Alchimie Offerings.dc.html` template presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
-- At `/book/`, the `Alchimie Earth to Heart.dc.html` template presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
+- The homepage at `/` includes The Conversation. The Journal index at `/journal/` uses the same template in `apps/web/home/`.
+- At `/offers/`, the template in `apps/web/offers/` presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
+- At `/book/`, the template in `apps/web/book/` presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
 - Journal articles have separate English and Italian URLs. The shared header links to `/catalog/` once a property is published. Historical URLs lead to the corresponding section and preserve the selected language and offer fragment.
+
+## Repository layout
+
+| Source | Purpose |
+| --- | --- |
+| `apps/web/` | Public page templates, Journal rendering, catalogue, navigation, forms, PWA, runtime and site assets. |
+| `apps/admin/` | Private administration site. `auth/` integrates browser password managers, `inbox/` displays submissions, `catalog/` manages stays and `cms/` edits bilingual content. |
+| `shared/assets/` | Brand assets used by both sites. |
+| `services/notifications/` | Email worker for accepted form submissions. |
+| `supabase/` | Database migrations, deployment script and SQL tests. |
+| `scripts/`, `tests/` | Hosting build, release checks and Node tests. |
+
+Firebase serves the generated `dist/hosting/` and `dist/admin/` directories. The build maps source files to their public URLs and creates the historical page redirects. See the [contributor guide](AGENTS.md) for the source and build conventions.
 
 ## Editorial CMS
 
@@ -60,4 +73,4 @@ firebase login
 firebase deploy --only hosting --project alchimie-platform-01
 ```
 
-Firebase runs the hosting build before uploading. The build stages the public pages, runtime scripts and images in `dist/hosting/`, then generates `alchimie-config.js` there. Open the Hosting URL printed by the CLI and follow both offering links from the platform.
+Firebase runs the hosting build before uploading. The build stages the public pages in `dist/hosting/`, the administration interface in `dist/admin/`, and generates `alchimie-config.js` in each output directory. Open the Hosting URL printed by the CLI and follow both offering links from the platform.

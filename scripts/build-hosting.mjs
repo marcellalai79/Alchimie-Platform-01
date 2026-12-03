@@ -1,29 +1,46 @@
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildNavigation } from './hosting/navigation.mjs';
+import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
 import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
 import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
-import { buildJournal } from './hosting/journal.mjs';
+import { buildJournal } from '../apps/web/journal/render.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
-const files = [
-  'index.html', 'Alchimie Offerings.dc.html', 'alchimie-catalog.js',
-  'catalog/index.html', 'catalog/catalog.js', 'catalog/catalog.css',
-  'Alchimie Earth to Heart.dc.html',
-  'sw.js', 'site-nav.js', 'site-nav.css', 'legacy-route.js', 'alchimie-offers.js',
-  'alchimie-submissions.js', 'manifest.webmanifest', 'bwswimwoman00-mu18absj-jwc9.jpg',
-];
-const images = [
-  'alchimie-hero.jpg', 'alchimie-cover.jpg', 'hero-sand.jpg',
-  'alchimie-3c-wordmark-cream.png', 'alchimie-3c-wordmark-mauve.png',
-  'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
-  'icon-180.png', 'icon-192.png', 'icon-512.png',
+const web = 'apps/web';
+const admin = 'apps/admin';
+const sharedWordmark = 'assets/alchimie-3c-wordmark-mauve.png';
+const originalOffers = 'apps/admin/inbox/alchimie-offers.js';
+
+// Only these browser files are deployed. Generators, migrations and worker code stay on the build host.
+const webFiles = {
+  'index.html': 'home/index.html',
+  'offers/index.html': 'offers/index.html',
+  'book/index.html': 'book/index.html',
+  'catalog/index.html': 'catalog/index.html',
+  'catalog/catalog.js': 'catalog/catalog.js',
+  'catalog/catalog.css': 'catalog/catalog.css',
+  'alchimie-catalog.js': 'catalog/alchimie-catalog.js',
+  'alchimie-submissions.js': 'forms/alchimie-submissions.js',
+  'site-nav.js': 'navigation/site-nav.js',
+  'site-nav.css': 'navigation/site-nav.css',
+  'legacy-route.js': 'navigation/legacy-route.js',
+  'sw.js': 'pwa/sw.js',
+  'manifest.webmanifest': 'pwa/manifest.webmanifest',
+  'bwswimwoman00-mu18absj-jwc9.jpg': 'assets/travel.jpg',
+};
+const seedPhotos = [
+  'alchimie-hero.jpg', 'hero-sand.jpg',
   'founder-480.webp', 'founder-800.webp', 'founder-1200.webp', 'founder-1600.webp',
   'retreat-480.webp', 'retreat-800.webp', 'retreat-1200.webp',
   'travel-480.webp', 'travel-800.webp', 'travel-1200.webp',
+];
+const webAssets = [
+  ...seedPhotos, 'alchimie-cover.jpg', 'alchimie-3c-wordmark-cream.png',
+  'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
+  'icon-180.png', 'icon-192.png', 'icon-512.png',
 ];
 
 function bookAmazonUrl() {
@@ -56,7 +73,7 @@ function publicConfig() {
   return { supabaseUrl: project.origin, supabaseKey: key };
 }
 
-async function copyAsset(staging, relative, source = relative) {
+async function copyAsset(staging, relative, source) {
   const path = join(root, source);
   if (!(await lstat(path)).isFile()) throw new Error('Expected a regular public file at ' + source);
   const target = join(staging, relative);
@@ -93,9 +110,17 @@ async function checkEditorialMedia(staging, entries) {
 }
 
 async function buildPublic(staging, config) {
-  for (const relative of [...files, ...images.map(name => join('assets', name))]) {
-    await copyAsset(staging, relative);
+  for (const [destination, source] of Object.entries(webFiles)) {
+    await copyAsset(staging, destination, join(web, source));
   }
+  for (const name of webAssets) {
+    // These two historical photo URLs share the same original bytes.
+    const source = name === 'hero-sand.jpg' ? 'alchimie-hero.jpg' : name;
+    await copyAsset(staging, 'assets/' + name, join(web, 'assets', source));
+  }
+  await copyAsset(staging, sharedWordmark, join('shared', sharedWordmark));
+  // Earlier installed service workers still request the original offer identifiers at this URL.
+  await copyAsset(staging, 'alchimie-offers.js', originalOffers);
   const { entries, contentRevision } = process.argv.includes('--sync-cms')
     ? await readPublishedContent(config)
     : await readInitialContent();
@@ -106,9 +131,10 @@ async function buildPublic(staging, config) {
     console.log('Prepared ' + files.length + ' images from web-media.');
   } else {
     // These are the originals and responsive widths used by the initial editorial edition.
-    const originals = images.filter(name => name === 'alchimie-hero.jpg' || name === 'hero-sand.jpg' ||
-      /^(founder|retreat|travel)-[0-9]+\.webp$/.test(name));
-    for (const name of originals) await copyAsset(staging, 'media/' + name, 'assets/' + name);
+    await mkdir(join(staging, 'media'), { recursive: true });
+    for (const name of seedPhotos) {
+      await copyFile(join(staging, 'assets', name), join(staging, 'media', name));
+    }
   }
   await checkEditorialMedia(staging, entries);
   await buildCmsPages(staging, entries);
@@ -117,23 +143,28 @@ async function buildPublic(staging, config) {
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
-  const vendor = join(root, 'vendor', 'react-18.3.1');
+  const runtimeDir = join(root, web, 'runtime');
+  const vendor = join(runtimeDir, 'react-18.3.1');
   const [license, react, reactDom, runtime] = await Promise.all([
     readFile(join(vendor, 'LICENSE'), 'utf8'),
     readFile(join(vendor, 'react.production.min.js'), 'utf8'),
     readFile(join(vendor, 'react-dom.production.min.js'), 'utf8'),
-    readFile(join(root, 'support.js'), 'utf8'),
+    readFile(join(runtimeDir, 'support.js'), 'utf8'),
   ]);
   const client = `/*! React and React DOM 18.3.1\n${license}*/\n${react}\n;${reactDom}\n;(() => {\n${runtime}\n})();\n`;
   await writeFile(join(staging, 'support.js'), client);
 }
 
 async function buildAdmin(staging) {
-  for (const file of ['index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'cms.js', 'cms-fields.js']) {
-    await copyAsset(staging, file, join('admin', file));
+  const modules = [
+    'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js',
+    'auth/password-manager.js', 'catalog/editor.js', 'inbox/submissions.js', 'cms/cms.js', 'cms/cms-fields.js',
+  ];
+  for (const file of modules) {
+    await copyAsset(staging, file, join(admin, file));
   }
-  await copyAsset(staging, 'assets/alchimie-3c-wordmark-mauve.png');
-  await copyAsset(staging, 'alchimie-offers.js');
+  await copyAsset(staging, sharedWordmark, join('shared', sharedWordmark));
+  await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }
 
 const config = publicConfig();

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('catalogue uploads use authenticated binary Storage requests and survive a lost response', async t => {
-  const { signIn, signOut, uploadPhoto } = await import('../admin/api.js');
+  const { signIn, signOut, uploadPhoto } = await import('../apps/admin/api.js');
   global.window = { AlchimieConfig: { supabaseUrl: 'https://storage.example.invalid', supabaseKey: 'fixture-key' } };
   t.after(() => { delete global.window; });
   const id = 'bd70b6ba-9259-4c1b-83c4-b83819bf18bd';

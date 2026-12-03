@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { randomUUID } = require('node:crypto');
-const { notifyNext, query } = require('../scripts/notify-founder.cjs');
+const { notifyNext, query } = require('../services/notifications/notify-founder.cjs');
 
 const database = process.env.NOTIFICATION_TEST_DATABASE;
 const sql = (input, variables) => query(database, input, variables);

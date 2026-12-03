@@ -1,17 +1,11 @@
-import { rpc, uploadPhoto } from './api.js';
+import { element as el } from '../dom.js';
+import { rpc, uploadPhoto } from '../api.js';
 import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.js';
 
 const locales = ['en', 'it'];
 const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const sequence = ['home', 'offers', 'offer', 'book', 'article'];
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
-
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 
 function button(text, onClick, className = 'secondary') {
   const node = el('button', text, className);

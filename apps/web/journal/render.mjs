@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { html, photo } from './cms-pages.mjs';
+import { html, photo } from '../../../scripts/hosting/cms-pages.mjs';
 
 const origin = 'https://alchimiejourney.com';
 const languages = ['en', 'it'];

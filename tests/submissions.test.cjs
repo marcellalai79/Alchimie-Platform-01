@@ -5,7 +5,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-const script = readFileSync(join(__dirname, '../alchimie-submissions.js'), 'utf8');
+const script = readFileSync(join(__dirname, '../apps/web/forms/alchimie-submissions.js'), 'utf8');
 
 function createClient(statuses) {
   const calls = [];

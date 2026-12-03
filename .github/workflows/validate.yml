@@ -39,11 +39,13 @@ jobs:
         run: node scripts/build-hosting.mjs --require-config
       - name: Verify public routes, navigation and historical links
         run: node --test tests/navigation.integration.cjs
+      - name: Check that the admin build contains every imported module
+        run: node --test tests/hosting-layout.integration.cjs
       - name: Verify the deployed admin editor modules
         working-directory: dist/admin
         run: |
-          node --check cms.js
-          node --check cms-fields.js
+          node --check cms/cms.js
+          node --check cms/cms-fields.js
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: '3.5.0'
@@ -62,8 +64,8 @@ jobs:
           # Production began with this migration applied through the SQL Editor.
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202000000_form_submissions.sql
           export SUPABASE_DB_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE?sslmode=disable"
-          bash scripts/deploy-supabase.sh
-          bash scripts/deploy-supabase.sh
+          bash supabase/deploy.sh
+          bash supabase/deploy.sh
 
           printf '%s\n' supabase/migrations/*.sql | sed -E 's|^.*/([0-9]+)_.*\.sql$|\1|' > "$RUNNER_TEMP/expected-migrations"
           psql -XAt -v ON_ERROR_STOP=1 -c 'SELECT version FROM supabase_migrations.schema_migrations ORDER BY version' |

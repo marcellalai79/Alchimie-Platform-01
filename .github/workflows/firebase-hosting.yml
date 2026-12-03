@@ -100,7 +100,7 @@ jobs:
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"
           done
           if [[ "$HOSTING_TARGET" == hosting ]]; then
-            for file in index.html app.js api.js cms.js cms-fields.js i18n.js styles.css alchimie-config.js; do
+            for file in index.html app.js api.js dom.js auth/password-manager.js catalog/editor.js inbox/submissions.js cms/cms.js cms/cms-fields.js i18n.js styles.css alchimie-config.js; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

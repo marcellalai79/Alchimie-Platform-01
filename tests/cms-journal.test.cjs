@@ -22,7 +22,7 @@ function article(id) {
 }
 
 test('published Journal pages pair their own translations, escape editorial text and preserve internal action links', async t => {
-  const { buildJournal } = await import('../scripts/hosting/journal.mjs');
+  const { buildJournal } = await import('../apps/web/journal/render.mjs');
   const dir = await destination(t);
   const articles = [article('practice'), article('place')];
   delete articles[1].document.image;
@@ -46,7 +46,7 @@ test('published Journal pages pair their own translations, escape editorial text
 });
 
 test('rejects duplicate routes, wrong locales and paths outside Journal before writing pages', async t => {
-  const { buildJournal } = await import('../scripts/hosting/journal.mjs');
+  const { buildJournal } = await import('../apps/web/journal/render.mjs');
   const dir = await destination(t);
   const record = article('place');
   await assert.rejects(buildJournal(dir, [record, structuredClone(record)]), /Duplicate CMS article path/);
@@ -59,7 +59,7 @@ test('rejects duplicate routes, wrong locales and paths outside Journal before w
 });
 
 test('an empty published Journal produces no article files', async t => {
-  const { buildJournal } = await import('../scripts/hosting/journal.mjs');
+  const { buildJournal } = await import('../apps/web/journal/render.mjs');
   const dir = await destination(t);
   await buildJournal(dir, []);
   assert.deepEqual(await readdir(dir), []);

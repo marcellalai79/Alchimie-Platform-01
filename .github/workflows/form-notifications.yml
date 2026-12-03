@@ -30,4 +30,4 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           FOUNDER_INBOX: ${{ secrets.FOUNDER_INBOX || 'info@alchimiejourney.com' }}
           FORM_NOTIFICATION_FROM: ${{ vars.FORM_NOTIFICATION_FROM }}
-        run: node scripts/notify-founder.cjs
+        run: node services/notifications/notify-founder.cjs

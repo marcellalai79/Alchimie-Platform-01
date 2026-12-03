@@ -1,13 +1,14 @@
-import { acceptInvite, ApiError, publicMedia, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut, uploadPhoto } from './api.js';
-import { createCms } from './cms.js';
+import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut } from './api.js';
+import { offerToSaveLogin } from './auth/password-manager.js';
+import { createCms } from './cms/cms.js';
+import { createCatalogEditor } from './catalog/editor.js';
+import { submissionRow } from './inbox/submissions.js';
+import { byId, element } from './dom.js';
 import { translate } from './i18n.js';
 
-const byId = id => document.getElementById(id);
 const login = byId('login');
 const passwordForm = byId('set-password');
 const recoveryForm = byId('recovery');
-const form = byId('place');
-const photoField = byId('photo-file');
 const records = byId('records');
 const pageSize = 20;
 let initialLink = readInvite();
@@ -25,21 +26,21 @@ let rows = [];
 let hasNext = false;
 let loaded = false;
 let loading = false;
-let editing = null;
-let dirty = false;
 let busy = false;
-let pendingPhoto = null;
 let notice = { key: '', kind: '' };
 
 const t = (key, values) => translate(lang, key, values);
+const catalog = createCatalogEditor({
+  t, language: () => lang, dateText, canEdit: () => !busy && authView === 'ready',
+  showEditor() {
+    version++;
+    loading = false;
+    feedback();
+    render();
+  },
+  loadPage, feedback, handleError, lock
+});
 const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
-
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
 
 function feedback(key = '', kind = '') {
   notice = { key, kind };
@@ -47,60 +48,10 @@ function feedback(key = '', kind = '') {
   byId('feedback').textContent = key ? t(key) : '';
 }
 
-function photoFeedback(key = '') {
-  const node = byId('photo-feedback');
-  if (key) node.dataset.text = key;
-  else delete node.dataset.text;
-  node.textContent = key ? t(key) : '';
-  byId('retry-photo').hidden = !pendingPhoto || key !== 'photoUploadFailed';
-}
-
-function clearPhoto() {
-  pendingPhoto = null;
-  photoField.value = '';
-  photoFeedback();
-}
-
 function dateText(value) {
   if (!value) return '';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
-
-function submissionRow(row) {
-  const details = element('details', undefined, 'record');
-  details.dataset.key = row.request_id;
-  const summary = element('summary');
-  summary.append(element('span', row.name || row.email, 'record-title'));
-  summary.append(element('span', [t(row.source), dateText(row.created_at)].filter(Boolean).join(' · '), 'meta summary-meta'));
-  const info = element('dl', undefined, 'details');
-  const offer = Object.values(window.AlchimieOffers || {}).find(entry => entry.id === row.offer_id);
-  const fields = [
-    ['source', t(row.source)], ['received', dateText(row.created_at)], ['name', row.name],
-    ['email', row.email], ['phone', row.phone], ['offer', offer?.title || row.offer_id],
-    ['edition', row.edition_id], ['season', row.season], ['party', row.party_size], ['message', row.message],
-    ['requestLanguage', { en: t('english'), it: t('italian') }[row.lang] || row.lang],
-    ['consent', row.consent == null ? null : t(row.consent ? 'yes' : 'no')], ['requestId', row.request_id]
-  ];
-  for (const [label, value] of fields) {
-    if (value != null && value !== '') info.append(element('dt', t(label)), element('dd', value));
-  }
-  details.append(summary, info);
-  return details;
-}
-
-function catalogueRow(row) {
-  const article = element('article', undefined, 'record place-record');
-  const copy = element('div');
-  copy.append(element('h2', row.name));
-  const subtitle = [t(row.status), row['location_' + lang], t('updated') + ' ' + dateText(row.updated_at)];
-  copy.append(element('p', subtitle.filter(Boolean).join(' · '), 'meta'));
-  const edit = element('button', t('edit'), 'secondary');
-  edit.type = 'button';
-  edit.setAttribute('aria-label', t('edit') + ' · ' + row.name);
-  edit.addEventListener('click', () => openEditor(row));
-  article.append(copy, edit);
-  return article;
 }
 
 function renderRows() {
@@ -116,7 +67,7 @@ function renderRows() {
     records.append(element('p', t(section === 'inbox' ? 'noSubmissions' : 'noPlaces'), 'empty'));
   } else {
     for (const row of rows) {
-      const node = section === 'inbox' ? submissionRow(row) : catalogueRow(row);
+      const node = section === 'inbox' ? submissionRow(row, t, dateText) : catalog.catalogueRow(row);
       if (opened.has(row.request_id) && section === 'inbox') node.open = true;
       records.append(node);
     }
@@ -143,15 +94,15 @@ function render() {
   byId('logout').hidden = ['login', 'recovery'].includes(authView);
   const intro = { password: 'passwordIntro', recovery: 'recoveryIntro' }[authView] || 'signInIntro';
   byId('gate').querySelector('.intro').textContent = t(intro);
-  byId('overview').hidden = Boolean(editing) || section === 'cms';
+  byId('overview').hidden = catalog.isOpen || section === 'cms';
   byId('cms').hidden = section !== 'cms';
-  byId('editor').hidden = !editing;
   byId('create').hidden = section !== 'catalogue';
   byId('page-title').textContent = t(section);
-  byId('edit-title').textContent = t(editing?.revision ? 'editPlace' : 'create');
-  byId('delete').hidden = !editing?.revision;
+  catalog.render(busy);
   byId('refresh').disabled = loading;
-  for (const node of [byId('logout'), byId('delete'), byId('save'), byId('cancel'), byId('edit-fields'), ...login.elements, ...passwordForm.elements, ...recoveryForm.elements]) node.disabled = busy;
+  login.elements.email.readOnly = busy;
+  login.elements.password.readOnly = busy;
+  for (const node of [byId('logout'), ...login.querySelectorAll('button'), ...passwordForm.elements, ...recoveryForm.elements]) node.disabled = busy;
   renderRows();
   feedback(notice.key, notice.kind);
 }
@@ -168,14 +119,13 @@ function resetAccess(key = '') {
   inviteMode = false;
   section = 'inbox';
   offset = 0;
-  loaded = loading = dirty = busy = false;
-  editing = null;
+  loaded = loading = busy = false;
   rows = [];
   login.reset();
+  if (!login.isConnected) recoveryForm.before(login);
   passwordForm.reset();
   recoveryForm.reset();
-  form.reset();
-  clearPhoto();
+  catalog.close(false);
   void signOut();
   feedback(key, key ? 'error' : '');
   render();
@@ -193,14 +143,23 @@ function handleError(error, fallback = 'requestFailed') {
 }
 
 async function checkAccess() {
-  authView = 'pending';
+  // Keep the submitted form visible until both authentication and the admin check succeed.
+  const passwordLogin = !inviteMode && Boolean(login.elements.password.value);
+  if (!passwordLogin) authView = 'pending';
   lock(true);
   feedback('checking');
   try {
     if (await rpc('admin_is_authorized') !== true) return resetAccess('denied');
+    if (passwordLogin) {
+      void offerToSaveLogin(login);
+      // Removing the submitted form also signals success to autofill managers on AJAX logins.
+      login.remove();
+      login.reset();
+    }
     authView = inviteMode ? 'password' : 'ready';
     feedback();
   } catch (error) {
+    authView = 'pending';
     handleError(error);
   } finally {
     lock(false);
@@ -255,7 +214,6 @@ login.addEventListener('submit', async event => {
   feedback('signingIn');
   try {
     await signIn(login.elements.email.value.trim(), login.elements.password.value);
-    login.elements.password.value = '';
   } catch (error) {
     if ([400, 401, 403].includes(error.status)) feedback('credentials', 'error');
     else handleError(error);
@@ -293,7 +251,8 @@ passwordForm.addEventListener('submit', async event => {
   }
 });
 
-async function loadPage(successMessage = '') {
+async function loadPage(successMessage = '', { firstPage = false } = {}) {
+  if (firstPage) offset = 0;
   const current = ++version;
   loaded = false;
   loading = true;
@@ -327,194 +286,9 @@ async function loadPage(successMessage = '') {
   }
 }
 
-function createTranslationFields() {
-  for (const [suffix, language] of [['en', 'english'], ['it', 'italian']]) {
-    const group = element('fieldset', undefined, 'copy-group');
-    const legend = element('legend');
-    legend.dataset.text = language;
-    group.append(legend);
-    for (const [name, key] of [['location', 'location'], ['description', 'description'], ['founder_note', 'founderNote']]) {
-      const label = element('label');
-      const span = element('span');
-      span.dataset.text = key;
-      const field = document.createElement(name === 'location' ? 'input' : 'textarea');
-      field.name = name + '_' + suffix;
-      field.lang = suffix;
-      field.maxLength = name === 'location' ? 200 : 4000;
-      label.append(span, field);
-      group.append(label);
-    }
-    byId('translations').append(group);
-  }
-}
-
-function syncRequirements() {
-  const published = form.elements.status.value === 'published';
-  for (const field of form.querySelectorAll('.copy-group input, .copy-group textarea, [name="affiliate_url"], [name="partner_agreement"]')) {
-    field.required = published;
-  }
-}
-
-function openEditor(row) {
-  if (busy) return;
-  version++;
-  loading = false;
-  editing = row || { id: crypto.randomUUID(), revision: 0, status: 'draft' };
-  form.reset();
-  clearPhoto();
-  dirty = false;
-  for (const field of form.querySelectorAll('[name]')) {
-    field.setCustomValidity('');
-    if (field.type === 'checkbox') field.checked = Boolean(editing[field.name]);
-    else field.value = editing[field.name] ?? '';
-  }
-  syncRequirements();
-  feedback();
-  render();
-  byId('edit-title').focus();
-}
-
-function closeEditor(ask = true) {
-  if (ask && dirty && !window.confirm(t('confirmDiscard'))) return false;
-  editing = null;
-  dirty = false;
-  form.reset();
-  clearPhoto();
-  return true;
-}
-
-async function sendPhoto() {
-  const selection = pendingPhoto;
-  const place = editing;
-  if (!selection || busy || authView !== 'ready' || !editing) return;
-  lock(true);
-  photoFeedback('uploadingPhoto');
-  try {
-    const url = await uploadPhoto(selection.file, selection.id, selection.retried);
-    if (pendingPhoto !== selection) return;
-    form.elements.image_url.value = url;
-    form.elements.image_url.setCustomValidity('');
-    dirty = true;
-    clearPhoto();
-    photoFeedback('uploadedPhoto');
-  } catch (error) {
-    if (pendingPhoto !== selection) return;
-    if (error.message === 'photoSize' || error.message === 'photoType') {
-      clearPhoto();
-      photoFeedback(error.message);
-    } else {
-      selection.retried = true;
-      photoFeedback('photoUploadFailed');
-    }
-  } finally {
-    if (editing === place) lock(false);
-  }
-}
-
-photoField.addEventListener('change', () => {
-  const file = photoField.files[0];
-  if (!file) return clearPhoto();
-  pendingPhoto = { file, id: crypto.randomUUID(), retried: false };
-  void sendPhoto();
-});
-byId('retry-photo').addEventListener('click', sendPhoto);
-form.elements.image_url.addEventListener('input', clearPhoto);
-
-function checkHostedPhoto(address) {
-  return new Promise(resolve => {
-    const photo = new Image();
-    const finish = result => {
-      clearTimeout(timer);
-      photo.onload = photo.onerror = null;
-      resolve(result);
-    };
-    const timer = setTimeout(() => finish(false), 12000);
-    photo.onload = () => finish(true);
-    photo.onerror = () => finish(false);
-    photo.referrerPolicy = 'no-referrer';
-    const url = new URL(address);
-    url.searchParams.set('check', Date.now());
-    photo.src = url.href;
-  });
-}
-
-form.addEventListener('input', () => { dirty = true; });
-form.elements.status.addEventListener('change', () => {
-  syncRequirements();
-  for (const field of form.querySelectorAll('input, textarea')) field.setCustomValidity('');
-});
-
-function validatePlace() {
-  for (const field of form.querySelectorAll('input[name], textarea')) {
-    field.setCustomValidity('');
-    if (field.type === 'checkbox') continue;
-    field.value = field.value.trim();
-    if (field.type === 'url' && field.value) {
-      try {
-        const url = new URL(field.value);
-        if (url.protocol !== 'https:' || !url.host || url.username || url.password) throw new Error();
-      } catch {
-        field.setCustomValidity(t('invalidUrl'));
-      }
-    }
-  }
-  return form.reportValidity();
-}
-
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (busy || !editing || !validatePlace()) return;
-  if (pendingPhoto) {
-    photoFeedback('photoUploadFailed');
-    byId('retry-photo').focus();
-    return;
-  }
-  const item = Object.fromEntries(new FormData(form));
-  item.partner_agreement = form.elements.partner_agreement.checked;
-  lock(true);
-  feedback('saving');
-  try {
-    const image = item.image_url ? new URL(item.image_url).href : '';
-    if (item.status === 'published' && image.startsWith(publicMedia) &&
-        (editing.status !== 'published' || editing.image_url !== item.image_url) && !await checkHostedPhoto(image)) {
-      photoFeedback('photoUnavailable');
-      feedback();
-      lock(false);
-      form.elements.image_url.focus();
-      return;
-    }
-    await rpc('admin_save_catalogue_item', { item_id: editing.id, expected_revision: editing.revision, item });
-  } catch (error) {
-    handleError(error, 'invalidItem');
-    lock(false);
-    return;
-  }
-  closeEditor(false);
-  offset = 0;
-  lock(false);
-  byId('page-title').focus();
-  await loadPage('saved');
-});
-
-byId('delete').addEventListener('click', async () => {
-  if (busy || !editing?.revision || !window.confirm(t('confirmDelete', { name: editing.name }))) return;
-  lock(true);
-  try {
-    await rpc('admin_delete_catalogue_item', { item_id: editing.id, expected_revision: editing.revision });
-  } catch (error) {
-    handleError(error);
-    lock(false);
-    return;
-  }
-  closeEditor(false);
-  lock(false);
-  byId('page-title').focus();
-  await loadPage('deleted');
-});
-
 for (const node of document.querySelectorAll('[data-section]')) {
   node.addEventListener('click', async () => {
-    if (busy || !cms.canLeave() || !closeEditor()) return;
+    if (busy || !cms.canLeave() || !catalog.close()) return;
     cms.reset();
     section = node.dataset.section;
     offset = 0;
@@ -549,20 +323,13 @@ for (const node of document.querySelectorAll('[data-lang]')) {
 byId('previous').addEventListener('click', () => { offset = Math.max(0, offset - pageSize); void loadPage(); });
 byId('next').addEventListener('click', () => { offset += pageSize; void loadPage(); });
 byId('refresh').addEventListener('click', () => { void loadPage(); });
-byId('create').addEventListener('click', () => openEditor());
-byId('cancel').addEventListener('click', async () => {
-  if (!closeEditor()) return;
-  await loadPage();
-  byId('create').focus();
-});
 byId('logout').addEventListener('click', () => {
-  if (cms.canLeave() && (!dirty || window.confirm(t('confirmDiscard')))) resetAccess();
+  if (cms.canLeave() && catalog.canLeave()) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
 window.addEventListener('pageshow', event => { if (event.persisted) resetAccess(); });
 
 async function init() {
-  createTranslationFields();
   render();
   if (!window.AlchimieConfig?.supabaseUrl || !window.AlchimieConfig?.supabaseKey) {
     feedback('misconfigured', 'error');

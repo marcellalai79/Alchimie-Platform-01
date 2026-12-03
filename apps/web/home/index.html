@@ -41,8 +41,6 @@
   a{color:inherit;text-decoration:none}
   a:hover{color:#854C57}
   ::selection{background:#BD868A;color:#FBFDFD}
-  @keyframes alcRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-  @keyframes alcMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   @keyframes alcKen{from{transform:scale(1)}to{transform:scale(1.07)}}
   .alc-tint{position:absolute;inset:0;background:#b1906a;mix-blend-mode:soft-light;opacity:.15;pointer-events:none;z-index:1}
   .alc-tint2{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:150px;mix-blend-mode:soft-light;opacity:.16;pointer-events:none;z-index:1}
@@ -52,18 +50,14 @@
   .alc-offer-link{font:500 10px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;background:none;color:#342A2B;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer}
   .alc-offer-link:hover{color:#854C57}
   .alc-cta:hover{opacity:.6}
-  .alc-fill:hover{background:#854C57 !important;color:#FBFDFD !important}
-  .alc-out:hover{background:#342A2B !important;color:#FBFDFD !important}
   .alc-cover{position:relative;min-height:min(94svh,900px);display:flex;background:#342A2B;color:#F5F7F7}
   .alc-cover-image{position:absolute;inset:0;animation:alcKen 24s ease-in-out infinite alternate;width:100%;height:100%;object-fit:cover}
   .alc-cover-shade{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 26%,rgba(20,15,13,.16) 46%,rgba(20,15,13,.65) 66%,rgba(20,15,13,.77) 84%,rgba(20,15,13,.78) 100%)}
-  .alc-cover-rail{position:absolute;left:clamp(14px,2.4vw,30px);top:50%;transform:translateY(-50%);z-index:3;writing-mode:vertical-rl;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.34em;text-transform:uppercase;opacity:.7}
   .alc-cover-inner{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(40px,7vw,80px);padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(34px,5vw,58px)}
   .alc-cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
   .alc-cover-top .alc-cover-logo{height:clamp(30px,6.4vw,84px);width:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))}
   .alc-cover-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:clamp(28px,5vw,64px)}
   .alc-cover-story{flex:1 1 min(100%,520px)}
-  .alc-cover-intro{font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.7vw,19px);margin:0 0 14px;line-height:1.55}
   .alc-cover-heading{font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(36px,6vw,74px);line-height:1;margin:0 0 18px;text-transform:lowercase;text-wrap:pretty;color:#EBC6CA;font-variation-settings:'opsz' 15}
   .alc-cover-dek{font-family:'Hanken Grotesk',sans-serif;font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;max-width:46ch;margin:0 0 26px;text-wrap:pretty}
   .alc-cover-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
@@ -80,7 +74,6 @@
   html[lang=it] .alc-it{display:inline}
   .alc-cover :focus-visible{outline:2px solid currentColor;outline-offset:3px}
   @media (max-width:900px){
-    .alc-issue-rail{display:none}
     .alc-hero{min-height:auto !important}
     .alc-featured{flex:1 1 100% !important}
   }
@@ -89,22 +82,16 @@
   }
   @media (max-width:900px){
     .alc-hero{min-height:min(88svh,680px) !important}
-    .alc-filter button{min-height:44px}
   }
   @media (max-width:560px){
     .alc-cover-shade{background:linear-gradient(180deg,rgba(20,15,13,.44) 0%,rgba(20,15,13,.42) 23%,rgba(20,15,13,.7) 43%,rgba(20,15,13,.68) 68%,rgba(20,15,13,.75) 100%)}
     .alc-cover-heading{color:#F4D6D8}
-    .alc-member{padding:11px 13px !important;letter-spacing:.16em !important}
-    .alc-hide-sm{display:none !important}
-    .alc-gather span[data-alc-status]{margin-left:0 !important}
-    .alc-triptych{grid-template-columns:1fr 1fr !important}
-    .alc-triptych > div:nth-child(3){grid-column:1 / -1}
     .alc-hero-top{flex-direction:column;gap:12px !important}
     .alc-hero-top span{letter-spacing:.24em !important;font-size:9px !important;opacity:.7 !important}
     .alc-hero-top img{height:52px !important;order:-1}
   }
   @media (prefers-reduced-motion:reduce){
-    .alc-cover-image,.alc-platform [style*="alcMarquee"]{animation:none!important}
+    .alc-cover-image{animation:none!important}
   }
   @media (hover:none){
     .alc-card:hover .alc-media img{transform:none}
@@ -385,12 +372,12 @@ class Component extends DCLogic {
     const bookUrl = '/book/?lang=' + lang;
     const journalUrl = '/journal/?lang=' + lang;
     const navItems = [
-      { key:'home', label:'Home', href:'/?lang=' + lang },
-      { key:'offers', label:'Alchimie Offers', href:offersUrl },
-      ...(this.state.hasCatalog ? [{ key:'catalog', label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
-      { key:'journal', label:t.navJournal, href:journalUrl },
-      { key:'book', label:t.bookNav, href:bookUrl },
-    ].map(item => ({ ...item, current:item.key === route ? 'page' : undefined }));
+      { label:'Home', href:'/?lang=' + lang },
+      { label:'Alchimie Offers', href:offersUrl },
+      ...(this.state.hasCatalog ? [{ label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
+      { label:t.navJournal, href:journalUrl },
+      { label:t.bookNav, href:bookUrl },
+    ];
     const offerings = CMS.offers[lang].map(offer => ({
         ...offer, action:'offer-' + offer.id,
         detailsUrl:offersUrl + '#' + offer.id,
