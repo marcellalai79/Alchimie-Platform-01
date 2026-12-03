@@ -6,6 +6,11 @@ select set_config('alchimie.admin', gen_random_uuid()::text, true),
        set_config('alchimie.other', gen_random_uuid()::text, true);
 insert into auth.users(id) values (current_setting('alchimie.admin')::uuid), (current_setting('alchimie.member')::uuid);
 insert into alchimie_private.platform_admins(user_id) values (current_setting('alchimie.admin')::uuid);
+-- The two equal timestamps deliberately fall on opposite sides of a page boundary.
+insert into alchimie_private.form_submissions (request_id, created_at, source, email, lang) values
+  ('00000000-0000-4000-8000-000000000001', '2001-01-02T00:00:00Z', 'Newsletter', 'tie-low@example.test', 'it'),
+  ('00000000-0000-4000-8000-000000000002', '2001-01-01T00:00:00Z', 'Newsletter', 'oldest@example.test', 'en'),
+  ('00000000-0000-4000-8000-000000000003', '2001-01-02T00:00:00Z', 'Newsletter', 'tie-high@example.test', 'en');
 
 set local role anon;
 do $$
@@ -71,17 +76,18 @@ declare
     "founder_note_it":"Sono venuta qui in primavera.","affiliate_url":"https://example.test/visit?ref=alchimie"}';
   invalid_item jsonb;
   saved jsonb;
-  first_inbox_id text;
 begin
   if not public.admin_is_authorized() then raise exception 'Allowlisted user lacks access'; end if;
   if (select count(distinct value->>'source') from public.admin_list_submissions() s(value)
       where value->>'email' = 'member@example.test') <> 2 then
     raise exception 'Admin inbox did not include both form modes for one address';
   end if;
-  select value->>'request_id' into first_inbox_id from public.admin_list_submissions(0, 1) s(value);
-  if first_inbox_id is null or first_inbox_id = (
-    select value->>'request_id' from public.admin_list_submissions(1, 1) s(value)
-  ) then raise exception 'Inbox did not paginate'; end if;
+  if array(select value->>'email' from public.admin_list_submissions(0, 2) s(value))
+      <> array['oldest@example.test', 'tie-high@example.test']
+      or (select value->>'email' from public.admin_list_submissions(2, 1) s(value))
+      is distinct from 'tie-low@example.test' then
+    raise exception 'Inbox did not paginate oldest first with a stable tie-break';
+  end if;
 
   saved := public.admin_save_catalogue_item(place, 0, '{"name":"  Casa A  "}');
   if saved->>'name' <> 'Casa A' or saved->>'status' <> 'draft' or saved->>'revision' <> '1' then

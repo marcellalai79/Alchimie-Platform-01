@@ -19,7 +19,7 @@ GitHub compara cada 30 minutos el contenido publicado y las fotos con la versió
 
 ## Peticiones y catálogo
 
-En **Form submissions / Richieste dai moduli**, las peticiones de los formularios aparecen por fecha, con las más recientes primero. Abre una petición para ver su contenido, oferta, edición seleccionada, idioma y consentimiento. La bandeja se alimenta directamente de los envíos guardados en Supabase y funciona aunque el servicio de avisos por correo esté pendiente de configuración.
+En **Form submissions / Richieste dai moduli**, atiende las solicitudes por orden de llegada (FIFO). La primera página empieza con las más antiguas. Abre una petición para ver su contenido, oferta, edición seleccionada, idioma y consentimiento. La bandeja se alimenta directamente de los envíos guardados en Supabase y funciona aunque el servicio de avisos por correo esté pendiente de configuración.
 
 En **Catalogue / Catalogo**, crea una ficha como borrador y complétala con la ubicación, la descripción y la nota de la fundadora en inglés e italiano. Para publicarla, indica el enlace HTTPS de la propiedad y confirma su acuerdo. Puedes editarla después, volverla a borrador o eliminarla con confirmación. Si otra persona ha editado la ficha, vuelve a cargar la versión actual antes de aplicar tus cambios.
 
@@ -32,6 +32,21 @@ En la ficha, selecciona **Upload a public photo / Carica una foto pubblica**. El
 El contenedor `web-media` está dedicado a fotos destinadas al público. Subir una foto la hace accesible por enlace, incluso si su ficha sigue como borrador. También puedes añadir fotos desde **Supabase → Storage → Files → web-media**. Cada ruta corresponde a `https://alchimiejourney.com/media/<ruta>`. Eliminar un archivo desde Supabase lo retirará de la web en la siguiente sincronización; cambia antes las fichas que lo utilicen.
 
 GitHub comprueba si hay cambios dos veces por hora. Para adelantar la comprobación, abre el [workflow de sincronización de contenido y fotos](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/sync-web-media.yml) y pulsa **Run workflow** en `main`. Si hay cambios, sigue la publicación en [Validate and deploy Alchimie](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml).
+
+## Conservación de formularios
+
+Cada consulta, petición de plaza, inscripción en la lista de espera y suscripción al boletín tiene un plazo de seis meses naturales desde su propio envío. Una petición posterior del mismo correo tiene una fecha de caducidad independiente. Atiende las bajas y las solicitudes de supresión que lleguen a `info@alchimiejourney.com`.
+
+La revisión y la eliminación son manuales. En el SQL Editor del proyecto, una persona autorizada puede localizar los envíos vencidos sin exponer direcciones de correo ni mensajes:
+
+```sql
+select request_id, source, created_at
+from alchimie_private.form_submissions
+where (created_at at time zone 'UTC') + interval '6 months' <= (now() at time zone 'UTC')
+order by created_at, request_id;
+```
+
+Al vencer el plazo, elimina la fila correspondiente en la tabla privada y sus copias en el buzón y en cualquier lista de distribución utilizada. La clave externa elimina automáticamente la entrada asociada en `form_notifications`. Para una baja del boletín, retira la dirección de la lista de distribución antes del siguiente envío.
 
 ## Acceso de administración
 
