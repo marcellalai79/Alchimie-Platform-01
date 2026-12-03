@@ -1,0 +1,24 @@
+/* Latin subsets distributed by Google Fonts. Each family's SIL Open Font License is alongside its WOFF2 file. */
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('./bodoni-moda-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('./libre-caslon-text-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jost';
+  src: url('./jost-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}

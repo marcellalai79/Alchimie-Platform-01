@@ -92,6 +92,22 @@ test('public footers, enquiry forms and the admin link to real translated legal 
   }
 });
 
+test('legal pages and the catalogue can render the editorial fonts from the offline build', () => {
+  const stylesheet = '/assets/fonts/editorial.css';
+  for (const path of ['/legal/', '/legal/it/', '/catalog/']) {
+    assert.ok(read(join(path, 'index.html')).includes('href="' + stylesheet + '"'), path);
+  }
+  const css = read(stylesheet);
+  const worker = read('sw.js');
+  for (const name of ['Bodoni Moda', 'Jost', 'Libre Caslon Text']) {
+    const face = css.split('@font-face').find(block => block.includes("font-family: '" + name + "'"));
+    assert.ok(face, name);
+    const file = new URL(face.match(/url\('([^']+)'\)/)[1], origin + stylesheet).pathname;
+    assert.equal(readFileSync(join(site, file)).toString('ascii', 0, 4), 'wOF2');
+    assert.ok(worker.includes("'" + file + "'"), 'Missing offline font ' + file);
+  }
+});
+
 test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {
   const aliases = {
     'Alchimie Platform v2.dc.html': '/',

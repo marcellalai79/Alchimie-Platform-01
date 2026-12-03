@@ -62,3 +62,7 @@ html { scroll-padding-top: 70px; }
   .site-languages { grid-row: 1; grid-column: 2; }
   html { scroll-padding-top: 105px; }
 }
+@media (max-width: 28rem) {
+  /* The brand row plus two wrapped rows of 44px links must clear fragment headings. */
+  html { scroll-padding-top: calc(132px + 1rem); }
+}

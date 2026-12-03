@@ -21,6 +21,7 @@ export async function buildLegal(directory) {
 <title>${title} · Alchimie</title>
 ${alternates}
 <link rel="icon" href="/assets/icon-192.png">
+<link rel="stylesheet" href="/assets/fonts/editorial.css">
 <link rel="stylesheet" href="/legal/legal.css">
 <script>
   const url = new URL(location.href);

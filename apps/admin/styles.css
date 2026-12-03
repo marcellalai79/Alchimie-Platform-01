@@ -13,7 +13,7 @@
   accent-color: var(--accent);
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
 ::selection { color: #342a2b; background: #f4d6d8; }
 :focus-visible { outline: 3px solid #854c57; outline-offset: 3px; }
@@ -31,7 +31,7 @@ button:disabled { opacity: .55; cursor: default; }
 .languages [aria-pressed="true"], .quiet:hover { text-decoration: underline; text-underline-offset: .35rem; }
 .languages [aria-pressed="true"] { font-weight: 700; color: var(--ink); }
 main { width: min(74rem, 100%); margin: 0 auto; padding: clamp(1.5rem, 5vw, 4.5rem) clamp(1.15rem, 6vw, 5rem) 4rem; }
-.legal-footer { border-top: 1px solid var(--line); padding: 1rem; text-align: center; }
+.legal-footer { margin-top: auto; border-top: 1px solid var(--line); padding: 1rem; text-align: center; }
 .legal-footer a { color: var(--accent); text-underline-offset: .2em; }
 html[lang="en"] .legal-footer a[lang="it"], html[lang="it"] .legal-footer a[lang="en"] { display: none; }
 h1, h2, h3, p { margin: 0; }

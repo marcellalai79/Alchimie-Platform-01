@@ -43,6 +43,10 @@ const webAssets = [
   ...seedPhotos, 'alchimie-cover.jpg', 'alchimie-3c-wordmark-cream.png',
   'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
+  'fonts/editorial.css',
+  'fonts/bodoni-moda-latin.woff2', 'fonts/bodoni-moda-OFL.txt',
+  'fonts/libre-caslon-text-latin.woff2', 'fonts/libre-caslon-text-OFL.txt',
+  'fonts/jost-latin.woff2', 'fonts/jost-OFL.txt',
 ];
 
 function bookAmazonUrl() {
