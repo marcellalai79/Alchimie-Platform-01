@@ -1,9 +1,10 @@
-import { acceptInvite, ApiError, readInvite, rpc, setPassword, signIn, signOut } from './api.js';
+import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut } from './api.js';
 import { translate } from './i18n.js';
 
 const byId = id => document.getElementById(id);
 const login = byId('login');
 const passwordForm = byId('set-password');
+const recoveryForm = byId('recovery');
 const form = byId('place');
 const records = byId('records');
 const pageSize = 20;
@@ -118,9 +119,11 @@ function render() {
   byId('workspace').hidden = authView !== 'ready';
   login.hidden = authView !== 'login';
   passwordForm.hidden = authView !== 'password';
+  recoveryForm.hidden = authView !== 'recovery';
   byId('retry-access').hidden = authView !== 'pending' || busy;
-  byId('logout').hidden = authView === 'login';
-  byId('gate').querySelector('.intro').textContent = t(authView === 'password' ? 'passwordIntro' : 'signInIntro');
+  byId('logout').hidden = ['login', 'recovery'].includes(authView);
+  const intro = { password: 'passwordIntro', recovery: 'recoveryIntro' }[authView] || 'signInIntro';
+  byId('gate').querySelector('.intro').textContent = t(intro);
   byId('overview').hidden = Boolean(editing);
   byId('editor').hidden = !editing;
   byId('create').hidden = section !== 'catalogue';
@@ -128,7 +131,7 @@ function render() {
   byId('edit-title').textContent = t(editing?.revision ? 'editPlace' : 'create');
   byId('delete').hidden = !editing?.revision;
   byId('refresh').disabled = loading;
-  for (const node of [byId('logout'), byId('delete'), byId('save'), byId('cancel'), byId('edit-fields'), ...login.elements, ...passwordForm.elements]) node.disabled = busy;
+  for (const node of [byId('logout'), byId('delete'), byId('save'), byId('cancel'), byId('edit-fields'), ...login.elements, ...passwordForm.elements, ...recoveryForm.elements]) node.disabled = busy;
   renderRows();
   feedback(notice.key, notice.kind);
 }
@@ -149,6 +152,7 @@ function resetAccess(key = '') {
   rows = [];
   login.reset();
   passwordForm.reset();
+  recoveryForm.reset();
   form.reset();
   void signOut();
   feedback(key, key ? 'error' : '');
@@ -184,6 +188,43 @@ async function checkAccess() {
     await loadPage();
   } else if (authView === 'password') passwordForm.elements.password.focus();
 }
+
+byId('open-recovery').addEventListener('click', () => {
+  authView = 'recovery';
+  recoveryForm.elements.email.value = login.elements.email.value;
+  recoveryForm.elements.email.setCustomValidity('');
+  login.elements.password.value = '';
+  feedback();
+  render();
+  recoveryForm.elements.email.focus();
+});
+
+byId('back-to-login').addEventListener('click', () => {
+  authView = 'login';
+  login.elements.email.value = recoveryForm.elements.email.value;
+  login.elements.email.setCustomValidity('');
+  feedback();
+  render();
+  login.elements.email.focus();
+});
+
+recoveryForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  lock(true);
+  feedback('sendingRecovery');
+  try {
+    await requestPasswordRecovery(recoveryForm.elements.email.value.trim());
+    feedback('recoverySent');
+  } catch (error) {
+    // The result for an unregistered address is indistinguishable from acceptance.
+    if (error.code === 'user_not_found' || error.code === 'email_not_confirmed') feedback('recoverySent');
+    else if (error.status === 429) feedback('rateLimit', 'error');
+    else feedback(['network', 'misconfigured'].includes(error.message) ? error.message : 'requestFailed', 'error');
+  } finally {
+    lock(false);
+  }
+});
 
 login.addEventListener('submit', async event => {
   event.preventDefault();

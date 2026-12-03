@@ -32,6 +32,12 @@
         <label><span data-text="email"></span><input type="email" name="email" autocomplete="username" required></label>
         <label><span data-text="password"></span><input type="password" name="password" autocomplete="current-password" required></label>
         <button class="primary" data-text="signIn"></button>
+        <button type="button" class="quiet recovery-link" id="open-recovery" data-text="recover"></button>
+      </form>
+      <form id="recovery" class="login-form" hidden>
+        <label><span data-text="email"></span><input type="email" name="email" autocomplete="email" required></label>
+        <button class="primary" data-text="sendRecovery"></button>
+        <button type="button" class="quiet recovery-link" id="back-to-login" data-text="backToLogin"></button>
       </form>
       <button type="button" class="secondary" id="retry-access" data-text="retry" hidden></button>
       <form id="set-password" class="login-form" hidden>

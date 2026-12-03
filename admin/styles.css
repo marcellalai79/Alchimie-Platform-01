@@ -48,6 +48,7 @@ select { min-height: 2.9rem; }
 .secondary:hover:enabled, .danger:hover:enabled { background: var(--tint); }
 .danger { color: #863842; border-color: #a56a70; margin-left: auto; }
 .login-form .primary { margin-top: .25rem; }
+.recovery-link { justify-self: center; color: var(--accent); text-decoration: underline; text-underline-offset: .22em; }
 .sections { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 2rem; }
 .sections button { padding: .5rem .05rem; border-bottom: 2px solid transparent; color: var(--muted); }
 .sections [aria-current="page"] { color: var(--ink); border-color: var(--accent); font-weight: 650; }

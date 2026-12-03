@@ -54,6 +54,11 @@ export async function signIn(email, password) {
   accept(await request('/auth/v1/token?grant_type=password', { email, password }));
 }
 
+export function requestPasswordRecovery(email) {
+  const params = new URLSearchParams({ redirect_to: window.location.origin });
+  return request('/auth/v1/recover?' + params, { email });
+}
+
 export async function acceptInvite(link) {
   if (link.error) throw new ApiError('invalidLink');
   if (link.token_hash) {
