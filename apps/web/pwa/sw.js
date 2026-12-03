@@ -11,7 +11,8 @@ const offlineFiles = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(siteCache);
-    await cache.addAll(offlineFiles);
+    // Refresh the offline edition when a release upgrades an existing installation.
+    await cache.addAll(offlineFiles.map(path => new Request(path, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
@@ -37,7 +38,7 @@ self.addEventListener('fetch', event => {
     // Language and section are interpreted by the page after navigation.
     const key = isPage ? url.origin + path : request;
     try {
-      const response = await fetch(request);
+      const response = isPage ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
       if (response.ok && !response.redirected) {
         await cache.put(key, response.clone()).catch(() => {});
       }

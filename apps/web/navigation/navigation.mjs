@@ -15,13 +15,27 @@ const legalCopy = {
   it: { terms:'Note legali e condizioni', privacy:'Informativa privacy', cookies:'Cookie', newTab:'si apre in una nuova scheda' },
 };
 
-function siteFooter() {
-  const menus = Object.entries(legalCopy).map(([lang, copy]) => {
-    const links = ['terms', 'privacy', 'cookies'].map(id =>
-      `<a href="${legalPaths[lang]}#${id}">${copy[id]}</a>`).join('\n');
-    return `<nav data-legal-lang="${lang}" lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}</nav>`;
+function footerMenu(lang) {
+  const links = ['terms', 'privacy', 'cookies'].map(id =>
+    `<a href="${legalPaths[lang]}#${id}">${legalCopy[lang][id]}</a>`).join('\n');
+  return `<nav lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}</nav>`;
+}
+
+function siteFooter(lang) {
+  // The other translation stays inert even if the browser disables author styles.
+  return `<footer class="site-legal" id="legal-links">
+${footerMenu(lang)}
+<template>${footerMenu(lang === 'en' ? 'it' : 'en')}</template>
+</footer>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const footer = document.getElementById('legal-links');
+    const translation = footer.querySelector('template').content.firstElementChild;
+    if (document.documentElement.matches(':lang(' + translation.lang + ')')) {
+      footer.querySelector('nav').replaceWith(translation);
+    }
   });
-  return `<footer class="site-legal">${menus.join('\n')}</footer>`;
+</script>`;
 }
 
 function privacyLink() {
@@ -48,7 +62,7 @@ function siteHeader(section, lang, alternates) {
 </header>`;
 }
 
-function renderNavigation(html, section, path, lang = 'en') {
+function renderNavigation(html, styles, section, path, lang = 'en') {
   const marker = `<!-- alchimie-site-nav:${section === 'journal' ? 'home' : section} -->`;
   if (!html.includes(marker)) throw new Error('Missing header marker in ' + path);
   const alternates = {};
@@ -73,10 +87,10 @@ function renderNavigation(html, section, path, lang = 'en') {
   const scripts = ['/alchimie-config.js', '/alchimie-catalog.js', '/site-nav.js']
     .filter(src => !html.includes(`src="${src}"`))
     .map(src => `<script defer src="${src}"></script>`).join('\n');
-  return html.replace('</head>', `<link rel="stylesheet" href="/site-nav.css">\n${scripts}\n</head>`)
+  return html.replace('</head>', () => `<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n</head>`)
     .replace(marker, siteHeader(section, lang, alternates))
     .replaceAll('<!-- alchimie-form-privacy -->', privacyLink())
-    .replace('</body>', `${siteFooter()}\n</body>`);
+    .replace('</body>', `${siteFooter(lang)}\n</body>`);
 }
 
 const legacyPages = {
@@ -88,6 +102,8 @@ const legacyPages = {
 };
 
 export async function buildNavigation(directory) {
+  // Header and footer styles travel with their HTML. Keep the public CSS file for older pages.
+  const styles = await readFile(join(directory, 'site-nav.css'), 'utf8');
   // Home and the Journal index share a template. Read it before rendering either page.
   const home = await readFile(join(directory, 'index.html'), 'utf8');
   for (const [section, [path]] of Object.entries(sections)) {
@@ -95,19 +111,19 @@ export async function buildNavigation(directory) {
     const file = join(target, 'index.html');
     const html = section === 'home' || section === 'journal' ? home : await readFile(file, 'utf8');
     await mkdir(target, { recursive: true });
-    await writeFile(file, renderNavigation(html, section, path));
+    await writeFile(file, renderNavigation(html, styles, section, path));
   }
   for (const lang of ['en', 'it']) {
     const legalPath = legalPaths[lang].split('?')[0];
     const legalFile = join(directory, legalPath, 'index.html');
-    await writeFile(legalFile, renderNavigation(await readFile(legalFile, 'utf8'), 'legal', legalPath, lang));
+    await writeFile(legalFile, renderNavigation(await readFile(legalFile, 'utf8'), styles, 'legal', legalPath, lang));
     const parent = join(directory, 'journal', lang);
     await mkdir(parent, { recursive: true });
     for (const entry of await readdir(parent, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const path = `/journal/${lang}/${entry.name}/`;
       const file = join(directory, path, 'index.html');
-      await writeFile(file, renderNavigation(await readFile(file, 'utf8'), 'article', path, lang));
+      await writeFile(file, renderNavigation(await readFile(file, 'utf8'), styles, 'article', path, lang));
     }
   }
   const redirect = await readFile(new URL('./phase-one-entry.html', import.meta.url), 'utf8');

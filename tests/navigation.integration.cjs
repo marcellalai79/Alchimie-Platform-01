@@ -51,7 +51,7 @@ test('the compiled public routes have their own canonical URL, navigation and re
       }
 
       assert.match(html, /src=["']\/site-nav\.js["']/);
-      assert.match(html, /href=["']\/site-nav\.css["']/);
+      assert.ok(html.includes('<style id="site-navigation-styles">\n' + read('site-nav.css') + '</style>'));
       for (const [tag] of html.matchAll(/<(?:script|img|link)\b[^>]*>/gi)) {
         const ref = attr(tag, 'src') || (attr(tag, 'rel') === 'stylesheet' && attr(tag, 'href'));
         if (!ref || ref.includes('{{')) continue;
@@ -75,7 +75,7 @@ test('public footers, enquiry forms and the admin link to real translated legal 
       assert.equal(notice.split('id="' + id + '"').length, 2, 'Expected one destination for #' + id);
       assert.ok(notice.includes('href="#' + id + '"'));
       for (const page of pages) {
-        const footer = read(join(page, 'index.html')).match(/<footer class="site-legal">[\s\S]*?<\/footer>/)[0];
+        const footer = read(join(page, 'index.html')).match(/<footer class="site-legal"[^>]*>[\s\S]*?<\/footer>/)[0];
         assert.ok(footer.includes('href="' + path + '?lang=' + lang + '#' + id + '"'), page);
       }
     }
@@ -89,6 +89,23 @@ test('public footers, enquiry forms and the admin link to real translated legal 
         assert.ok(link && attr(link, 'target') === '_blank', 'Missing draft-preserving privacy link at ' + page);
       }
     }
+  }
+});
+
+test('the first paint exposes one translated legal menu even without a stylesheet or scripts', () => {
+  for (const [path, lang] of [
+    ...sections.map(path => [path, 'en']), [articles.en, 'en'], [articles.it, 'it'],
+    ['/legal/', 'en'], ['/legal/it/', 'it'],
+  ]) {
+    const html = read(join(path, 'index.html'));
+    const footer = html.match(/<footer class="site-legal" id="legal-links">([\s\S]*?)<\/footer>/)[1];
+    const menu = footer.replace(/<template>[\s\S]*?<\/template>/, '');
+    assert.equal((menu.match(/<nav\b/g) || []).length, 1, path);
+    assert.ok(menu.includes('<nav lang="' + lang + '"'), path);
+    const legal = lang === 'it' ? '/legal/it/' : '/legal/';
+    assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href),
+      ['terms', 'privacy', 'cookies'].map(id => legal + '?lang=' + lang + '#' + id), path);
+    assert.ok(html.includes('<style id="site-navigation-styles">\n' + read('site-nav.css') + '</style>'), path);
   }
 });
 

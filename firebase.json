@@ -12,6 +12,14 @@
       ],
       "headers": [
         {
+          "source": "/sw.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+          "source": "/site-nav.css",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
           "source": "/media-release.json",
           "headers": [{ "key": "Cache-Control", "value": "no-store" }]
         },
