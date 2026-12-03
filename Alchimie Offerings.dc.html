@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alchimie Offers · Retreats &amp; journeys</title>
+<meta name="description" content="Explore Earth to Heart and The Alchimie Immersion. Ask about a place or join the waiting list for a future retreat.">
 <script src="./alchimie-config.js"></script>
 <script src="./alchimie-submissions.js"></script>
 <script src="./alchimie-offers.js"></script>
@@ -21,8 +23,8 @@ body{background:#F5F7F7}
 a{color:#854C57;text-decoration:none}
 a:hover{color:#342A2B}
 ::selection{background:#BD868A;color:#FBFDFD}
-input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #854C57;outline-offset:3px}
-footer input:focus-visible{outline-color:#F5F7F7}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #854C57;outline-offset:3px}
+footer :focus-visible{outline-color:#F5F7F7}
 @media (prefers-reduced-motion:no-preference){
   .hero-photo{animation:alcKen 24s ease-in-out infinite alternate}
 }
@@ -30,6 +32,8 @@ footer input:focus-visible{outline-color:#F5F7F7}
 #enquiry-dialog{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:transparent;color:inherit;padding:clamp(14px,4vw,24px)}
 #enquiry-dialog[open]{display:flex;align-items:center;justify-content:center}
 #enquiry-dialog::backdrop{background:rgba(30,22,23,.55);backdrop-filter:blur(6px)}
+.founder-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:24px}
+.founder-links a{font-size:15px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </helmet>
 
@@ -41,7 +45,7 @@ footer input:focus-visible{outline-color:#F5F7F7}
       <span style="opacity:.35">/</span>
       <button onClick="{{ setIt }}" style="font:inherit;letter-spacing:.24em;background:none;border:none;padding:0;cursor:pointer;color:{{ itColor }}">IT</button>
     </div>
-    <a href="./" aria-label="{{ t.platformHome }}" style="justify-self:center">
+    <a href="{{ homeUrl }}" aria-label="{{ t.platformHome }}" style="justify-self:center">
       <img src="./assets/alchimie-3c-wordmark-mauve.png" alt="Alchimie" style="width:clamp(110px,13vw,160px);height:auto;display:block;margin:-6px auto">
     </a>
     <div style="display:flex;justify-content:flex-end">
@@ -101,7 +105,7 @@ footer input:focus-visible{outline-color:#F5F7F7}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
             <button class="offer-enquiry" onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button>
-            <sc-if value="{{ showWait }}" hint-placeholder-val="{{ true }}"><button onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
+            <sc-if value="{{ showWait }}" hint-placeholder-val="{{ true }}"><button class="offer-waitlist" onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
           </div>
         </div>
       </div>
@@ -119,6 +123,10 @@ footer input:focus-visible{outline-color:#F5F7F7}
       <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty">{{ t.quote }}</p>
       <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 30px">{{ t.quoteAttr }}</p>
       <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.8;margin:0;max-width:48ch;text-wrap:pretty">{{ t.founderBody }}</p>
+      <div class="founder-links">
+        <a href="{{ bookUrl }}">{{ t.bookLink }}</a>
+        <a href="{{ consultationUrl }}">{{ t.consultLink }}</a>
+      </div>
     </div>
   </section>
 
@@ -162,7 +170,7 @@ footer input:focus-visible{outline-color:#F5F7F7}
   <sc-if value="{{ enqOpen }}" hint-placeholder-val="{{ false }}">
     <dialog id="enquiry-dialog" aria-label="{{ dialogLabel }}" onKeyDown="{{ dialogKeyDown }}" onClick="{{ closeEnq }}">
       <div onClick="{{ stop }}" style="background:#FBFDFD;max-width:520px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative;color:#342A2B">
-        <button aria-label="{{ t.close }}" onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:44px;height:44px;background:none;border:none;font-family:'Jost';font-size:22px;line-height:1;cursor:pointer;color:#342A2B">×</button>
+        <button aria-label="{{ t.close }}" disabled="{{ formSending }}" onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:44px;height:44px;background:none;border:none;font-family:'Jost';font-size:22px;line-height:1;cursor:pointer;color:#342A2B">×</button>
         <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 14px">{{ t.label }}</p>
 
         <sc-if value="{{ enqForm }}" hint-placeholder-val="{{ true }}">
@@ -235,10 +243,10 @@ const OFFERS = [
 ];
 const COPY = {
   en:{
-    navCta:'Enquire', heroLeft:'Retreats · Travel', label:'From the Founder',
+    pageTitle:'Alchimie Offers · Retreats & journeys', navCta:'Enquire', heroLeft:'Retreats · Travel', label:'Alchimie Offers',
     titleA:'Two ways to travel ', titleB:'with us.',
     dek:'A signature retreat and a curated travel journey, each held personally by the founder for a small circle.',
-    platformHome:'Alchimie platform', enquire:'Enquire', waitlist:'Waiting list',
+    platformHome:'Alchimie platform', enquire:'Request a place', waitlist:'Join the waiting list',
     offers:[
       { no:'N°01', sub:'Signature Retreat', lede:'Five days of somatic immersion.',
         desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.',
@@ -250,21 +258,21 @@ const COPY = {
     founderLabel:'The Founder',
     quote:'"The body never lies. It knows where it needs to rest, what it needs to feel, and when it is finally home."',
     quoteAttr:'— The Founder',
-    founderBody:'Holistic wellness curator, yoga and somatic movement teacher. Every retreat and journey is designed and led in person.',
-    closeLabel:'A Personal Invitation', closeTitleA:'Not sure which ', closeTitleB:'is yours?',
-    closeDek:'Write to us. We reply personally within two days with dates, availability, and what to expect.',
+    founderBody:'Holistic wellness curator, yoga and somatic movement teacher. Earth to Heart is the somatic method she brings to her retreats. She chooses each destination and leads the groups herself.',
+    bookLink:'Discover the Earth to Heart book', consultLink:'The Conversation · €90', closeLabel:'A Personal Invitation', closeTitleA:'Not sure which ', closeTitleB:'is yours?',
+    closeDek:'Write to the founder about dates, availability or the practice.',
     closeCta:'Write to the Founder',
     fieldName:'Your name', fieldEmail:'Email address', phone:'Phone (optional)', season:'Preferred season', guests:'Travelling as',
     seasons:['Spring 2027','Summer 2027','Autumn 2027','Winter 2027','I am flexible'], guestOpts:['Alone','With a partner','A small group'],
-    introEnquire:'Tell us a little about yourself. We reply personally within two days with dates, availability, and what to expect.',
-    introWait:'This journey is held for a small circle and fills quickly. Join the list and you will hear first when the next dates open.',
+    introEnquire:'Tell the founder when you would like to travel. She will contact you about availability and the steps to confirm a place.',
+    introWait:'Join the list for this journey to hear from the founder when dates or places become available.',
     msgEnquire:'What draws you to this journey?', msgWait:'Anything we should know?',
-    ctaEnquire:'Send Enquiry', ctaWait:'Join the Waiting List',
+    ctaEnquire:'Send place request', ctaWait:'Join the Waiting List',
     consent:'I agree to be contacted about this journey. No newsletters unless I ask.',
     note:'No payment is taken at this stage.',
-    doneEnquire:'Thank you.', doneWait:'You are on the list.',
-    bodyEnquire:'Your enquiry has reached us. Expect a personal letter within two days.',
-    bodyWait:'We will write the moment a place opens, before dates are shared publicly.',
+    doneEnquire:'Request received.', doneWait:'You are on the list.',
+    bodyEnquire:'The founder will email you about availability and how to confirm your place.',
+    bodyWait:'The founder will email you when a date or place becomes available for this journey.',
     close:'Close', emailErr:'Please enter a valid email address.',
     consentErr:'Please agree to be contacted about this journey before sending your request.',
     deliveryErr:'We could not confirm delivery. Try again or email us at', sending:'Sending…',
@@ -273,36 +281,36 @@ const COPY = {
     footerCopy:'a soulful journey — Vol. 01, MMXXVI',
   },
   it:{
-    navCta:'Richiedi', heroLeft:'Ritiri · Viaggi', label:'From the Founder',
+    pageTitle:'Alchimie Offers · Ritiri e viaggi', navCta:'Contatti', heroLeft:'Ritiri · Viaggi', label:'Alchimie Offers',
     titleA:'Due modi per viaggiare ', titleB:'con noi.',
-    dek:'Un ritiro signature e un viaggio curato, entrambi guidati personalmente dalla fondatrice per un piccolo cerchio.',
-    platformHome:'Piattaforma Alchimie', enquire:'Richiedi', waitlist:'Lista d’attesa',
+    dek:'Un ritiro e un viaggio, entrambi guidati personalmente dalla fondatrice per un piccolo cerchio.',
+    platformHome:'Piattaforma Alchimie', enquire:'Richiedi un posto', waitlist:'Lista d’attesa',
     offers:[
-      { no:'N°01', sub:'Signature Retreat', lede:'Cinque giorni di immersione somatica.',
+      { no:'N°01', sub:'Ritiro Earth to Heart', lede:'Cinque giorni di immersione somatica.',
         desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.',
         facts:[['Durata','5 giorni'],['Da','€2.400'],['Pratica','Respiro · Movimento · Cerimonia'],['Per','Un piccolo cerchio']] },
-      { no:'N°02', sub:'Curated Journey', lede:'Una destinazione scelta a mano, vissuta insieme.',
+      { no:'N°02', sub:'Viaggio con la fondatrice', lede:'Una destinazione scelta a mano, vissuta insieme.',
         desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.',
         facts:[['Durata','8 giorni'],['Da','€4.900'],['Intreccio','Terra · Pratica · Presenza'],['Per','Un piccolo cerchio']] },
     ],
     founderLabel:'La Fondatrice',
     quote:'«Il corpo non mente mai. Sa dove ha bisogno di riposare, cosa ha bisogno di sentire e quando è finalmente a casa.»',
     quoteAttr:'— La Fondatrice',
-    founderBody:'Curatrice di benessere olistico, insegnante di yoga e movimento somatico. Ogni ritiro e viaggio è ideato e guidato di persona.',
-    closeLabel:'A Personal Invitation', closeTitleA:'Non sai quale ', closeTitleB:'fa per te?',
-    closeDek:'Scrivici. Rispondiamo personalmente entro due giorni con date, disponibilità e cosa aspettarti.',
+    founderBody:'Curatrice di benessere olistico, insegnante di yoga e movimento somatico. Earth to Heart è il metodo somatico che porta nei suoi ritiri. Sceglie ogni destinazione e accompagna personalmente i gruppi.',
+    bookLink:'Scopri il libro Earth to Heart', consultLink:'The Conversation · 90 €', closeLabel:'Un invito personale', closeTitleA:'Non sai quale ', closeTitleB:'fa per te?',
+    closeDek:'Scrivi alla fondatrice per conoscere date, disponibilità e pratiche.',
     closeCta:'Scrivi alla Fondatrice',
     fieldName:'Il tuo nome', fieldEmail:'Indirizzo email', phone:'Telefono (facoltativo)', season:'Stagione preferita', guests:'Viaggi',
     seasons:['Primavera 2027','Estate 2027','Autunno 2027','Inverno 2027','Sono flessibile'], guestOpts:['Da sola','In coppia','In piccolo gruppo'],
-    introEnquire:'Raccontaci qualcosa di te. Rispondiamo personalmente entro due giorni con date, disponibilità e cosa aspettarti.',
-    introWait:'Questo viaggio è pensato per un piccolo cerchio e si riempie in fretta. Iscriviti e saprai per prima quando si aprono le nuove date.',
+    introEnquire:'Indica quando vorresti partire. La fondatrice ti contatterà per comunicarti la disponibilità e come confermare il tuo posto.',
+    introWait:'Iscriviti alla lista per questo viaggio. La fondatrice ti scriverà quando ci saranno nuove date o posti disponibili.',
     msgEnquire:'Cosa ti attira di questo viaggio?', msgWait:'C’è qualcosa che dovremmo sapere?',
-    ctaEnquire:'Invia la Richiesta', ctaWait:'Iscriviti alla Lista',
+    ctaEnquire:'Invia la richiesta di posto', ctaWait:'Iscriviti alla Lista',
     consent:'Accetto di essere contattata riguardo a questo viaggio. Nessuna newsletter se non la chiedo.',
     note:'In questa fase non è richiesto alcun pagamento.',
-    doneEnquire:'Grazie.', doneWait:'Sei nella lista.',
-    bodyEnquire:'La tua richiesta ci è arrivata. Riceverai una lettera personale entro due giorni.',
-    bodyWait:'Ti scriveremo appena si libera un posto, prima che le date siano pubbliche.',
+    doneEnquire:'Richiesta ricevuta.', doneWait:'Sei nella lista.',
+    bodyEnquire:'La fondatrice ti scriverà per comunicarti la disponibilità e come confermare il tuo posto.',
+    bodyWait:'La fondatrice ti scriverà quando ci saranno nuove date o posti disponibili per questo viaggio.',
     close:'Chiudi', emailErr:'Inserisci un indirizzo email valido.',
     consentErr:'Per inviare la richiesta, accetta di essere contattata riguardo a questo viaggio.',
     deliveryErr:'Non siamo riusciti a confermare la ricezione. Riprova o scrivici a', sending:'Invio in corso…',
@@ -325,8 +333,9 @@ class Component extends DCLogic {
       const saved = localStorage.getItem('alchimie-lang');
       if (saved === 'en' || saved === 'it') lang = saved;
     } catch {}
-    document.documentElement.lang = lang;
-    this.setState({ lang }, () => this.followOfferLink());
+    const requested = new URLSearchParams(location.search).get('lang');
+    if (requested === 'it' || requested === 'en') lang = requested;
+    this.setLang(lang, () => this.followOfferLink());
   }
   followOfferLink() {
     const offerIndex = OFFERS.findIndex(offer => '#' + offer.id === window.location.hash);
@@ -334,13 +343,22 @@ class Component extends DCLogic {
     const section = document.getElementById(OFFERS[offerIndex].id);
     if (!section) return;
     section.scrollIntoView();
-    if (new URLSearchParams(window.location.search).get('enquire') === '1') {
+    const params = new URLSearchParams(location.search);
+    if (params.get('waitlist') === '1' && (this.props.showWaitlist ?? true)) {
+      this.open(offerIndex, 'wait', section.querySelector('.offer-waitlist'));
+    } else if (params.get('enquire') === '1') {
       this.open(offerIndex, 'enquire', section.querySelector('.offer-enquiry'));
     }
   }
-  setLang(lang) {
+  setLang(lang, afterRender) {
     document.documentElement.lang = lang;
-    this.setState({ lang });
+    document.title = COPY[lang].pageTitle;
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+      url.searchParams.set('lang', lang);
+      history.replaceState(null, '', url);
+    }
+    this.setState({ lang }, afterRender);
     try { localStorage.setItem('alchimie-lang', lang); } catch {}
   }
   componentDidUpdate() {
@@ -381,6 +399,7 @@ class Component extends DCLogic {
     this.setState({ enq:i, enqMode:mode, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
   }
   closeEnq() {
+    if (this.state.formSending) return;
     this.enquiryVersion++;
     this.enquiryAttempt = null;
     this.setState({ enq:null, enqSent:false, formSending:false, formErr:null, draft:EMPTY_DRAFT });
@@ -432,6 +451,9 @@ class Component extends DCLogic {
     const sel = this.state.enq;
     return {
       t, offers, showWait,
+      homeUrl:'./?section=home&lang=' + lang,
+      bookUrl:'Alchimie%20Earth%20to%20Heart.dc.html?lang=' + lang,
+      consultationUrl:'./?section=home&lang=' + lang + '#conversation',
       dialogLabel: sel == null ? t.enquire : (wait ? t.waitlist : t.enquire) + ' — ' + offers[sel].title,
       dialogKeyDown: event => this.dialogKeyDown(event),
       jumpLinks: offers.map(o => ({ href:'#'+o.id, label:o.title })),

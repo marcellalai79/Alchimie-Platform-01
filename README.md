@@ -1,24 +1,21 @@
 # Alchimie Platform
 
-The Alchimie platform: homepage, catalogue, journal, Soul Profile, community and membership, together with the Journey App and Account pages.
+Alchimie brings together the founder’s retreats and journeys, The Conversation, the Earth to Heart book and the Journal. The public site is available in English and Italian.
 
 [Open the live platform](https://alchimiejourney.com)
 
 ## Pages
-- `index.html` serves the main platform at `/` (home, catalogue, journal, profile, community, membership). The build also publishes it at the original `Alchimie Platform v2.dc.html` URL for existing bookmarks.
-- `Alchimie Journey App.dc.html`: Soulful Journey matchmaking app
-- `Alchimie Account.dc.html`: account and membership plans
-- `Alchimie Offerings.dc.html`: the two signature offerings (Earth to Heart retreat, The Alchimie Immersion) with enquiry and waiting-list forms
 
-## Supporting files
-- `venues.js`: the stay library (generated from `alchimie_stay_library.xlsx`)
-- `alchimie-i18n.js`: EN / IT copy
-- `support.js` renders the DC templates. The Hosting build bundles it with the pinned React and React DOM files in `vendor/react-18.3.1/` so these scripts load from the site's own domain.
-- `manifest.webmanifest`, `sw.js`, `assets/`: app icons, logos and photos
+- `index.html` serves the homepage, The Conversation and the Journal index. The build preserves the historical homepage URL for existing bookmarks.
+- `Alchimie Offerings.dc.html` presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
+- `Alchimie Earth to Heart.dc.html` presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
+- The build publishes the Journal article in both languages and directs the old Journey App and Account URLs to Offers. The catalogue, Soul Profile and membership prototypes remain in source for later phases.
 
 ## Form delivery
 
-To use a custom recipient in place of Supabase, set the `listEndpoint` property on the Offerings page for retreat enquiries, waiting-list entries and its newsletter form. Set it on the Platform page for its newsletter form. The recipient must accept JSON POST requests and return a 2xx status after accepting a submission. A cross-origin recipient must allow the site origin and the JSON content type through CORS. When neither recipient is configured, visitors keep their input and can contact info@alchimiejourney.com.
+The public site submits retreat requests, waiting-list entries, consultation requests and newsletter signups to Supabase. Each accepted submission queues an email notification for the founder. The notification worker requires separate server-side configuration. [Configure and test inbox delivery](docs/notificaciones.md)
+
+A custom `listEndpoint` on the homepage or Offers takes precedence over Supabase. That recipient must accept JSON POST requests, return a 2xx after acceptance and manage its own email delivery. A cross-origin recipient must allow the site origin and the JSON content type through CORS. Visitors can retry a failed submission or use the contact address.
 
 ## Run locally
 
@@ -33,9 +30,7 @@ Open `http://127.0.0.1:8080/`. Without Supabase variables the forms offer a cont
 
 ## Supabase database
 
-The Offerings enquiries, waiting-list entries and the Platform and Offerings newsletter forms use `public.submit_enquiry`. Accepted records are stored in `alchimie_private.form_submissions`. An administrator can read them through the Supabase SQL Editor. The public website has permission to submit records. Email notifications and the prototype's account and Journey App state are separate from this integration.
-
-For a new Supabase Free project with the Data API enabled, run [the SQL migration](supabase/migrations/20261202000000_form_submissions.sql) once in the project's SQL Editor. The Alchimie project in the chiasoulhome organization already has this schema. [Alchimie Supabase dashboard](https://supabase.com/dashboard/project/gloldwwmnxfxmuarhwvf)
+The browser calls `public.submit_enquiry`. Accepted records and the notification queue live in the private schema. Run the versioned SQL migrations in filename order on a new Supabase Free project with the Data API enabled, or use the GitHub deployment workflow. Administrators can review the records in the SQL Editor. [Migrations](supabase/migrations/) · [Alchimie Supabase dashboard](https://supabase.com/dashboard/project/gloldwwmnxfxmuarhwvf)
 
 Run `node --test tests/submissions.test.cjs` to check the client contract and retry behavior. The [database checks](supabase/tests/form_submissions.sql) exercise the RPC and role permissions inside a transaction that rolls back.
 
@@ -47,7 +42,7 @@ Pull requests to `main` validate the static site and database migrations. Pushin
 
 The default Alchimie project is `alchimie-platform-01` on Spark. This repository configures classic Firebase Hosting for static files. Install the Firebase CLI and authenticate the account that manages the target project. [Firebase Hosting setup](https://firebase.google.com/docs/hosting/quickstart) · [Firebase plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 
-After applying the Supabase migration, set the public project URL and publishable key from the project's Connect dialog in the deployment shell. A legacy `SUPABASE_ANON_KEY` with role `anon` is also supported. The generated browser configuration is public. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+After applying the Supabase migrations, set the public project URL and publishable key from the project's Connect dialog in the deployment shell. A legacy `SUPABASE_ANON_KEY` with role `anon` is also supported. The generated browser configuration is public. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 ```sh
 export SUPABASE_URL='https://YOUR_PROJECT_REF.supabase.co'

@@ -18,6 +18,9 @@ En `marcellalai79/Alchimie-Platform-01`, crea el entorno **production** en **Set
 | --- | --- | --- |
 | Secret | `SUPABASE_DB_URL` | URI PostgreSQL del **Session pooler** de `gloldwwmnxfxmuarhwvf` (puerto 5432). En el panel de Supabase abre **Connect → Session pooler**, sustituye el marcador por la contraseña de la base codificada para URL y añade `sslmode=require`. |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Clave pública del mismo proyecto que comienza por `sb_publishable_`. Aparece en **Connect** y en la compilación del sitio. |
+| Variable opcional | `BOOK_AMAZON_URL` | En cuanto la fundadora confirme la edición, copia la URL HTTPS de la ficha del libro en Amazon, con su identificador de producto. Hasta entonces, deja la variable vacía. |
+
+El siguiente despliegue incorpora el enlace a la página del libro. Para comprobar un cambio antes de publicarlo, proporciona `BOOK_AMAZON_URL` al ejecutar `node scripts/build-hosting.mjs` en local.
 
 La contraseña de la base solo se usa en el paso de migración. El trabajo de Hosting obtiene credenciales temporales de Google mediante OIDC. [Entornos en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 

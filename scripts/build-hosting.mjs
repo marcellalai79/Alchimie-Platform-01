@@ -1,14 +1,15 @@
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildJournal } from './hosting/journal.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
 const site = join(dist, 'hosting');
 const files = [
   'index.html', 'Alchimie Offerings.dc.html',
-  'Alchimie Journey App.dc.html', 'Alchimie Account.dc.html',
-  'sw.js', 'venues.js', 'alchimie-i18n.js', 'alchimie-offers.js',
+  'Alchimie Earth to Heart.dc.html',
+  'sw.js', 'alchimie-offers.js',
   'alchimie-submissions.js', 'manifest.webmanifest', 'bwswimwoman00-mu18absj-jwc9.jpg',
 ];
 const images = [
@@ -32,6 +33,19 @@ function isPublicKey(key) {
   }
 }
 
+function bookAmazonUrl() {
+  const value = process.env.BOOK_AMAZON_URL?.trim();
+  if (!value) return '';
+  const url = new URL(value);
+  const marketplace = /^(?:www\.)?amazon\.(?:com|it|es|fr|de|nl|se|pl|be|com\.be|ie|co\.uk|ca|com\.au|co\.jp|in|com\.mx|com\.br|ae|sa|sg|com\.tr|co\.za)$/;
+  const book = /\/(?:dp|gp\/product|gp\/aw\/d)\/[A-Z0-9]{10}(?:\/|$)/i;
+  if (url.protocol !== 'https:' || !marketplace.test(url.hostname) || !book.test(url.pathname) ||
+      url.username || url.password || url.port) {
+    throw new Error('BOOK_AMAZON_URL must be an HTTPS Amazon product page for the official book edition.');
+  }
+  return url.href;
+}
+
 function publicConfig() {
   const url = process.env.SUPABASE_URL?.trim();
   const key = (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY)?.trim();
@@ -49,7 +63,7 @@ function publicConfig() {
   return { supabaseUrl: project.origin, supabaseKey: key };
 }
 
-const config = publicConfig();
+const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
 await mkdir(dist, { recursive: true });
 const staging = await mkdtemp(join(dist, 'hosting-'));
 try {
@@ -62,6 +76,10 @@ try {
   }
   // Keep bookmarked and shared platform URLs functional from the same homepage source.
   await copyFile(join(staging, 'index.html'), join(staging, 'Alchimie Platform v2.dc.html'));
+  for (const legacyPage of ['Alchimie Journey App.dc.html', 'Alchimie Account.dc.html']) {
+    await copyFile(join(root, 'scripts', 'hosting', 'phase-one-entry.html'), join(staging, legacyPage));
+  }
+  await buildJournal(staging);
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.

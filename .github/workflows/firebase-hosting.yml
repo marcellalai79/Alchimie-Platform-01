@@ -45,15 +45,16 @@ jobs:
         env:
           SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          BOOK_AMAZON_URL: ${{ vars.BOOK_AMAZON_URL }}
         run: firebase deploy --only hosting --project alchimie-platform-01 --non-interactive
 
       - name: Check published files against this release
         shell: bash
         run: |
           site=https://alchimie-platform-01.web.app
-          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' alchimie-config.js; do
+          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html alchimie-config.js; do
             public_path="${file// /%20}"
-            if [[ "$file" == index.html ]]; then public_path=''; fi
+            public_path="${public_path%index.html}"
             for attempt in 1 2 3 4 5; do
               if curl --fail --silent --show-error --max-time 20 "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt" |
                   cmp -s "dist/hosting/$file" -; then

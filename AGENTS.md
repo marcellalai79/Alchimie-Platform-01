@@ -1,5 +1,12 @@
 # Guía para trabajar en Alchimie
 
+## Producto y prioridades
+
+- Alchimie expresa el criterio personal de su fundadora, curadora de bienestar y profesora de yoga y movimiento somático. Conserva «a soulful journey» en el hero y explica cómo aplica su método Earth to Heart a los retiros. Cada lugar publicado lleva una nota personal de la fundadora. La selección editorial es independiente de las comisiones de afiliación.
+- En la primera fase, da prioridad a Alchimie Offers (retiro y viaje, lista de espera y reserva), la página del libro, The Conversation a 90 € y el Journal. Cada página editorial debe conducir a una acción disponible. Activa la compra del libro cuando esté disponible su enlace oficial de Amazon.
+- Publica el catálogo y Soul Profile tras los acuerdos con los alojamientos. La comunidad privada corresponde a la tercera fase. Mantén ocultos los planes de pago y retira los testimonios y encuentros de muestra de todas las entradas públicas.
+- Usa el [listado de tareas por fase](docs/tareas-plataforma.md) para consultar el orden de trabajo, las dependencias y los criterios de aceptación.
+
 ## Páginas y contenido
 
 - Edita la portada en `index.html`. La compilación también publica ese documento en la URL histórica `Alchimie Platform v2.dc.html`. La portada y las páginas `*.dc.html` contienen las plantillas y su lógica en `script[data-dc-script]`. Sigue las convenciones del motor DC para eventos, estados y atributos. `support.js` es un archivo generado.
@@ -9,6 +16,7 @@
 ## Formularios
 
 - Centraliza la entrega en `alchimie-submissions.js`. Cada consulta, inscripción en la lista de espera y suscripción es un envío independiente, aunque se repita el correo.
+- Verifica que cada formulario público de contacto, inscripción o reserva genere un aviso al buzón de la fundadora. Comprueba por separado la aceptación del envío, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita.
 - Exige consentimiento expreso para contactar sobre el viaje. Envía las preferencias que ve el visitante, incluidos sus valores iniciales, y únicamente los campos del modo seleccionado. La suscripción al boletín requiere una acción propia.
 - Muestra la confirmación después de que el destinatario acepte el envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
 

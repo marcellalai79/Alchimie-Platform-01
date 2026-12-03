@@ -1,7 +1,8 @@
 {
   "name": "ALCHIMIE · Journey",
   "short_name": "ALCHIMIE",
-  "start_url": "./Alchimie%20Journey%20App.dc.html",
+  "id": "./Alchimie%20Journey%20App.dc.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eaeeed",

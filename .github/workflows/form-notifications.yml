@@ -1,0 +1,33 @@
+name: Notify founder of form submissions
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alchimie-form-notifications
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: >-
+      github.repository == 'marcellalai79/Alchimie-Platform-01' &&
+      github.ref == 'refs/heads/main' && vars.FORM_NOTIFICATIONS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Deliver pending notifications
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          FOUNDER_INBOX: ${{ secrets.FOUNDER_INBOX || 'info@alchimiejourney.com' }}
+          FORM_NOTIFICATION_FROM: ${{ vars.FORM_NOTIFICATION_FROM }}
+        run: node scripts/notify-founder.cjs

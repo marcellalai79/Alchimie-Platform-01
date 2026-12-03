@@ -10,13 +10,17 @@ declare
     'email', 'form-test@example.test', 'lang', 'en', 'offerId', 'earth-to-heart',
     'season', 'Spring 2027', 'partySize', 'Alone', 'phone', '1234');
   waitlist jsonb := (enquiry - 'phone') || jsonb_build_object('requestId', gen_random_uuid(), 'source', 'Waiting list');
+  consultation jsonb := jsonb_build_object('requestId', gen_random_uuid(), 'source', 'Consultation',
+    'email', 'form-test@example.test', 'lang', 'it', 'consent', true, 'message', 'Orari disponibili?');
   invalid jsonb;
 begin
   perform public.submit_enquiry(newsletter);
   perform public.submit_enquiry(enquiry);
   perform public.submit_enquiry(waitlist);
+  perform public.submit_enquiry(consultation);
+  perform public.submit_enquiry(consultation);
   perform public.submit_enquiry(enquiry || '{"date":"new timestamp on retry"}');
-  perform set_config('alchimie.test_ids', jsonb_build_array(newsletter->'requestId', enquiry->'requestId', waitlist->'requestId')::text, true);
+  perform set_config('alchimie.test_ids', jsonb_build_array(newsletter->'requestId', enquiry->'requestId', waitlist->'requestId', consultation->'requestId')::text, true);
 
   begin
     perform public.submit_enquiry(enquiry || '{"email":"changed@example.test"}');
@@ -27,6 +31,7 @@ begin
   newsletter := newsletter || jsonb_build_object('requestId', gen_random_uuid());
   enquiry := enquiry || jsonb_build_object('requestId', gen_random_uuid());
   waitlist := waitlist || jsonb_build_object('requestId', gen_random_uuid());
+  consultation := consultation || jsonb_build_object('requestId', gen_random_uuid());
   for invalid in select unnest(array[
     'null'::jsonb,
     '[]'::jsonb,
@@ -41,6 +46,9 @@ begin
     enquiry || '{"partySize":{}}',
     enquiry || '{"offerId":"unknown"}',
     enquiry || jsonb_build_object('message', repeat('a', 4001)),
+    consultation - 'consent',
+    consultation || '{"offerId":"immersion"}',
+    consultation || '{"consent":false}',
     waitlist || '{"phone":"1234"}'
   ]) loop
     begin
@@ -77,8 +85,8 @@ do $$
 begin
   if (select count(*) from alchimie_private.form_submissions
       where request_id in (select value::uuid from jsonb_array_elements_text(current_setting('alchimie.test_ids')::jsonb))
-        and email = 'form-test@example.test' and created_at >= transaction_timestamp()) <> 3 then
-    raise exception 'Expected three distinct accepted submissions';
+        and email = 'form-test@example.test' and created_at >= transaction_timestamp()) <> 4 then
+    raise exception 'Expected four distinct accepted submissions';
   end if;
 end;
 $$;
