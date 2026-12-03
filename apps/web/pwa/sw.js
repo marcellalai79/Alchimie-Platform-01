@@ -4,6 +4,8 @@ const offlineFiles = [
   '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
   '/assets/fonts/libre-caslon-text-latin.woff2', '/assets/fonts/jost-latin.woff2',
+  '/assets/fonts/bodoni-moda-italic-latin.woff2', '/assets/fonts/libre-caslon-text-italic-latin.woff2',
+  '/assets/fonts/hanken-grotesk-latin.woff2',
   '/catalog/catalog.css', '/catalog/catalog.js', '/assets/alchimie-monogram-black.png',
   './support.js', './alchimie-submissions.js', './alchimie-config.js',
 ];

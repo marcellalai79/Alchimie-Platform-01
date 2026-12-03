@@ -6,7 +6,6 @@
   <title>The catalogue · Alchimie</title>
   <link rel="icon" href="/assets/icon-192.png">
   <link rel="canonical" href="https://alchimiejourney.com/catalog/">
-  <link rel="stylesheet" href="/assets/fonts/editorial.css">
   <link rel="stylesheet" href="/catalog/catalog.css">
   <script defer src="/alchimie-config.js"></script>
   <script defer src="/alchimie-catalog.js"></script>
@@ -22,9 +21,9 @@
     <p id="disclosure" data-copy="disclosure" hidden>Some property links earn Alchimie a commission. I choose each place independently.</p>
     <div id="places"></div>
     <p id="status" role="status"></p>
-    <button id="load-button" type="button" hidden></button>
+    <button class="brand-button brand-button--secondary" id="load-button" type="button" hidden></button>
     <noscript><p>Enable JavaScript to see the places. / Attiva JavaScript per vedere i luoghi.</p></noscript>
-    <footer><a class="offers-link" data-copy="offers" href="/offers/?lang=en">Explore Alchimie Offers</a></footer>
+    <footer><a class="offers-link brand-link" data-copy="offers" href="/offers/?lang=en">Explore Alchimie Offers</a></footer>
   </main>
   <template id="place">
     <article>
@@ -34,7 +33,7 @@
         <h2 tabindex="-1"></h2>
         <p class="description"></p>
         <div class="note"><h3></h3><p></p></div>
-        <a class="property-link" rel="sponsored"></a>
+        <a class="property-link brand-button" rel="sponsored"></a>
       </div>
     </article>
   </template>

@@ -87,7 +87,7 @@ function renderNavigation(html, styles, section, path, lang = 'en') {
   const scripts = ['/alchimie-config.js', '/alchimie-catalog.js', '/site-nav.js']
     .filter(src => !html.includes(`src="${src}"`))
     .map(src => `<script defer src="${src}"></script>`).join('\n');
-  return html.replace('</head>', () => `<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n</head>`)
+  return html.replace('</head>', () => `<link rel="stylesheet" href="/assets/fonts/editorial.css">\n<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n</head>`)
     .replace(marker, siteHeader(section, lang, alternates))
     .replaceAll('<!-- alchimie-form-privacy -->', privacyLink())
     .replace('</body>', `${siteFooter(lang)}\n</body>`);

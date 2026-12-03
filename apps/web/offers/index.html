@@ -14,18 +14,15 @@
 <!-- alchimie-site-nav:offers -->
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Jost:wght@300;400;500&amp;family=Libre+Caslon+Text:ital,wght@0,400;1,400&amp;family=Hanken+Grotesk:wght@300;400;500&amp;display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:#F5F7F7}
-a{color:#854C57;text-decoration:none}
-a:hover{color:#342A2B}
-::selection{background:#BD868A;color:#FBFDFD}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #854C57;outline-offset:3px}
-.offers-footer :focus-visible{outline-color:#F5F7F7}
+body{background:var(--paper)}
+a{color:var(--link);text-decoration:none}
+a:hover{color:var(--ink)}
+::selection{background:#BD868A;color:var(--surface)}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.offers-footer :focus-visible{outline-color:var(--on-ink)}
 @media (prefers-reduced-motion:no-preference){
   .hero-photo{animation:alcKen 24s ease-in-out infinite alternate}
 }
@@ -34,37 +31,37 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 #enquiry-dialog[open]{display:flex;align-items:center;justify-content:center}
 #enquiry-dialog::backdrop{background:rgba(30,22,23,.55);backdrop-filter:blur(6px)}
 section[id]{scroll-margin-top:8rem}
-.hero-enquiry{font:500 10px 'Jost',sans-serif;letter-spacing:.28em;text-transform:uppercase;padding:15px 26px;background:#F5F7F7;color:#342A2B;border:1px solid #F5F7F7;cursor:pointer}
-.hero-enquiry:hover{background:#EBC6CA;border-color:#EBC6CA}
+.enquiry-submit{width:100%}
+.enquiry-field{display:flex;flex-direction:column;gap:6px}
+.enquiry-label{font:500 .875rem/1.45 var(--font-ui);color:var(--muted)}
 .founder-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:24px}
-.founder-links a{font-size:15px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </helmet>
 
-<div style="font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip">
+<div style="font-family:var(--font-ui);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:clip">
 
-  <section style="position:relative;min-height:min(88svh,820px);display:flex;background:#342A2B;color:#F5F7F7;overflow:hidden;isolation:isolate">
+  <section style="position:relative;min-height:min(88svh,820px);display:flex;background:var(--ink);color:var(--on-ink);overflow:hidden;isolation:isolate">
     <img class="hero-photo" sc-camel-src="{{ heroImage }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12)">
     <div style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 30%,rgba(20,15,13,.1) 55%,rgba(20,15,13,.72) 100%)"></div>
-    <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(36px,6vw,64px)">
+    <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(30px,5vw,54px) var(--gutter) clamp(36px,6vw,64px)">
       <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:16px;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase">
         <span style="opacity:.85;justify-self:start">{{ t.heroLeft }}</span>
         <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vw,22px)">
           <img src="/assets/alchimie-3c-wordmark-cream.png" alt="Alchimie" style="width:clamp(140px,26vw,360px);height:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))">
-          <span style="font-family:'Jost';font-weight:400;font-size:clamp(8px,1.1vw,12px);letter-spacing:.5em;text-transform:uppercase;color:#F5F0E8;text-shadow:0 2px 12px rgba(0,0,0,.45);margin-top:clamp(-14px,-1.4vw,-6px);padding-left:.5em">{{ heroTagline }}</span>
+          <span style="font-family:var(--font-ui);font-weight:400;font-size:clamp(8px,1.1vw,12px);letter-spacing:.5em;text-transform:uppercase;color:#F5F0E8;text-shadow:0 2px 12px rgba(0,0,0,.45);margin-top:clamp(-14px,-1.4vw,-6px);padding-left:.5em">{{ heroTagline }}</span>
         </div>
         <span style="opacity:.85;justify-self:end">{{ established }}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px">
       <div style="max-width:640px">
-        <p style="font-family:'Jost';font-weight:500;font-size:clamp(12px,1.3vw,14px);letter-spacing:.4em;text-transform:uppercase;color:#F5F7F7;margin:0 0 18px;text-shadow:0 1px 12px rgba(0,0,0,.45)">{{ t.label }}</p>
-        <h1 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(36px,6vw,74px);line-height:1;margin:0 0 20px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.titleA }}{{ t.titleB }}</h1>
-        <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.7vw,19px);line-height:1.55;opacity:.9;margin:0 0 30px;max-width:44ch;text-wrap:pretty">{{ t.dek }}</p>
+        <p style="font-family:var(--font-ui);font-weight:500;font-size:clamp(12px,1.3vw,14px);letter-spacing:.4em;text-transform:uppercase;color:var(--on-ink);margin:0 0 18px;text-shadow:0 1px 12px rgba(0,0,0,.45)">{{ t.label }}</p>
+        <h1 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-page);line-height:1;margin:0 0 20px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.titleA }}{{ t.titleB }}</h1>
+        <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(15px,1.7vw,19px);line-height:1.55;opacity:.9;margin:0 0 30px;max-width:44ch;text-wrap:pretty">{{ t.dek }}</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px">
           <sc-for list="{{ jumpLinks }}" as="j" hint-placeholder-count="2">
-            <a href="{{ j.href }}" style="font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px 26px;border:1px solid rgba(245,247,247,.7);color:#F5F7F7" style-hover="background:#F5F7F7;color:#342A2B">{{ j.label }}</a>
+            <a class="brand-button brand-button--secondary brand-button--inverse" href="{{ j.href }}">{{ j.label }}</a>
           </sc-for>
-          <sc-if value="{{ canEnquire }}"><button type="button" class="hero-enquiry" onClick="{{ openGeneral }}">{{ t.navCta }}</button></sc-if>
+          <sc-if value="{{ canEnquire }}"><button type="button" class="brand-button brand-button--inverse hero-enquiry" onClick="{{ openGeneral }}">{{ t.navCta }}</button></sc-if>
         </div>
       </div>
       </div>
@@ -73,7 +70,7 @@ section[id]{scroll-margin-top:8rem}
 
   <sc-for list="{{ offers }}" as="o" hint-placeholder-count="2">
     <section id="{{ o.id }}" style="border-bottom:1px solid rgba(52,42,43,.14);scroll-margin-top:70px">
-      <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,120px) clamp(24px,5vw,64px);display:flex;flex-wrap:wrap;flex-direction:{{ o.dir }};gap:clamp(32px,6vw,88px);align-items:center">
+      <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,120px) var(--gutter);display:flex;flex-wrap:wrap;flex-direction:{{ o.dir }};gap:clamp(32px,6vw,88px);align-items:center">
         <div style="flex:1 1 380px;position:relative;overflow:hidden;aspect-ratio:4/5;max-height:760px">
           <!-- Defer image URLs until the template runtime resolves this offer. -->
           <img loading="lazy" decoding="async" sc-camel-src="{{ o.image }}"
@@ -81,22 +78,22 @@ section[id]{scroll-margin-top:8rem}
                sizes="auto, (max-width: 905px) 90vw, (max-width: 1280px) 42vw, 540px" alt="{{ o.title }}" style="width:100%;height:100%;object-fit:cover;display:block;filter:{{ o.filter }}">
         </div>
         <div style="flex:1 1 380px;min-width:0">
-          <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 20px"><span style="margin-right:10px">{{ o.no }}</span>{{ o.sub }}</p>
-          <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 18px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ o.title }}</h2>
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);line-height:1.5;opacity:.75;margin:0 0 26px;max-width:40ch;text-wrap:pretty">{{ o.lede }}</p>
+          <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 20px"><span style="margin-right:10px">{{ o.no }}</span>{{ o.sub }}</p>
+          <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 18px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ o.title }}</h2>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(16px,1.7vw,19px);line-height:1.5;opacity:.75;margin:0 0 26px;max-width:40ch;text-wrap:pretty">{{ o.lede }}</p>
           <div style="width:48px;height:1px;background:#BD868A;margin:0 0 26px"></div>
-          <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;opacity:.82;margin:0 0 30px;max-width:52ch;text-wrap:pretty">{{ o.desc }}</p>
+          <p style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0 0 30px;max-width:52ch;text-wrap:pretty">{{ o.desc }}</p>
           <div style="border-top:1px solid rgba(52,42,43,.2);margin:0 0 34px;max-width:520px">
             <sc-for list="{{ o.facts }}" as="f" hint-placeholder-count="4">
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px solid rgba(52,42,43,.1)">
-                <span style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.7">{{ f.k }}</span>
-                <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:18px;text-align:right;font-variation-settings:'opsz' 15">{{ f.v }}</span>
+                <span style="font-family:var(--font-ui);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.7">{{ f.k }}</span>
+                <span style="font-family:var(--font-display);font-weight:560;font-size:18px;text-align:right;font-variation-settings:'opsz' 15">{{ f.v }}</span>
               </div>
             </sc-for>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-            <sc-if value="{{ o.booking }}"><button class="offer-enquiry" onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button></sc-if>
-            <sc-if value="{{ o.waitlist }}" hint-placeholder-val="{{ true }}"><button class="offer-waitlist" onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
+            <sc-if value="{{ o.booking }}"><button class="brand-button offer-enquiry" onClick="{{ o.enquire }}">{{ t.enquire }}</button></sc-if>
+            <sc-if value="{{ o.waitlist }}" hint-placeholder-val="{{ true }}"><button class="brand-button brand-button--secondary offer-waitlist" onClick="{{ o.wait }}">{{ t.waitlist }}</button></sc-if>
           </div>
         </div>
       </div>
@@ -110,62 +107,63 @@ section[id]{scroll-margin-top:8rem}
            sizes="auto, (max-width: 639px) 100vw, 50vw" width="800" height="800" alt="" style="width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)">
     </div>
     <div style="display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vw,100px)">
-      <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 24px">{{ t.founderLabel }}</p>
-      <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty">{{ t.quote }}</p>
-      <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 30px">{{ t.quoteAttr }}</p>
-      <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:15px;line-height:1.7;opacity:.8;margin:0;max-width:48ch;text-wrap:pretty">{{ t.founderBody }}</p>
+      <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 24px">{{ t.founderLabel }}</p>
+      <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty">{{ t.quote }}</p>
+      <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin:0 0 30px">{{ t.quoteAttr }}</p>
+      <p style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0;max-width:48ch;text-wrap:pretty">{{ t.founderBody }}</p>
       <div class="founder-links">
-        <a href="{{ bookUrl }}">{{ t.bookLink }}</a>
-        <a href="{{ consultationUrl }}">{{ t.consultLink }}</a>
+        <a class="brand-link" href="{{ bookUrl }}">{{ t.bookLink }}</a>
+        <a class="brand-link" href="{{ consultationUrl }}">{{ t.consultLink }}</a>
       </div>
     </div>
   </section>
 
   <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,140px) clamp(24px,5vw,48px);text-align:center">
-    <p style="font-family:'Jost';font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:#854C57;margin:0 0 18px">{{ t.closeLabel }}</p>
-    <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(30px,4.8vw,58px);line-height:1.08;margin:0 0 26px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.closeTitleA }}{{ t.closeTitleB }}</h2>
+    <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 18px">{{ t.closeLabel }}</p>
+    <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.08;margin:0 0 26px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.closeTitleA }}{{ t.closeTitleB }}</h2>
     <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 26px"></div>
-    <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty">{{ t.closeDek }}</p>
-    <sc-if value="{{ canEnquire }}"><button onClick="{{ openGeneral }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 34px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.closeCta }}</button></sc-if>
+    <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty">{{ t.closeDek }}</p>
+    <sc-if value="{{ canEnquire }}"><button class="brand-button" onClick="{{ openGeneral }}">{{ t.closeCta }}</button></sc-if>
   </section>
 
-  <div class="offers-footer" style="background:#342A2B;color:#F5F7F7">
-    <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) clamp(24px,5vw,64px) 32px">
+  <div class="offers-footer" style="background:var(--ink);color:var(--on-ink)">
+    <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) var(--gutter) 32px">
       <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
         <div style="max-width:340px">
           <img src="/assets/alchimie-3c-wordmark-cream.png" alt="Alchimie" style="width:220px;max-width:100%;height:auto;display:block;margin:-10px 0 -6px -10px">
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
         </div>
         <div style="flex:0 1 340px;min-width:min(100%,260px)">
-          <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
+          <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
-            <form noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
-              <div style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
-                <input type="email" aria-label="{{ t.fieldEmail }}" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0">
-                <button type="submit" disabled="{{ footSending }}" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ footCta }}</button>
+            <form class="alc-newsletter" noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
+              <label sc-camel-html-for="newsletter-email">{{ t.fieldEmail }}</label>
+              <div class="alc-newsletter-fields">
+                <input id="newsletter-email" name="email" class="brand-field" type="email" autoComplete="email" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}">
+                <button class="brand-button brand-button--inverse" disabled="{{ footSending }}" type="submit">{{ footCta }}</button>
               </div>
               <!-- alchimie-form-privacy -->
             </form>
-            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="color:inherit;text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
+            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="color:inherit;text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
-            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
+            <p style="font-family:var(--font-display);font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
           </sc-if>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
-        <span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.7">{{ t.footerCopy }}</span>
-        <a href="mailto:info@alchimiejourney.com" style="font-family:'Jost',sans-serif;font-size:13px;letter-spacing:.04em;color:#F5F7F7;text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
+        <span style="font-family:var(--font-reading);font-style:italic;font-size:15px;opacity:.7">{{ t.footerCopy }}</span>
+        <a href="mailto:info@alchimiejourney.com" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
       </div>
     </div>
   </div>
 
   <sc-if value="{{ enqOpen }}" hint-placeholder-val="{{ false }}">
     <dialog id="enquiry-dialog" aria-label="{{ dialogLabel }}" onKeyDown="{{ dialogKeyDown }}" onClick="{{ closeEnq }}">
-      <div onClick="{{ stop }}" style="background:#FBFDFD;max-width:520px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative;color:#342A2B">
-        <button aria-label="{{ t.close }}" disabled="{{ formSending }}" onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:44px;height:44px;background:none;border:none;font-family:'Jost';font-size:22px;line-height:1;cursor:pointer;color:#342A2B">×</button>
-        <p style="font-family:'Jost';font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#854C57;margin:0 0 14px">{{ t.label }}</p>
+      <div onClick="{{ stop }}" style="background:var(--surface);max-width:520px;width:100%;max-height:calc(100svh - 28px);overflow-y:auto;padding:clamp(26px,5vw,54px);position:relative;color:var(--ink)">
+        <button aria-label="{{ t.close }}" disabled="{{ formSending }}" onClick="{{ closeEnq }}" style="position:absolute;top:14px;right:14px;width:var(--control-height);height:var(--control-height);background:none;border:none;font-family:var(--font-ui);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)">×</button>
+        <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin:0 0 14px">{{ t.label }}</p>
 
         <sc-if value="{{ enqForm }}" hint-placeholder-val="{{ true }}">
           <form noValidate="{{ true }}" onSubmit="{{ submitEnq }}">
@@ -173,66 +171,78 @@ section[id]{scroll-margin-top:8rem}
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px">
                     <sc-for list="{{ offerPick }}" as="p" hint-placeholder-count="2">
                       <button type="button" aria-pressed="{{ p.selected }}" onClick="{{ p.onClick }}" style="text-align:left;padding:14px;border:1px solid {{ p.border }};background:{{ p.bg }};color:{{ p.fg }};cursor:pointer;display:flex;flex-direction:column;gap:4px">
-                        <span style="font-family:'Jost';font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;opacity:.7">{{ p.sub }}</span>
-                        <span style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:18px;line-height:1.1;font-variation-settings:'opsz' 15">{{ p.title }}</span>
+                        <span style="font-family:var(--font-ui);font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;opacity:.7">{{ p.sub }}</span>
+                        <span style="font-family:var(--font-display);font-weight:560;font-size:18px;line-height:1.1;font-variation-settings:'opsz' 15">{{ p.title }}</span>
                       </button>
                     </sc-for>
                   </div>
                   <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid rgba(52,42,43,.24);margin-bottom:14px">
-                    <sc-if value="{{ showBooking }}"><button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button></sc-if>
-                    <sc-if value="{{ showWait }}"><button type="button" aria-pressed="{{ enqIsWait }}" onClick="{{ setWaitMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button></sc-if>
+                    <sc-if value="{{ showBooking }}"><button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;min-height:var(--control-height);padding:10px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button></sc-if>
+                    <sc-if value="{{ showWait }}"><button type="button" aria-pressed="{{ enqIsWait }}" onClick="{{ setWaitMode }}" style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;min-height:var(--control-height);padding:10px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button></sc-if>
                   </div>
-                  <p style="font-family:'Libre Caslon Text',serif;font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
+                  <p style="font-family:var(--font-reading);font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
                   <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
-                    <input name="name" value="{{ draft.name }}" aria-label="{{ t.fieldName }}" onChange="{{ updateDraft }}" placeholder="{{ t.fieldName }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
-                    <input type="email" name="email" value="{{ draft.email }}" aria-label="{{ t.fieldEmail }}" onChange="{{ updateDraft }}" placeholder="{{ t.fieldEmail }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                    <label class="enquiry-field">
+                      <span class="enquiry-label">{{ t.fieldName }}</span>
+                      <input class="brand-field" name="name" value="{{ draft.name }}" onChange="{{ updateDraft }}">
+                    </label>
+                    <label class="enquiry-field">
+                      <span class="enquiry-label">{{ t.fieldEmail }}</span>
+                      <input class="brand-field" type="email" name="email" value="{{ draft.email }}" onChange="{{ updateDraft }}">
+                    </label>
                     <sc-if value="{{ enqIsEnquire }}" hint-placeholder-val="{{ true }}">
-                      <input type="tel" name="phone" value="{{ draft.phone }}" aria-label="{{ t.phone }}" onChange="{{ updateDraft }}" placeholder="{{ t.phone }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                      <label class="enquiry-field">
+                        <span class="enquiry-label">{{ t.phone }}</span>
+                        <input class="brand-field" type="tel" name="phone" value="{{ draft.phone }}" onChange="{{ updateDraft }}">
+                      </label>
                     </sc-if>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
                       <sc-if value="{{ hasEditions }}">
-                      <label style="display:flex;flex-direction:column;gap:6px">
-                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ editionLabel }}</span>
-                        <select name="editionId" value="{{ draft.editionId }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                      <label class="enquiry-field">
+                        <span class="enquiry-label">{{ editionLabel }}</span>
+                        <select class="brand-field" name="editionId" value="{{ draft.editionId }}" onChange="{{ updateDraft }}">
                           <option value="">{{ anyEdition }}</option>
                           <sc-for list="{{ editions }}" as="edition"><option value="{{ edition.id }}">{{ edition.label }}</option></sc-for>
                         </select>
                       </label>
                       </sc-if>
-                      <label style="display:flex;flex-direction:column;gap:6px">
-                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.season }}</span>
-                        <select name="season" value="{{ draft.season }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                      <label class="enquiry-field">
+                        <span class="enquiry-label">{{ t.season }}</span>
+                        <select class="brand-field" name="season" value="{{ draft.season }}" onChange="{{ updateDraft }}">
                           <sc-for list="{{ t.seasons }}" as="s" hint-placeholder-count="3"><option value="{{ $index }}">{{ s }}</option></sc-for>
                         </select>
                       </label>
-                      <label style="display:flex;flex-direction:column;gap:6px">
-                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.guests }}</span>
-                        <select name="party" value="{{ draft.party }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                      <label class="enquiry-field">
+                        <span class="enquiry-label">{{ t.guests }}</span>
+                        <select class="brand-field" name="party" value="{{ draft.party }}" onChange="{{ updateDraft }}">
                           <sc-for list="{{ t.guestOpts }}" as="g" hint-placeholder-count="3"><option value="{{ $index }}">{{ g }}</option></sc-for>
                         </select>
                       </label>
                     </div>
-                    <textarea name="message" value="{{ draft.message }}" aria-label="{{ enqMsgPh }}" onChange="{{ updateDraft }}" placeholder="{{ enqMsgPh }}" rows="3" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;resize:none;border-radius:0"></textarea>
-                    <label style="display:flex;gap:10px;align-items:flex-start;font-family:'Jost';font-size:12px;line-height:1.5;opacity:.75;cursor:pointer">
-                      <input type="checkbox" name="consent" checked="{{ draft.consent }}" onChange="{{ updateDraft }}" style="margin-top:3px;accent-color:#342A2B">
+                    <label class="enquiry-field">
+                      <span class="enquiry-label">{{ enqMsgPh }}</span>
+                      <textarea class="brand-field" name="message" value="{{ draft.message }}" onChange="{{ updateDraft }}" rows="3"></textarea>
+                    </label>
+                    <label style="display:flex;gap:10px;align-items:flex-start;font-family:var(--font-body);font-size:.9375rem;line-height:1.5;color:var(--muted);cursor:pointer">
+                      <input type="checkbox" name="consent" checked="{{ draft.consent }}" onChange="{{ updateDraft }}" style="margin-top:3px;accent-color:var(--ink)">
                       <span>{{ t.consent }}</span>
                     </label>
                     <!-- alchimie-form-privacy -->
                   </div>
-                  <button type="submit" style="width:100%;font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ enqCta }}</button>
-                  <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:'Jost';font-size:12px;text-align:center;color:#854C57;margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
-                  <p style="font-family:'Jost';font-size:11px;text-align:center;opacity:.55;margin:14px 0 0">{{ t.note }}</p>
+                  <button class="brand-button enquiry-submit" type="submit">{{ enqCta }}</button>
+                  <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;text-align:center;color:var(--accent);margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
+                  <p style="font-family:var(--font-ui);font-size:.875rem;text-align:center;color:var(--muted);margin:14px 0 0">{{ t.note }}</p>
               </fieldset>
           </form>
         </sc-if>
 
         <sc-if value="{{ enqSent }}" hint-placeholder-val="{{ false }}">
           <div role="status" style="padding-top:10px;text-align:center">
-            <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(26px,4vw,32px);line-height:1.1;margin:0 0 8px;font-variation-settings:'opsz' 15">{{ enqOffer.title }}</h3>
+            <h3 style="font-family:var(--font-display);font-weight:560;font-size:clamp(26px,4vw,32px);line-height:1.1;margin:0 0 8px;font-variation-settings:'opsz' 15">{{ enqOffer.title }}</h3>
             <div style="width:48px;height:1px;background:#BD868A;margin:22px auto"></div>
-            <h4 style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:26px;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ enqDoneTitle }}</h4>
-            <p style="font-family:'Libre Caslon Text',serif;font-size:15px;line-height:1.6;opacity:.75;margin:0 auto 26px;max-width:34ch;text-wrap:pretty">{{ enqDoneBody }}</p>
-            <button onClick="{{ closeEnq }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:14px 28px;background:transparent;color:#342A2B;border:1px solid #342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.close }}</button>
+            <h4 style="font-family:var(--font-display);font-weight:560;font-style:italic;font-size:26px;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ enqDoneTitle }}</h4>
+            <p style="font-family:var(--font-reading);font-size:15px;line-height:1.6;opacity:.75;margin:0 auto 26px;max-width:34ch;text-wrap:pretty">{{ enqDoneBody }}</p>
+            <button class="brand-button brand-button--secondary" onClick="{{ closeEnq }}">{{ t.close }}</button>
           </div>
         </sc-if>
       </div>

@@ -12,8 +12,14 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
 const web = 'apps/web';
 const admin = 'apps/admin';
-const sharedWordmark = 'assets/alchimie-3c-wordmark-mauve.png';
 const originalOffers = 'apps/admin/inbox/alchimie-offers.js';
+const sharedAssets = [
+  'alchimie-3c-wordmark-mauve.png', 'fonts/editorial.css',
+  'fonts/bodoni-moda-latin.woff2', 'fonts/bodoni-moda-italic-latin.woff2', 'fonts/bodoni-moda-OFL.txt',
+  'fonts/libre-caslon-text-latin.woff2', 'fonts/libre-caslon-text-italic-latin.woff2', 'fonts/libre-caslon-text-OFL.txt',
+  'fonts/jost-latin.woff2', 'fonts/jost-OFL.txt',
+  'fonts/hanken-grotesk-latin.woff2', 'fonts/hanken-grotesk-OFL.txt',
+];
 
 // Only these browser files are deployed. Generators, migrations and worker code stay on the build host.
 const webFiles = {
@@ -22,12 +28,9 @@ const webFiles = {
   'book/index.html': 'book/index.html',
   'catalog/index.html': 'catalog/index.html',
   'catalog/catalog.js': 'catalog/catalog.js',
-  'catalog/catalog.css': 'catalog/catalog.css',
-  'legal/legal.css': 'legal/legal.css',
   'alchimie-catalog.js': 'catalog/alchimie-catalog.js',
   'alchimie-submissions.js': 'forms/alchimie-submissions.js',
   'site-nav.js': 'navigation/site-nav.js',
-  'site-nav.css': 'navigation/site-nav.css',
   'legacy-route.js': 'navigation/legacy-route.js',
   'sw.js': 'pwa/sw.js',
   'manifest.webmanifest': 'pwa/manifest.webmanifest',
@@ -43,10 +46,6 @@ const webAssets = [
   ...seedPhotos, 'alchimie-cover.jpg', 'alchimie-3c-wordmark-cream.png',
   'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
-  'fonts/editorial.css',
-  'fonts/bodoni-moda-latin.woff2', 'fonts/bodoni-moda-OFL.txt',
-  'fonts/libre-caslon-text-latin.woff2', 'fonts/libre-caslon-text-OFL.txt',
-  'fonts/jost-latin.woff2', 'fonts/jost-OFL.txt',
 ];
 
 function bookAmazonUrl() {
@@ -119,12 +118,23 @@ async function buildPublic(staging, config) {
   for (const [destination, source] of Object.entries(webFiles)) {
     await copyAsset(staging, destination, join(web, source));
   }
+  const brand = await readFile(join(root, 'shared/styles/brand.css'), 'utf8');
+  // Cached pages can request a new stylesheet before they receive HTML with the new tokens.
+  for (const [destination, source] of [
+    ['site-nav.css', 'navigation/site-nav.css'],
+    ['catalog/catalog.css', 'catalog/catalog.css'],
+    ['legal/legal.css', 'legal/legal.css'],
+  ]) {
+    const sheet = await readFile(join(root, web, source), 'utf8');
+    const target = join(staging, destination);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, brand + '\n' + sheet);
+  }
   for (const name of webAssets) {
     // These two historical photo URLs share the same original bytes.
     const source = name === 'hero-sand.jpg' ? 'alchimie-hero.jpg' : name;
     await copyAsset(staging, 'assets/' + name, join(web, 'assets', source));
   }
-  await copyAsset(staging, sharedWordmark, join('shared', sharedWordmark));
   // Earlier installed service workers still request the original offer identifiers at this URL.
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
   const { entries, contentRevision } = process.argv.includes('--sync-cms')
@@ -170,7 +180,7 @@ async function buildAdmin(staging) {
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
-  await copyAsset(staging, sharedWordmark, join('shared', sharedWordmark));
+  await copyAsset(staging, 'brand.css', 'shared/styles/brand.css');
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }
 
@@ -184,6 +194,9 @@ for (const [site, build, siteConfig] of [
       (site === 'admin' && process.argv.includes('--public'))) continue;
   const staging = await mkdtemp(join(dist, site + '-'));
   try {
+    for (const asset of sharedAssets) {
+      await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
+    }
     await build(staging, siteConfig);
     await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(siteConfig) + ';\n');
     const destination = join(dist, site);

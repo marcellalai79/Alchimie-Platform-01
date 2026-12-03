@@ -53,20 +53,28 @@ function articlePage(lang, document, image) {
 <link rel="canonical" href="${origin}${article.path}">
 ${alternate}
 <link rel="icon" href="/assets/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&amp;family=Jost:wght@400;500&amp;family=Libre+Caslon+Text:ital@0;1&amp;display=swap">
 <style>
-*{box-sizing:border-box} body{margin:0;color:#342a2b;background:#f5f7f7;font:400 1rem/1.76 'Libre Caslon Text',Georgia,serif}
-main a{color:#75414b;text-decoration-thickness:1px;text-underline-offset:.2em}a:focus-visible{outline:2px solid #854c57;outline-offset:4px}::selection{background:#854c57;color:#fff}
-main{max-width:1180px;margin:auto;padding:clamp(28px,5vw,68px) clamp(20px,5vw,76px) clamp(48px,7vw,100px)}
-.lead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);align-items:center;gap:clamp(24px,5vw,64px);border-bottom:1px solid #d6cece;padding-bottom:clamp(25px,4vw,54px)}
-h1,h2{font-family:'Bodoni Moda',Georgia,serif;font-weight:500;line-height:1.12;text-wrap:balance;font-variation-settings:'opsz' 15}
-h1{font-size:clamp(2.6rem,5.1vw,4.6rem);letter-spacing:-.03em;margin:0 0 .45em}
-.lead p{font-size:clamp(1.08rem,1.65vw,1.35rem);line-height:1.5;font-style:italic;max-width:42ch;margin:0}
-.lead.without-photo{grid-template-columns:1fr}
-.lead img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
-.prose{max-width:64ch;margin:clamp(30px,5vw,66px) auto 0}.prose p{margin:0}.prose h2{font-size:clamp(1.65rem,3vw,2.4rem);margin:1.55em 0 .45em}
-.prose footer{border-top:1px solid #d6cece;margin-top:2.4em;padding-top:1.3em}footer>a{display:inline-block;margin-top:1.5em;font-family:'Jost',sans-serif}
-@media(max-width:680px){.lead{grid-template-columns:1fr}.lead img{aspect-ratio:2/1;object-position:50% 52%}}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 400 var(--text-body)/1.76 var(--font-reading); }
+main { max-width: 1180px; margin: auto; padding: clamp(2.75rem, 7vw, 5.625rem) var(--gutter) clamp(3rem, 7vw, 6.25rem); }
+main a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .22em; }
+main a:hover { color: var(--accent); text-decoration-thickness: 2px; }
+main a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lead { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); align-items: center; gap: clamp(1.5rem, 5vw, 4rem); border-bottom: 1px solid var(--line); padding-bottom: clamp(1.5rem, 4vw, 3.375rem); }
+h1, h2 { font-family: var(--font-display); font-weight: 500; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; font-variation-settings: 'opsz' 15; }
+h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; }
+.lead p { max-width: 42ch; margin: 0; font-size: clamp(1.08rem, 1.65vw, 1.35rem); line-height: 1.5; font-style: italic; }
+.lead.without-photo { grid-template-columns: 1fr; }
+.lead img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; }
+.prose { max-width: 64ch; margin: clamp(2rem, 5vw, 4.125rem) auto 0; overflow-wrap: anywhere; }
+.prose p { margin: 0; }
+.prose h2 { margin: 1.55em 0 .45em; font-size: var(--heading-reading); }
+.prose footer { border-top: 1px solid var(--line); margin-top: 2.4em; padding-top: 1.3em; }
+.prose footer > a { display: inline-flex; align-items: center; min-height: var(--control-height); margin-top: 1.25rem; font-family: var(--font-ui); }
+@media (max-width: 42.5rem) {
+  .lead { grid-template-columns: 1fr; }
+  .lead img { aspect-ratio: 2/1; object-position: 50% 52%; }
+}
 </style>
 </head>
 <body>

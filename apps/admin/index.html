@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Alchimie · Administration</title>
+  <link rel="stylesheet" href="/assets/fonts/editorial.css">
+  <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="./styles.css">
   <script src="/alchimie-config.js" defer></script>
   <script src="/alchimie-offers.js" defer></script>
@@ -31,19 +33,19 @@
       <form id="login" class="login-form" method="post" autocomplete="on">
         <label><span data-text="email"></span><input id="login-email" type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
         <label><span data-text="password"></span><input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
-        <button type="submit" class="primary" data-text="signIn"></button>
+        <button type="submit" class="primary brand-button" data-text="signIn"></button>
         <button type="button" class="quiet recovery-link" id="open-recovery" data-text="recover"></button>
       </form>
       <form id="recovery" class="login-form" hidden>
         <label><span data-text="email"></span><input type="email" name="email" autocomplete="email" required></label>
-        <button class="primary" data-text="sendRecovery"></button>
+        <button class="primary brand-button" data-text="sendRecovery"></button>
         <button type="button" class="quiet recovery-link" id="back-to-login" data-text="backToLogin"></button>
       </form>
-      <button type="button" class="secondary" id="retry-access" data-text="retry" hidden></button>
+      <button type="button" class="secondary brand-button brand-button--secondary" id="retry-access" data-text="retry" hidden></button>
       <form id="set-password" class="login-form" method="post" hidden>
         <label><span data-text="newPassword"></span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
         <label><span data-text="confirmPassword"></span><input name="confirmation" type="password" autocomplete="new-password" required></label>
-        <button class="primary" data-text="setPassword"></button>
+        <button class="primary brand-button" data-text="setPassword"></button>
       </form>
     </section>
     <div id="workspace" hidden>
@@ -57,15 +59,15 @@
         <div class="section-head">
           <h1 id="page-title" tabindex="-1"></h1>
           <div class="actions">
-            <button type="button" id="refresh" class="secondary" data-text="refresh"></button>
-            <button type="button" id="create" class="primary" data-text="create" hidden></button>
+            <button type="button" id="refresh" class="secondary brand-button brand-button--secondary" data-text="refresh"></button>
+            <button type="button" id="create" class="primary brand-button" data-text="create" hidden></button>
           </div>
         </div>
         <div id="records" class="records"></div>
         <nav id="pagination" class="pagination" data-label="pages" hidden>
-          <button type="button" id="previous" class="secondary" data-text="previous"></button>
+          <button type="button" id="previous" class="secondary brand-button brand-button--secondary" data-text="previous"></button>
           <span id="page-range"></span>
-          <button type="button" id="next" class="secondary" data-text="next"></button>
+          <button type="button" id="next" class="secondary brand-button brand-button--secondary" data-text="next"></button>
         </nav>
       </section>
       <section id="editor" class="editor" hidden>
@@ -84,7 +86,7 @@
               <p class="hint" id="photo-hint" data-text="photoHint"></p>
               <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="photo-hint photo-feedback">
               <p id="photo-feedback" aria-live="polite" aria-atomic="true"></p>
-              <button type="button" class="secondary" id="retry-photo" data-text="retry" hidden></button>
+              <button type="button" class="secondary brand-button brand-button--secondary" id="retry-photo" data-text="retry" hidden></button>
             </div>
             <fieldset class="publication">
               <legend data-text="publication"></legend>
@@ -94,9 +96,9 @@
             </fieldset>
           </fieldset>
           <div class="editor-actions">
-            <button id="save" class="primary" data-text="save"></button>
-            <button type="button" id="cancel" class="secondary" data-text="cancel"></button>
-            <button type="button" id="delete" class="danger" data-text="delete" hidden></button>
+            <button id="save" class="primary brand-button" data-text="save"></button>
+            <button type="button" id="cancel" class="secondary brand-button brand-button--secondary" data-text="cancel"></button>
+            <button type="button" id="delete" class="danger brand-button brand-button--secondary" data-text="delete" hidden></button>
           </div>
         </form>
       </section>

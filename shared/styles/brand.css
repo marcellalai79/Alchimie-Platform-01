@@ -1,0 +1,71 @@
+/* Alchimie: the cover supplies the palette; the Journal supplies the reading hierarchy. */
+:root {
+  --paper: #f5f7f7;
+  --surface: #fbfdfd;
+  --ink: #342a2b;
+  --on-ink: #f5f7f7;
+  --accent: #854c57;
+  --link: #75414b;
+  --muted: #68585b;
+  --line: #d6cece;
+  --field-border: #87777a;
+  --font-display: 'Bodoni Moda', Georgia, serif;
+  --font-reading: 'Libre Caslon Text', Georgia, serif;
+  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-ui: 'Jost', system-ui, sans-serif;
+  --heading-page: clamp(2.4rem, 5.6vw, 4.65rem);
+  --heading-section: clamp(2.1rem, 4.6vw, 3.85rem);
+  --heading-reading: clamp(1.65rem, 3vw, 2.4rem);
+  --text-body: clamp(1rem, 1.15vw, 1.1rem);
+  --gutter: clamp(1.5rem, 5vw, 4rem);
+  --control-height: 2.75rem;
+}
+
+/* Cached catalogue pages use the original control selectors until their next HTML refresh. */
+.brand-button, :where(#load-button, .property-link) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  max-width: 100%;
+  padding: .7rem 1.35rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 500 .8125rem/1.35 var(--font-ui);
+  letter-spacing: .1em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.brand-button--secondary, :where(#load-button) { background: transparent; color: var(--ink); }
+.brand-button--inverse { border-color: var(--paper); background: var(--paper); color: var(--ink); }
+.brand-button--inverse.brand-button--secondary { background: transparent; color: var(--on-ink); }
+.brand-button:hover:not(:disabled), :where(#load-button, .property-link):hover:not(:disabled) { background: var(--link); border-color: var(--link); color: var(--on-ink); }
+.brand-button--inverse:hover:not(:disabled) { background: var(--surface); border-color: var(--surface); color: var(--ink); text-decoration: underline; }
+.brand-button:disabled, :where(#load-button):disabled { opacity: .6; cursor: default; }
+.brand-button:focus-visible, .brand-field:focus-visible, .brand-link:focus-visible,
+:where(#load-button, .property-link, .offers-link):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.brand-button--inverse:focus-visible { outline-color: var(--on-ink); }
+
+.brand-field {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: .65rem .85rem;
+  border: 1px solid var(--field-border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem/1.45 var(--font-body);
+}
+.brand-link, :where(.offers-link) { color: var(--link); text-decoration: underline; text-underline-offset: .22em; }
+.brand-link:hover, :where(.offers-link):hover { text-decoration-thickness: 2px; }
+
+.alc-newsletter label { display: block; margin-bottom: .35rem; font: 500 .875rem/1.45 var(--font-ui); }
+.alc-newsletter-fields { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; }
+.alc-newsletter-fields .brand-field { flex: 1 1 11rem; min-width: 0; }
+.alc-newsletter-fields .brand-field:focus-visible { outline-color: var(--on-ink); }

@@ -31,48 +31,39 @@
   document.documentElement.lang = lang === 'it' ? 'it' : 'en';
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Jost:wght@300;400;500&amp;family=Libre+Caslon+Text:ital,wght@0,400;1,400&amp;family=Hanken+Grotesk:wght@300;400;500&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{background:#F5F7F7}
+  body{background:var(--paper)}
   a{color:inherit;text-decoration:none}
-  a:hover{color:#854C57}
-  ::selection{background:#BD868A;color:#FBFDFD}
+  a:hover{color:var(--accent)}
+  ::selection{background:#BD868A;color:var(--surface)}
   @keyframes alcKen{from{transform:scale(1)}to{transform:scale(1.07)}}
   .alc-tint{position:absolute;inset:0;background:#b1906a;mix-blend-mode:soft-light;opacity:.15;pointer-events:none;z-index:1}
   .alc-tint2{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:150px;mix-blend-mode:soft-light;opacity:.16;pointer-events:none;z-index:1}
   .alc-media{position:relative;overflow:hidden;isolation:isolate}
   .alc-media img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.8) brightness(1.01) sepia(.12);transition:transform 1.3s cubic-bezier(.2,.7,.2,1)}
   .alc-card:hover .alc-media img{transform:scale(1.05)}
-  .alc-offer-link{font:500 10px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;background:none;color:#342A2B;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer}
-  .alc-offer-link:hover{color:#854C57}
-  .alc-cta:hover{opacity:.6}
-  .alc-cover{position:relative;min-height:min(94svh,900px);display:flex;background:#342A2B;color:#F5F7F7}
+  .alc-cover{position:relative;min-height:min(94svh,900px);display:flex;background:var(--ink);color:var(--on-ink)}
   .alc-cover-image{position:absolute;inset:0;animation:alcKen 24s ease-in-out infinite alternate;width:100%;height:100%;object-fit:cover}
   .alc-cover-shade{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 26%,rgba(20,15,13,.16) 46%,rgba(20,15,13,.65) 66%,rgba(20,15,13,.77) 84%,rgba(20,15,13,.78) 100%)}
-  .alc-cover-inner{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(40px,7vw,80px);padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(34px,5vw,58px)}
+  .alc-cover-inner{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(40px,7vw,80px);padding:clamp(30px,5vw,54px) var(--gutter) clamp(34px,5vw,58px)}
   .alc-cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
   .alc-cover-top .alc-cover-logo{height:clamp(30px,6.4vw,84px);width:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))}
   .alc-cover-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:clamp(28px,5vw,64px)}
   .alc-cover-story{flex:1 1 min(100%,520px)}
-  .alc-cover-heading{font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(36px,6vw,74px);line-height:1;margin:0 0 18px;text-transform:lowercase;text-wrap:pretty;color:#EBC6CA;font-variation-settings:'opsz' 15}
-  .alc-cover-dek{font-family:'Hanken Grotesk',sans-serif;font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;max-width:46ch;margin:0 0 26px;text-wrap:pretty}
+  .alc-cover-heading{font-family:var(--font-display);font-weight:560;font-size:clamp(36px,6vw,74px);line-height:1;margin:0 0 18px;text-transform:lowercase;text-wrap:pretty;color:#EBC6CA;font-variation-settings:'opsz' 15}
+  .alc-cover-dek{font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;max-width:46ch;margin:0 0 26px;text-wrap:pretty}
   .alc-cover-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-  .alc-cover-catalogue{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px 30px;background:#F5F7F7;color:#342A2B;border:none;cursor:pointer}
-  .alc-cover-profile{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#F5F7F7;background:none;border:none;border-bottom:1px solid #F5F7F7;padding:0 0 4px;cursor:pointer}
   .alc-cover-featured{flex:0 1 340px;min-width:min(100%,260px);border-top:1px solid rgba(245,247,247,.4);padding-top:14px}
-  .alc-cover-featured-label{font-family:'Jost',sans-serif;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;opacity:.65;margin:0 0 4px}
-  .alc-cover-place{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid rgba(245,247,247,.2);color:#F5F7F7}
-  .alc-cover-category{font-family:'Jost',sans-serif;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.75}
-  .alc-cover-place-name{font-family:'Bodoni Moda',serif;font-size:clamp(17px,2.2vw,20px);text-align:right;font-weight:560;font-variation-settings:'opsz' 15}
+  .alc-cover-featured-label{font-family:var(--font-ui);font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;opacity:.65;margin:0 0 4px}
+  .alc-cover-place{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid rgba(245,247,247,.2);color:var(--on-ink)}
+  .alc-cover-category{font-family:var(--font-ui);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;opacity:.75}
+  .alc-cover-place-name{font-family:var(--font-display);font-size:clamp(17px,2.2vw,20px);text-align:right;font-weight:560;font-variation-settings:'opsz' 15}
   x-dc{display:none!important}
-  .alc-platform,.alc-entry{font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  .alc-platform,.alc-entry{font-family:var(--font-ui);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:clip}
   .alc-it,html[lang=it] .alc-en,.alc-entry[hidden],html[data-entry-away] .alc-entry .alc-cover{display:none}
   html[lang=it] .alc-it{display:inline}
-  .alc-cover :focus-visible{outline:2px solid currentColor;outline-offset:3px}
   @media (max-width:900px){
     .alc-hero{min-height:auto !important}
     .alc-featured{flex:1 1 100% !important}
@@ -97,26 +88,25 @@
     .alc-card:hover .alc-media img{transform:none}
   }
 
-  .alc-platform :focus-visible,.alc-entry :focus-visible{outline:2px solid currentColor;outline-offset:3px}
-  .alc-cover-place:hover,.alc-cover-profile:hover{color:#fff}
+  :where(.alc-platform,.alc-entry) :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .alc-cover-place:hover{color:#fff}
   .alc-consult{max-width:660px;margin:0 auto;padding:clamp(54px,8vw,100px) clamp(24px,5vw,48px);scroll-margin-top:8rem}
-  .alc-consult h2{font:560 clamp(36px,5vw,62px)/1.04 'Bodoni Moda',serif;margin:0 0 16px}
-  .alc-consult p{font:400 16px/1.65 'Hanken Grotesk',sans-serif}
-  .alc-consult label{display:block;font:400 15px/1.6 'Hanken Grotesk',sans-serif;margin:12px 0}
-  .alc-consult input:not([type=checkbox]),.alc-consult textarea{display:block;width:100%;margin-top:5px;border:1px solid #807474;background:#FBFDFD;color:#342A2B;padding:11px 12px;font:inherit}
-  .alc-consult input[type=checkbox]{accent-color:#342A2B}
-  .alc-consult button{font:500 13px 'Jost',sans-serif;background:#342A2B;color:#FBFDFD;padding:13px 22px;border:0;cursor:pointer}
-  .alc-consult button:disabled{opacity:.65}
+  .alc-consult h2{font:560 var(--heading-section)/1.04 var(--font-display);margin:0 0 16px}
+  .alc-consult p{font:400 var(--text-body)/1.65 var(--font-body)}
+  .alc-consult label{display:block;font:500 .875rem/1.45 var(--font-ui);color:var(--muted);margin:12px 0}
+  .alc-consult .brand-field{display:block;width:100%;margin-top:5px}
+  .alc-consult input[type=checkbox]{accent-color:var(--ink)}
   .alc-consult a{text-decoration:underline}
 
-  .alc-journal{max-width:1180px;margin:0 auto;border-top:1px solid rgba(52,42,43,.16);padding:clamp(44px,7vw,90px) clamp(24px,5vw,64px)}
-  .alc-journal h1,.alc-journal h2{font:560 clamp(36px,5vw,62px)/1.02 'Bodoni Moda',serif;margin:0 0 clamp(28px,4vw,48px)}
+  .alc-journal{max-width:1180px;margin:0 auto;border-top:1px solid rgba(52,42,43,.16);padding:clamp(44px,7vw,90px) var(--gutter)}
+  .alc-journal h1,.alc-journal h2{font:560 var(--heading-section)/1.04 var(--font-display);margin:0 0 clamp(28px,4vw,48px)}
+  .alc-journal h1{font-size:var(--heading-page)}
   .alc-journal article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:center;gap:clamp(24px,5vw,72px)}
   .alc-journal article+article{margin-top:clamp(32px,5vw,64px)}
   .alc-journal img{width:100%;height:auto;max-height:430px;object-fit:cover;display:block}
-  .alc-journal .alc-story-title{font:560 clamp(26px,3.8vw,46px)/1.1 'Bodoni Moda',serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
+  .alc-journal .alc-story-title{font:560 clamp(26px,3.8vw,46px)/1.1 var(--font-display);letter-spacing:-.02em;text-wrap:balance;margin:0}
   .alc-story-title a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em;text-decoration-color:#AB888A}
-  .alc-journal p{font:400 17px/1.6 'Hanken Grotesk',sans-serif;max-width:44ch;margin:16px 0 0}
+  .alc-journal p{font:400 var(--text-body)/1.6 var(--font-body);max-width:44ch;margin:16px 0 0}
   #first-view .alc-journal{display:none}
   html[data-entry-away=journal] #first-view .alc-journal{display:block}
 </style>
@@ -137,9 +127,9 @@
 
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:worldwide--></span>
+          <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:worldwide--></span>
           <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:established--></span>
+          <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:established--></span>
         </div>
 
         <div class="alc-cover-bottom">
@@ -147,8 +137,8 @@
             <h1 class="alc-cover-heading"><!--cms:heading--></h1>
             <p class="alc-cover-dek"><!--cms:heroDek--></p>
             <div class="alc-cover-actions">
-              <a data-entry-action="hero-offers" href="/offers/" class="alc-cover-catalogue"><!--cms:ctaOffers--></a>
-              <a data-entry-action="hero-journal" href="/journal/" class="alc-cover-profile alc-cta"><!--cms:ctaJournal--></a>
+              <a data-entry-action="hero-offers" href="/offers/" class="brand-button brand-button--inverse"><!--cms:ctaOffers--></a>
+              <a data-entry-action="hero-journal" href="/journal/" class="brand-button brand-button--secondary brand-button--inverse"><!--cms:ctaJournal--></a>
             </div>
           </div>
 
@@ -194,9 +184,9 @@
 
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.worldwide }}</span>
+          <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.worldwide }}</span>
           <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.established }}</span>
+          <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.established }}</span>
         </div>
 
         <div class="alc-cover-bottom">
@@ -204,8 +194,8 @@
             <h1 class="alc-cover-heading">{{ t.h1a }}{{ t.h1b }}</h1>
             <p class="alc-cover-dek">{{ t.heroDek }}</p>
             <div class="alc-cover-actions">
-              <a href="{{ offersUrl }}" data-entry-action="hero-offers" class="alc-cover-catalogue">{{ t.ctaOffers }}</a>
-              <a href="{{ journalUrl }}" data-entry-action="hero-journal" class="alc-cover-profile alc-cta">{{ t.ctaJournal }}</a>
+              <a href="{{ offersUrl }}" data-entry-action="hero-offers" class="brand-button brand-button--inverse">{{ t.ctaOffers }}</a>
+              <a href="{{ journalUrl }}" data-entry-action="hero-journal" class="brand-button brand-button--secondary brand-button--inverse">{{ t.ctaJournal }}</a>
             </div>
           </div>
 
@@ -222,29 +212,29 @@
     </section>
 
     <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
-      <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 34px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.founderTitle }}</h2>
+      <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 34px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.founderTitle }}</h2>
       <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 34px"></div>
-      <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:clamp(14px,1.4vw,16px);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty">{{ t.founderBody }}</p>
-      <a class="alc-offer-link" style="display:inline-block;margin-top:24px" href="{{ bookUrl }}">{{ t.bookLink }}</a>
+      <p style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty">{{ t.founderBody }}</p>
+      <a class="brand-link" style="display:inline-block;margin-top:24px" href="{{ bookUrl }}">{{ t.bookLink }}</a>
     </section>
     <section style="border-top:1px solid rgba(52,42,43,.14)">
-      <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) clamp(24px,5vw,64px)">
+      <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) var(--gutter)">
         <div style="text-align:center;margin-bottom:clamp(46px,6vw,80px)">
-          <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(34px,5vw,62px);line-height:1.02;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.offeringsTitleA }}<span>{{ t.offeringsTitleB }}</span></h2>
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:32ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.offeringsDek }}</p>
+          <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.offeringsTitleA }}<span>{{ t.offeringsTitleB }}</span></h2>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:32ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.offeringsDek }}</p>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(26px,3vw,44px)">
           <sc-for list="{{ offerings }}" as="o" hint-placeholder-count="2">
             <div class="alc-card" style="display:flex;flex-direction:column">
               <div class="alc-media" style="aspect-ratio:3/4;margin-bottom:22px"><img loading="lazy" sc-camel-src="{{ o.image }}" sc-camel-src-set="{{ o.imageSet }}" sizes="(max-width: 600px) 100vw, (max-width: 1280px) 45vw, 560px" alt="{{ o.title }}" style="filter:{{ o.filter }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
-              <p style="font-family:'Jost';font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:#BD868A;margin:0 0 10px">{{ o.sub }}</p>
-              <h3 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(23px,2.6vw,31px);margin:0 0 12px;font-variation-settings:'opsz' 15">{{ o.title }}</h3>
-              <p style="font-family:'Hanken Grotesk';font-weight:300;font-size:14px;line-height:1.7;opacity:.72;margin:0 0 14px;text-wrap:pretty">{{ o.desc }}</p>
-              <p style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.55;margin:0 0 20px">{{ o.price }}</p>
+              <p style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 10px">{{ o.sub }}</p>
+              <h3 style="font-family:var(--font-display);font-weight:560;font-size:clamp(23px,2.6vw,31px);margin:0 0 12px;font-variation-settings:'opsz' 15">{{ o.title }}</h3>
+              <p style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0 0 14px;text-wrap:pretty">{{ o.desc }}</p>
+              <p style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 20px">{{ o.price }}</p>
               <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
-                  <a class="alc-offer-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
-                  <sc-if value="{{ o.booking }}"><a class="alc-offer-link" href="{{ o.enquiryUrl }}">{{ t.requestPlace }}</a></sc-if>
-                  <sc-if value="{{ o.waitlist }}"><a class="alc-offer-link" href="{{ o.waitlistUrl }}">{{ t.joinWaitlist }}</a></sc-if>
+                  <a class="brand-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
+                  <sc-if value="{{ o.booking }}"><a class="brand-link" href="{{ o.enquiryUrl }}">{{ t.requestPlace }}</a></sc-if>
+                  <sc-if value="{{ o.waitlist }}"><a class="brand-link" href="{{ o.waitlistUrl }}">{{ t.joinWaitlist }}</a></sc-if>
               </div>
             </div>
           </sc-for>
@@ -256,12 +246,12 @@
       <p>{{ t.consultSummary }}</p>
       <sc-if value="{{ consultOpen }}" hint-placeholder-val="{{ true }}">
         <form noValidate="{{ true }}" onSubmit="{{ submitConsultation }}">
-          <label>{{ t.fieldName }}<input type="text" name="name" autoComplete="name" maxLength="160" value="{{ draft.name }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></label>
-          <label>{{ t.fieldEmail }}<input type="email" name="email" autoComplete="email" maxLength="254" required="{{ true }}" value="{{ draft.email }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></label>
-          <label>{{ t.fieldSeeking }}<textarea name="message" rows="3" maxLength="4000" value="{{ draft.message }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></textarea></label>
+          <label>{{ t.fieldName }}<input class="brand-field" type="text" name="name" autoComplete="name" maxLength="160" value="{{ draft.name }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></label>
+          <label>{{ t.fieldEmail }}<input class="brand-field" type="email" name="email" autoComplete="email" maxLength="254" required="{{ true }}" value="{{ draft.email }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></label>
+          <label>{{ t.fieldSeeking }}<textarea class="brand-field" name="message" rows="3" maxLength="4000" value="{{ draft.message }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></textarea></label>
           <label><input type="checkbox" name="consent" checked="{{ draft.consent }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"> {{ t.consultConsent }}</label>
           <!-- alchimie-form-privacy -->
-          <button type="submit" disabled="{{ consultSending }}">{{ consultCta }}</button>
+          <button class="brand-button" type="submit" disabled="{{ consultSending }}">{{ consultCta }}</button>
           <sc-if value="{{ consultError }}"><p role="alert">{{ consultError }} <sc-if value="{{ consultDeliveryError }}"><a href="mailto:info@alchimiejourney.com">info@alchimiejourney.com</a></sc-if></p></sc-if>
         </form>
       </sc-if>
@@ -287,44 +277,45 @@
   </div>
 
   <!-- FOOTER -->
-  <div style="background:#342A2B;color:#F5F7F7">
-    <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) clamp(24px,5vw,64px) 32px">
+  <div style="background:var(--ink);color:var(--on-ink)">
+    <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) var(--gutter) 32px">
       <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
         <div style="max-width:340px">
           <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" style="height:22px;width:auto;display:block">
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
         </div>
         <div>
-          <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.explore }}</p>
+          <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.explore }}</p>
           <div style="display:flex;flex-direction:column;gap:11px;align-items:flex-start">
             <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="4">
-              <a href="{{ nv.href }}" style="font-family:'Jost';font-size:11px;letter-spacing:.26em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:#F5F7F7;opacity:.72" style-hover="opacity:1">{{ nv.label }}</a>
+              <a href="{{ nv.href }}" style="font-family:var(--font-ui);font-size:11px;letter-spacing:.26em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:var(--on-ink);opacity:.72" style-hover="opacity:1">{{ nv.label }}</a>
             </sc-for>
           </div>
         </div>
         <div style="flex:0 1 340px;min-width:min(100%,260px)">
-          <p style="font-family:'Jost';font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
-          <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
+          <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
+          <p style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
-            <form noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
-              <div style="display:flex;border-bottom:1px solid rgba(245,247,247,.4)">
-                <input aria-label="{{ t.fieldEmail }}" type="email" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}" placeholder="{{ t.fieldEmail }}" style="flex:1;min-width:0;background:transparent;border:none;color:#F5F7F7;font-family:'Jost';font-size:13px;padding:12px 0">
-                <button disabled="{{ footSending }}" type="submit" style="background:none;border:none;color:#F5F7F7;font-family:'Jost';font-size:10px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;padding:12px 0 12px 14px">{{ footCta }}</button>
+            <form class="alc-newsletter" noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
+              <label sc-camel-html-for="newsletter-email">{{ t.fieldEmail }}</label>
+              <div class="alc-newsletter-fields">
+                <input id="newsletter-email" name="email" class="brand-field" type="email" autoComplete="email" disabled="{{ footSending }}" value="{{ footEmail }}" onChange="{{ setFootEmail }}">
+                <button class="brand-button brand-button--inverse" disabled="{{ footSending }}" type="submit">{{ footCta }}</button>
               </div>
               <!-- alchimie-form-privacy -->
             </form>
             <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}">
-              <p role="alert" style="font-family:'Jost';font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p>
+              <p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p>
             </sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
-            <p style="font-family:'Bodoni Moda',serif;font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
+            <p style="font-family:var(--font-display);font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
           </sc-if>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
-        <span style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:15px;opacity:.7;line-height:1.5">{{ t.footerCopy }}</span>
-        <a href="mailto:info@alchimiejourney.com" style="font-family:'Jost',sans-serif;font-size:13px;letter-spacing:.04em;color:#F5F7F7;text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
+        <span style="font-family:var(--font-reading);font-style:italic;font-size:15px;opacity:.7;line-height:1.5">{{ t.footerCopy }}</span>
+        <a href="mailto:info@alchimiejourney.com" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
       </div>
     </div>
   </div>

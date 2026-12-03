@@ -109,20 +109,78 @@ test('the first paint exposes one translated legal menu even without a styleshee
   }
 });
 
-test('legal pages and the catalogue can render the editorial fonts from the offline build', () => {
-  const stylesheet = '/assets/fonts/editorial.css';
-  for (const path of ['/legal/', '/legal/it/', '/catalog/']) {
-    assert.ok(read(join(path, 'index.html')).includes('href="' + stylesheet + '"'), path);
+const adminSite = join(__dirname, '../dist/admin');
+const fontStylesheet = '/assets/fonts/editorial.css';
+
+test('all public page templates and the private panel load the shared brand and local font stylesheet', () => {
+  const brand = readFileSync(join(adminSite, 'brand.css'), 'utf8');
+  for (const sheet of ['catalog/catalog.css', 'legal/legal.css']) {
+    assert.ok(read(sheet).includes(brand), 'Cached pages need standalone styles at ' + sheet);
   }
-  const css = read(stylesheet);
-  const worker = read('sw.js');
-  for (const name of ['Bodoni Moda', 'Jost', 'Libre Caslon Text']) {
-    const face = css.split('@font-face').find(block => block.includes("font-family: '" + name + "'"));
-    assert.ok(face, name);
-    const file = new URL(face.match(/url\('([^']+)'\)/)[1], origin + stylesheet).pathname;
-    assert.equal(readFileSync(join(site, file)).toString('ascii', 0, 4), 'wOF2');
-    assert.ok(worker.includes("'" + file + "'"), 'Missing offline font ' + file);
+  for (const [role, family] of Object.entries({
+    display: 'Bodoni Moda', reading: 'Libre Caslon Text', ui: 'Jost', body: 'Hanken Grotesk',
+  })) {
+    assert.ok(brand.includes("--font-" + role + ": '" + family + "'"), 'Missing font role ' + role);
   }
+  const pages = [...sections, ...Object.values(articles), '/legal/', '/legal/it/'];
+  for (const [label, html] of [
+    ...pages.map(path => [path, read(join(path, 'index.html'))]),
+    ['admin', readFileSync(join(adminSite, 'index.html'), 'utf8')],
+  ]) {
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1];
+    const stylesheets = [...head.matchAll(/<link\b[^>]*>/gi)].map(([tag]) => tag)
+      .filter(tag => attr(tag, 'rel') === 'stylesheet').map(tag => attr(tag, 'href'));
+    assert.equal(stylesheets.filter(href => href === fontStylesheet).length, 1, label);
+    assert.doesNotMatch(head, /fonts\.(?:googleapis|gstatic)\.com/, label);
+    if (label === 'admin') {
+      assert.ok(stylesheets.includes('/brand.css'), label);
+    } else {
+      assert.ok(head.includes(brand), 'Missing the shared first-paint styles at ' + label);
+    }
+  }
+});
+
+test('both sites ship the editorial WOFF2 faces and the public worker installs them for offline use', async () => {
+  const css = read(fontStylesheet);
+  assert.equal(readFileSync(join(adminSite, fontStylesheet), 'utf8'), css);
+  const faces = new Set();
+  const offlineAssets = new Set(['/site-nav.css', fontStylesheet]);
+  for (const [, block] of css.matchAll(/@font-face\s*\{([^}]+)\}/g)) {
+    const family = block.match(/font-family:\s*'([^']+)'/)[1];
+    const style = block.match(/font-style:\s*(\w+)/)[1];
+    faces.add(family + ' ' + style);
+    const source = block.match(/url\('([^']+\.woff2)'\)\s*format\('woff2'\)/)[1];
+    const url = new URL(source, origin + fontStylesheet);
+    assert.equal(url.origin, origin, family);
+    const bytes = readFileSync(join(site, url.pathname));
+    assert.equal(bytes.toString('ascii', 0, 4), 'wOF2', url.pathname);
+    assert.equal(bytes.readUInt32BE(8), bytes.length, 'Incomplete WOFF2 at ' + url.pathname);
+    assert.deepEqual(readFileSync(join(adminSite, url.pathname)), bytes, 'Panel font ' + url.pathname);
+    offlineAssets.add(url.pathname);
+  }
+  for (const face of ['Bodoni Moda normal', 'Bodoni Moda italic', 'Libre Caslon Text normal',
+    'Libre Caslon Text italic', 'Jost normal', 'Hanken Grotesk normal']) {
+    assert.ok(faces.has(face), 'Missing face ' + face);
+  }
+
+  const cached = new Set();
+  let install;
+  vm.runInNewContext(read('sw.js'), {
+    self: {
+      addEventListener(name, callback) { if (name === 'install') install = callback; },
+      skipWaiting() {},
+    },
+    caches: { open: async () => ({ addAll(requests) {
+      for (const request of requests) cached.add(new URL(request.url || request, origin).pathname);
+    } }) },
+    Request: class extends Request {
+      constructor(path, options) { super(new URL(path, origin), options); }
+    },
+  });
+  let installation;
+  install({ waitUntil(task) { installation = task; } });
+  await installation;
+  for (const path of offlineAssets) assert.ok(cached.has(path), 'Missing offline asset ' + path);
 });
 
 test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {

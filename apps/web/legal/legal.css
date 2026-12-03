@@ -1,17 +1,32 @@
 * { box-sizing: border-box; }
-body { margin: 0; color: #342a2b; background: #f5f7f7; font: 1rem/1.76 'Libre Caslon Text', Georgia, serif; }
-.legal { max-width: 76ch; margin: auto; padding: clamp(2rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem); overflow-wrap: break-word; }
-.legal h1, .legal h2 { font: 500 1em/1.12 'Bodoni Moda', Georgia, serif; text-wrap: balance; font-variation-settings: 'opsz' 15; }
-.legal h1 { margin: 0 0 .45em; font-size: clamp(2.6rem, 6vw, 4.8rem); letter-spacing: -.035em; }
-.legal h2 { margin: 0 0 .6em; font-size: clamp(1.8rem, 4vw, 2.6rem); }
-.legal h3 { margin: 1.6em 0 .35em; font: 500 1.1rem/1.45 'Jost', system-ui, sans-serif; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 var(--text-body)/1.76 var(--font-reading);
+}
+.legal {
+  width: min(64ch, calc(100% - var(--gutter) - var(--gutter)));
+  margin-inline: auto;
+  padding-block: clamp(2.75rem, 7vw, 5.625rem) clamp(3rem, 7vw, 6.25rem);
+  overflow-wrap: anywhere;
+}
+.legal h1, .legal h2 {
+  font: 500 1em/1.12 var(--font-display);
+  text-wrap: balance;
+  font-variation-settings: 'opsz' 15;
+}
+.legal h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; }
+.legal h2 { margin: 0 0 .6em; font-size: var(--heading-reading); }
+.legal h3 { margin: 1.6em 0 .35em; font: 500 1.15rem/1.45 var(--font-ui); }
 .legal p, .legal ul { margin: .45em 0 1em; }
 .legal ul { padding-inline-start: 1.3em; }
 .legal li + li { margin-top: .55em; }
 .legal dl { display: grid; grid-template-columns: minmax(0, auto) auto; gap: .3rem 1.5rem; justify-content: start; margin: .5em 0; }
 .legal dd { margin: 0; }
-.legal section { border-top: 1px solid #d6cece; padding-block: 1.8rem 1rem; }
-.legal a { color: #75414b; text-underline-offset: .2em; }
-.legal a:focus-visible { outline: 2px solid #854c57; outline-offset: 3px; }
-.legal .contents { display: flex; flex-wrap: wrap; column-gap: 1.4rem; margin-bottom: 1.2rem; font: 500 1rem/1.5 'Jost', system-ui, sans-serif; }
-.legal .contents a { display: inline-flex; align-items: center; min-height: 44px; }
+.legal section { border-top: 1px solid var(--line); padding-block: 1.8rem 1rem; }
+.legal a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.legal a:hover { color: var(--accent); text-decoration-thickness: 2px; }
+.legal a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.legal .contents { display: flex; flex-wrap: wrap; column-gap: 1.4rem; margin-bottom: 1.2rem; font: 500 1rem/1.5 var(--font-ui); }
+.legal .contents a { display: inline-flex; align-items: center; min-height: var(--control-height); }

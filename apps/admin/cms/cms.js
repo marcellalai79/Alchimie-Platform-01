@@ -7,7 +7,7 @@ const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const sequence = ['home', 'offers', 'offer', 'book', 'article'];
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
 
-function button(text, onClick, className = 'secondary') {
+function button(text, onClick, className = 'secondary brand-button brand-button--secondary') {
   const node = el('button', text, className);
   node.type = 'button';
   node.addEventListener('click', onClick);
@@ -113,7 +113,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const actions = el('div', undefined, 'actions');
     const refresh = button(t('refresh'), () => { feedback(); void load(() => !root.hidden && !editing); });
     refresh.disabled = loading;
-    actions.append(refresh, button(t('newOffer'), () => create('offer'), 'primary'), button(t('newArticle'), () => create('article'), 'primary'));
+    actions.append(refresh, button(t('newOffer'), () => create('offer'), 'primary brand-button'), button(t('newArticle'), () => create('article'), 'primary brand-button'));
     for (const control of actions.children) control.disabled = loading;
     head.append(heading, actions);
     const rows = el('div', undefined, 'records');
@@ -297,10 +297,10 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     fields.append(languageSwitch(), local, shared);
     const actions = el('div', undefined, 'editor-actions');
-    const draft = el('button', t('saveDraft'), 'secondary');
+    const draft = el('button', t('saveDraft'), 'secondary brand-button brand-button--secondary');
     draft.type = 'submit';
-    actions.append(draft, button(t('publishCms'), () => save('publish'), 'primary'));
-    if (editing.published && ['offer', 'article'].includes(editing.kind)) actions.append(button(t('unpublishCms'), () => save('unpublish'), 'danger'));
+    actions.append(draft, button(t('publishCms'), () => save('publish'), 'primary brand-button'));
+    if (editing.published && ['offer', 'article'].includes(editing.kind)) actions.append(button(t('unpublishCms'), () => save('unpublish'), 'danger brand-button brand-button--secondary'));
     fields.append(actions);
     form.append(fields);
     return form;
