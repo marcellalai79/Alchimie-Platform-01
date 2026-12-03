@@ -1,0 +1,51 @@
+(() => {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
+  if (header.dataset.section === 'home' || header.dataset.section === 'journal') {
+    const section = location.pathname.startsWith('/journal/') ? 'journal' : 'home';
+    header.dataset.section = section;
+    for (const link of header.querySelectorAll('.site-links [data-site-link]')) {
+      if (link.dataset.siteLink === section) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  const article = header.dataset.section === 'article';
+  const url = new URL(location.href);
+  let lang = article ? document.documentElement.lang : url.searchParams.get('lang');
+  try {
+    if (lang !== 'en' && lang !== 'it') lang = localStorage.getItem('alchimie-lang');
+    if (lang === 'en' || lang === 'it') localStorage.setItem('alchimie-lang', lang);
+  } catch {}
+  lang = lang === 'it' ? 'it' : 'en';
+  document.documentElement.lang = lang;
+  const italian = lang === 'it';
+  header.querySelector('.site-brand').setAttribute('aria-label', italian ? 'Alchimie, pagina iniziale' : 'Alchimie home');
+  header.querySelector('.site-links').setAttribute('aria-label', italian ? 'Navigazione principale' : 'Main navigation');
+  header.querySelector('.site-languages').setAttribute('aria-label', italian ? 'Lingua' : 'Language');
+  for (const link of header.querySelectorAll('[data-site-link]')) {
+    const target = new URL(link.href);
+    target.searchParams.set('lang', lang);
+    link.href = target.pathname + target.search;
+  }
+  for (const link of header.querySelectorAll('[data-language]')) {
+    const code = link.dataset.language;
+    const target = new URL(url);
+    if (article) {
+      target.pathname = new URL(link.href).pathname;
+      target.searchParams.delete('lang');
+    } else {
+      target.searchParams.set('lang', code);
+    }
+    link.href = target.pathname + target.search + target.hash;
+    if (lang === code) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  }
+  const catalog = header.querySelector('[data-site-link="catalog"]');
+  if (header.dataset.section === 'catalog') {
+    // The catalogue page already reads its first page, including empty/retry states.
+    catalog.hidden = !document.querySelector('#places article');
+    document.addEventListener('alchimie:catalog-available', () => { catalog.hidden = false; });
+  } else {
+    window.AlchimieCatalog?.available().then(available => { catalog.hidden = !available; }).catch(() => {});
+  }
+})();

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="./assets/icon-192.png">
+<link rel="icon" href="/assets/icon-192.png">
 <title>Earth to Heart · The book · Alchimie</title>
 <meta name="description" content="Discover Earth to Heart, the book about the somatic method at the heart of Alchimie’s retreats.">
-<script src="./alchimie-config.js"></script>
-<script src="./alchimie-offers.js"></script>
-<script src="./support.js"></script>
+<script src="/alchimie-config.js"></script>
+<script src="/alchimie-offers.js"></script>
+<script src="/support.js"></script>
 </head>
 <body>
+<!-- alchimie-site-nav:book -->
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,34 +24,19 @@ a{color:inherit;text-underline-offset:.25em}
 button,a{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{outline:2px solid #854c57;outline-offset:4px}
 ::selection{background:#854c57;color:#fff}
-.book-header{position:sticky;z-index:1;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:8px clamp(16px,4vw,56px);background:#f5f7f7;border-bottom:1px solid #d6cece}
-.book-header img{width:clamp(90px,13vw,160px);height:auto;display:block}
-.book-lang{display:flex;align-items:center;color:#605254}
-.book-lang button{font:500 .78rem 'Jost',sans-serif;color:inherit;background:transparent;border:0;min-height:44px;min-width:32px;cursor:pointer}
-.book-lang button[aria-pressed=true]{color:#342a2b;text-decoration:underline;text-underline-offset:.34em}
-.book-offers{justify-self:end;font-size:.81rem}
 .book-main{max-width:1450px;margin:auto;padding:clamp(32px,6vw,92px) clamp(22px,6vw,88px);display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);align-items:center;gap:clamp(34px,7vw,100px)}
 .book-main h1{font:500 clamp(4rem,8vw,6rem)/.98 'Bodoni Moda',Georgia,serif;font-variation-settings:'opsz' 15;letter-spacing:-.03em;margin:0 0 .45em}
 .book-intro{font:italic 400 clamp(1.25rem,2.1vw,1.7rem)/1.48 'Libre Caslon Text',Georgia,serif;margin:0 0 1.2em;max-width:36ch}
 .book-author{max-width:48ch;margin:0 0 2em}
 .book-actions{border-top:1px solid #cbbfc1;padding-top:1.2rem;display:grid;gap:1rem;justify-items:start}
 .book-actions p{margin:0;color:#685557}
-.book-actions a:hover,.book-offers:hover{color:#854c57}
+.book-actions a:hover{color:#854c57}
 .book-actions .book-buy{padding:.75rem 1.2rem;background:#342a2b;color:#fff;text-decoration:none}
 .book-actions .book-buy:hover{background:#854c57;color:#fff}
 .book-photo{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:75% 50%}
 @media(max-width:720px){.book-main{grid-template-columns:1fr}.book-photo{aspect-ratio:3/2}}
 </style>
 </helmet>
-<header class="book-header">
-  <div class="book-lang" role="group" aria-label="{{ t.languages }}">
-    <button type="button" lang="en" aria-label="English" aria-pressed="{{ english }}" onClick="{{ setEn }}">EN</button>
-    <span aria-hidden="true">/</span>
-    <button type="button" lang="it" aria-label="Italiano" aria-pressed="{{ italian }}" onClick="{{ setIt }}">IT</button>
-  </div>
-  <a href="{{ homeUrl }}" aria-label="{{ t.home }}"><img src="./assets/alchimie-3c-wordmark-mauve.png" alt="Alchimie"></a>
-  <a class="book-offers" href="{{ offersUrl }}">{{ t.offers }}</a>
-</header>
 <main class="book-main">
   <div>
     <h1>Earth to Heart</h1>
@@ -62,8 +48,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #854c57;outline-offset:4p
       <a href="{{ retreatUrl }}">{{ t.retreat }}</a>
     </div>
   </div>
-  <img class="book-photo" sc-camel-src="./assets/travel-800.webp"
-       sc-camel-src-set="./assets/travel-480.webp 480w, ./assets/travel-800.webp 800w, ./assets/travel-1200.webp 1200w"
+  <img class="book-photo" sc-camel-src="/assets/travel-800.webp"
+       sc-camel-src-set="/assets/travel-480.webp 480w, /assets/travel-800.webp 800w, /assets/travel-1200.webp 1200w"
        sizes="(max-width:720px) 100vw, 40vw" alt="{{ t.photo }}">
 </main>
 </x-dc>
@@ -86,7 +72,7 @@ const COPY = {
 };
 
 class Component extends DCLogic {
-  state = { lang:'en' };
+  state = { lang:document.documentElement.lang };
   componentDidMount() {
     const requested = new URLSearchParams(location.search).get('lang');
     if (requested === 'en' || requested === 'it') {
@@ -115,12 +101,10 @@ class Component extends DCLogic {
   renderVals() {
     const lang = this.state.lang;
     const amazonUrl = window.AlchimieConfig.bookAmazonUrl;
-    const offersUrl = './Alchimie Offerings.dc.html?lang=' + lang;
+    const offersUrl = '/offers/?lang=' + lang;
     return {
-      t:COPY[lang], english:lang === 'en', italian:lang === 'it',
-      setEn:() => this.chooseLanguage('en'), setIt:() => this.chooseLanguage('it'),
+      t:COPY[lang],
       amazonUrl, available:!!amazonUrl, comingSoon:!amazonUrl,
-      homeUrl:'./?lang=' + lang, offersUrl,
       retreatUrl:offersUrl + '#' + window.AlchimieOffers.retreat.id,
     };
   }

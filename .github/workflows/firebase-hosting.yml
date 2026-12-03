@@ -83,7 +83,15 @@ jobs:
             echo "::error::$site did not serve the expected $file"
             return 1
           }
-          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html catalog/index.html catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json; do
+          public_files=(
+            index.html offers/index.html book/index.html journal/index.html catalog/index.html
+            journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html
+            'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
+            'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
+            site-nav.css site-nav.js legacy-route.js sw.js
+            catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json
+          )
+          for file in "${public_files[@]}"; do
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"
           done
           if [[ "$HOSTING_TARGET" == hosting ]]; then

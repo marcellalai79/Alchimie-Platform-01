@@ -4,15 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Alchimie Offers</title>
-  <script>
-    const offers = new URL('./Alchimie%20Offerings.dc.html', location.href);
-    const lang = new URLSearchParams(location.search).get('lang');
-    if (lang === 'it' || lang === 'en') offers.searchParams.set('lang', lang);
-    location.replace(offers.href);
-  </script>
+  <link rel="canonical" href="https://alchimiejourney.com{{path}}">
+  <title>Alchimie</title>
 </head>
-<body>
-  <main><a href="./Alchimie%20Offerings.dc.html">Alchimie Offers</a></main>
+<body data-destination="{{path}}">
+  <main><a href="{{path}}">Alchimie</a></main>
+  <script src="/legacy-route.js"></script>
 </body>
 </html>

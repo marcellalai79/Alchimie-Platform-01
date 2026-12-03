@@ -1,6 +1,7 @@
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildNavigation } from './hosting/navigation.mjs';
 import { buildJournal } from './hosting/journal.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
@@ -10,7 +11,7 @@ const files = [
   'index.html', 'Alchimie Offerings.dc.html', 'alchimie-catalog.js',
   'catalog/index.html', 'catalog/catalog.js', 'catalog/catalog.css',
   'Alchimie Earth to Heart.dc.html',
-  'sw.js', 'alchimie-offers.js',
+  'sw.js', 'site-nav.js', 'site-nav.css', 'legacy-route.js', 'alchimie-offers.js',
   'alchimie-submissions.js', 'manifest.webmanifest', 'bwswimwoman00-mu18absj-jwc9.jpg',
 ];
 const images = [
@@ -76,12 +77,8 @@ async function buildPublic(staging, config) {
   for (const relative of [...files, ...images.map(name => join('assets', name))]) {
     await copyAsset(staging, relative);
   }
-  // Keep bookmarked and shared platform URLs functional from the same homepage source.
-  await copyFile(join(staging, 'index.html'), join(staging, 'Alchimie Platform v2.dc.html'));
-  for (const legacyPage of ['Alchimie Journey App.dc.html', 'Alchimie Account.dc.html']) {
-    await copyFile(join(root, 'scripts', 'hosting', 'phase-one-entry.html'), join(staging, legacyPage));
-  }
   await buildJournal(staging);
+  await buildNavigation(staging);
   if (process.argv.includes('--sync-media')) {
     const { revision, files } = await syncPublishedMedia(staging, config);
     const state = { release: process.env.GITHUB_SHA || null, revision };

@@ -4,20 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alchimie — a soulful journey.</title>
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="canonical" href="https://alchimiejourney.com/">
-<link rel="preload" as="image" href="./assets/alchimie-hero.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/alchimie-hero.jpg" fetchpriority="high">
 <script>
 (() => {
-  const params = new URLSearchParams(location.search);
-  let lang = params.get('lang');
+  const url = new URL(location.href);
+  const legacySection = url.searchParams.get('section');
+  if (legacySection === 'home' || legacySection === 'journal') {
+    url.pathname = legacySection === 'journal' ? '/journal/' : '/';
+    url.searchParams.delete('section');
+    history.replaceState(null, '', url.href);
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelector('link[rel="canonical"]').href = 'https://alchimiejourney.com' + url.pathname;
+    }, { once:true });
+  }
+  if (/^\/journal(?:\/index\.html)?\/?$/.test(url.pathname)) document.documentElement.dataset.entryAway = 'journal';
+  else delete document.documentElement.dataset.entryAway;
+  let lang = url.searchParams.get('lang');
   try {
-    if (!lang) lang = localStorage.getItem('alchimie-lang');
+    if (lang !== 'it' && lang !== 'en') lang = localStorage.getItem('alchimie-lang');
     if (lang === 'it' || lang === 'en') localStorage.setItem('alchimie-lang', lang);
   } catch {}
   document.documentElement.lang = lang === 'it' ? 'it' : 'en';
-  if (params.get('section') === 'journal') document.documentElement.dataset.entryAway = 'journal';
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,15 +53,6 @@
   .alc-cta:hover{opacity:.6}
   .alc-fill:hover{background:#854C57 !important;color:#FBFDFD !important}
   .alc-out:hover{background:#342A2B !important;color:#FBFDFD !important}
-  .alc-masthead{position:sticky;top:0;z-index:50;padding:13px clamp(18px,4vw,56px);background:rgba(245,247,247,.86);backdrop-filter:blur(12px);border-bottom:1px solid rgba(52,42,43,.1)}
-  .alc-nav-main{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .alc-nav-caption{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.5;flex:1;min-width:0}
-  .alc-home-link{background:none;border:none;padding:0;cursor:pointer;display:flex}
-  .alc-nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex:1}
-  .alc-languages{display:flex;align-items:center;gap:7px;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.24em;text-transform:uppercase}
-  .alc-profile-link{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#342A2B;background:transparent;border:1px solid #342A2B;padding:10px 17px;white-space:nowrap}
-  .alc-member-link{font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#FBFDFD;background:#342A2B;border:none;padding:11px 18px;cursor:pointer;white-space:nowrap}
-  .alc-nav-links{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2.4vw,40px);margin-top:12px;font-family:'Jost',sans-serif;font-size:10px;letter-spacing:.26em;text-transform:uppercase}
   .alc-cover{position:relative;min-height:min(94svh,900px);display:flex;background:#342A2B;color:#F5F7F7}
   .alc-cover-image{position:absolute;inset:0;animation:alcKen 24s ease-in-out infinite alternate;width:100%;height:100%;object-fit:cover}
   .alc-cover-shade{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 26%,rgba(20,15,13,.16) 46%,rgba(20,15,13,.65) 66%,rgba(20,15,13,.77) 84%,rgba(20,15,13,.78) 100%)}
@@ -76,15 +77,8 @@
   .alc-platform,.alc-entry{font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip}
   .alc-it,html[lang=it] .alc-en,.alc-entry[hidden],html[data-entry-away] .alc-entry .alc-cover{display:none}
   html[lang=it] .alc-it{display:inline}
-  .alc-entry .alc-navrow a{font:inherit;letter-spacing:inherit;text-transform:uppercase;white-space:nowrap;opacity:.65;padding:0 0 3px;border-bottom:1px solid transparent}
-  .alc-entry .alc-navrow a[aria-current=page]{opacity:1;border-color:#BD868A}
-  .alc-masthead :focus-visible,.alc-cover :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .alc-cover :focus-visible{outline:2px solid currentColor;outline-offset:3px}
   @media (max-width:900px){
-    .alc-nav-tag{display:none}
-    .alc-brand{flex:1;justify-content:flex-start}
-    .alc-navrow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .alc-navrow::-webkit-scrollbar{display:none}
-    .alc-navrow button{padding:6px 0 5px !important}
     .alc-issue-rail{display:none}
     .alc-hero{min-height:auto !important}
     .alc-featured{flex:1 1 100% !important}
@@ -94,8 +88,6 @@
   }
   @media (max-width:900px){
     .alc-hero{min-height:min(88svh,680px) !important}
-    .alc-navrow button,.alc-entry .alc-navrow a{min-height:44px;display:flex;align-items:center}
-    .alc-navrow{margin-top:5px}
     .alc-filter button{min-height:44px}
   }
   @media (max-width:560px){
@@ -117,11 +109,9 @@
     .alc-card:hover .alc-media img{transform:none}
   }
 
-  .alc-navrow a {font:inherit;letter-spacing:inherit;text-transform:uppercase;white-space:nowrap;padding:0 0 3px}
-  .alc-navrow a[aria-current="page"]{border-bottom:1px solid #854C57}
   .alc-platform :focus-visible,.alc-entry :focus-visible{outline:2px solid currentColor;outline-offset:3px}
   .alc-cover-place:hover,.alc-cover-profile:hover{color:#fff}
-  .alc-consult{max-width:660px;margin:0 auto;padding:clamp(54px,8vw,100px) clamp(24px,5vw,48px);scroll-margin-top:100px}
+  .alc-consult{max-width:660px;margin:0 auto;padding:clamp(54px,8vw,100px) clamp(24px,5vw,48px);scroll-margin-top:8rem}
   .alc-consult h2{font:560 clamp(36px,5vw,62px)/1.04 'Bodoni Moda',serif;margin:0 0 16px}
   .alc-consult p{font:400 16px/1.65 'Hanken Grotesk',sans-serif}
   .alc-consult label{display:block;font:400 15px/1.6 'Hanken Grotesk',sans-serif;margin:12px 0}
@@ -130,7 +120,6 @@
   .alc-consult button{font:500 13px 'Jost',sans-serif;background:#342A2B;color:#FBFDFD;padding:13px 22px;border:0;cursor:pointer}
   .alc-consult button:disabled{opacity:.65}
   .alc-consult a{text-decoration:underline}
-  @media(max-width:900px){.alc-navrow a{min-height:44px;display:flex;align-items:center}}
 
   .alc-journal{max-width:1180px;margin:0 auto;border-top:1px solid rgba(52,42,43,.16);padding:clamp(44px,7vw,90px) clamp(24px,5vw,64px)}
   .alc-journal h1,.alc-journal h2{font:560 clamp(36px,5vw,62px)/1.02 'Bodoni Moda',serif;margin:0 0 clamp(28px,4vw,48px)}
@@ -142,43 +131,25 @@
   #first-view .alc-journal{display:none}
   html[data-entry-away=journal] #first-view .alc-journal{display:block}
 </style>
-<script defer src="./alchimie-offers.js"></script>
-<script defer src="./alchimie-config.js"></script>
-<script defer src="./alchimie-catalog.js"></script>
-<script defer src="./alchimie-submissions.js"></script>
-<script defer src="./support.js"></script>
+<script defer src="/alchimie-offers.js"></script>
+<script defer src="/alchimie-config.js"></script>
+<script defer src="/alchimie-catalog.js"></script>
+<script defer src="/alchimie-submissions.js"></script>
+<script defer src="/support.js"></script>
 </head>
 <body>
+<!-- alchimie-site-nav:home -->
 <div class="alc-entry" id="first-view">
-  <header class="alc-masthead">
-    <div class="alc-nav-main">
-      <span class="alc-nav-caption alc-nav-tag"><span class="alc-en">Retreats &amp; journeys</span><span class="alc-it">Ritiri e viaggi</span></span>
-      <a href="?section=home" data-entry-action="goHome" class="alc-home-link alc-brand"><img src="./assets/alchimie-monogram-black.png" alt="Alchimie" style="height:clamp(16px,2.2vw,22px);width:auto;display:block"></a>
-      <div class="alc-nav-actions">
-        <div class="alc-languages">
-          <a href="?lang=en" lang="en" aria-label="English" data-entry-action="setEn" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:inherit">EN</a>
-          <span style="opacity:.35">/</span>
-          <a href="?lang=it" lang="it" aria-label="Italiano" data-entry-action="setIt" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:inherit">IT</a>
-        </div>
-      </div>
-    </div>
-    <div class="alc-nav-links alc-navrow" role="navigation">
-        <a data-entry-action="nav-home" href="?section=home">Home</a>
-        <a data-entry-action="nav-offers" href="Alchimie Offerings.dc.html">Alchimie Offers</a>
-        <a data-entry-action="nav-journal" href="?section=journal"><span class="alc-en">The Journal</span><span class="alc-it">Il Journal</span></a>
-        <a data-entry-action="nav-book" href="Alchimie Earth to Heart.dc.html"><span class="alc-en">The book</span><span class="alc-it">Il libro</span></a>
-    </div>
-  </header>
 
     <section class="alc-cover alc-media alc-hero">
-      <img src="./assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <img src="/assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
 
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
           <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><span class="alc-en">Worldwide</span><span class="alc-it">Nel mondo</span></span>
-          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
           <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><span class="alc-en">Est. MMXXVI</span><span class="alc-it">Dal MMXXVI</span></span>
         </div>
 
@@ -187,15 +158,15 @@
             <h1 class="alc-cover-heading">a soulful journey.</h1>
             <p class="alc-cover-dek"><span class="alc-en">I choose places through my work as a yoga and somatic movement teacher. Travel with me to find the place, practice and pace your body is asking for.</span><span class="alc-it">Scelgo i luoghi attraverso il mio lavoro di insegnante di yoga e movimento somatico. Viaggia con me per trovare il luogo, la pratica e il ritmo che il tuo corpo cerca.</span></p>
             <div class="alc-cover-actions">
-              <a data-entry-action="hero-offers" href="Alchimie Offerings.dc.html" class="alc-cover-catalogue"><span class="alc-en">Explore Alchimie Offers</span><span class="alc-it">Scopri Alchimie Offers</span></a>
-              <a data-entry-action="hero-journal" href="?section=journal" class="alc-cover-profile alc-cta"><span class="alc-en">Read the Journal</span><span class="alc-it">Leggi il Journal</span></a>
+              <a data-entry-action="hero-offers" href="/offers/" class="alc-cover-catalogue"><span class="alc-en">Explore Alchimie Offers</span><span class="alc-it">Scopri Alchimie Offers</span></a>
+              <a data-entry-action="hero-journal" href="/journal/" class="alc-cover-profile alc-cta"><span class="alc-en">Read the Journal</span><span class="alc-it">Leggi il Journal</span></a>
             </div>
           </div>
 
           <div class="alc-cover-featured alc-featured">
             <p class="alc-cover-featured-label">Alchimie Offers</p>
-            <a data-entry-action="offer-retreat" class="alc-cover-place" href="Alchimie Offerings.dc.html#earth-to-heart"><span class="alc-cover-category"><span class="alc-en">Retreat</span><span class="alc-it">Ritiro</span></span><span class="alc-cover-place-name">Earth to Heart</span></a>
-            <a data-entry-action="offer-immersion" class="alc-cover-place" href="Alchimie Offerings.dc.html#immersion"><span class="alc-cover-category"><span class="alc-en">Journey</span><span class="alc-it">Viaggio</span></span><span class="alc-cover-place-name">The Alchimie Immersion</span></a>
+            <a data-entry-action="offer-retreat" class="alc-cover-place" href="/offers/#earth-to-heart"><span class="alc-cover-category"><span class="alc-en">Retreat</span><span class="alc-it">Ritiro</span></span><span class="alc-cover-place-name">Earth to Heart</span></a>
+            <a data-entry-action="offer-immersion" class="alc-cover-place" href="/offers/#immersion"><span class="alc-cover-category"><span class="alc-en">Journey</span><span class="alc-it">Viaggio</span></span><span class="alc-cover-place-name">The Alchimie Immersion</span></a>
           </div>
         </div>
       </div>
@@ -203,7 +174,7 @@
     <section class="alc-journal">
       <h1><span class="alc-en">The Journal</span><span class="alc-it">Il Journal</span></h1>
       <article>
-        <img src="./assets/hero-sand.jpg" alt="">
+        <img src="/assets/hero-sand.jpg" alt="">
         <div>
           <h2 class="alc-story-title"><a class="alc-en" href="/journal/en/choosing-a-retreat/">Choosing a retreat by place, practice and pace</a><a class="alc-it" href="/journal/it/scegliere-un-ritiro/">Scegliere un ritiro tra luogo, pratica e ritmo</a></h2>
           <p><span class="alc-en">Three questions to help you choose the setting, practice and daily rhythm of a retreat.</span><span class="alc-it">Tre domande per scegliere il luogo, la pratica e il ritmo delle giornate di un ritiro.</span></p>
@@ -214,17 +185,13 @@
 <script>
   // Keep the first painted links usable even before the DC runtime mounts.
   const entryLang = document.documentElement.lang;
-  const entryPage = document.documentElement.dataset.entryAway || 'home';
   document.querySelectorAll('#first-view a[data-entry-action]').forEach(link => {
     const url = new URL(link.href);
-    const action = link.dataset.entryAction;
-    if (action === 'setEn' || action === 'setIt') url.searchParams.set('section', entryPage);
-    else url.searchParams.set('lang', entryLang);
+    url.searchParams.set('lang', entryLang);
     link.href = url.href;
-    if (action === 'nav-' + entryPage) link.setAttribute('aria-current', 'page');
   });
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
 </script>
 <noscript><p style="text-align:center"><a href="mailto:info@alchimiejourney.com">info@alchimiejourney.com</a></p></noscript>
@@ -233,40 +200,20 @@
 
 <div class="alc-platform">
 
-  <!-- NAV -->
-  <header class="alc-masthead">
-    <div class="alc-nav-main">
-      <span class="alc-nav-caption alc-nav-tag">{{ t.tagline }}</span>
-      <a href="{{ homeUrl }}" data-entry-action="goHome" class="alc-home-link alc-brand"><img src="./assets/alchimie-monogram-black.png" alt="Alchimie" style="height:clamp(16px,2.2vw,22px);width:auto;display:block"></a>
-      <div class="alc-nav-actions">
-        <div class="alc-languages">
-          <button onClick="{{ setEn }}" lang="en" aria-label="English" data-entry-action="setEn" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:{{ enColor }}">EN</button>
-          <span style="opacity:.35">/</span>
-          <button onClick="{{ setIt }}" lang="it" aria-label="Italiano" data-entry-action="setIt" style="font:inherit;letter-spacing:.24em;text-transform:uppercase;background:none;border:none;padding:0;cursor:pointer;color:{{ itColor }}">IT</button>
-        </div>
-      </div>
-    </div>
-    <div class="alc-nav-links alc-navrow" role="navigation">
-      <sc-for list="{{ navItems }}" as="nv" hint-placeholder-count="4">
-        <a href="{{ nv.href }}" data-entry-action="nav-{{ nv.key }}" aria-current="{{ nv.current }}">{{ nv.label }}</a>
-      </sc-for>
-    </div>
-  </header>
-
   <div key="{{ route }}">
 
   <!-- ================= HOME ================= -->
   <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
   <div>
     <section class="alc-cover alc-media alc-hero">
-      <img src="./assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <img src="/assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
 
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
           <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.worldwide }}</span>
-          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
           <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.established }}</span>
         </div>
 
@@ -344,7 +291,7 @@
     <sc-if value="{{ isHome }}"><h2>{{ t.journalMeta }}</h2></sc-if>
     <sc-if value="{{ isJournal }}"><h1>{{ t.navJournal }}</h1></sc-if>
     <article>
-      <img loading="lazy" decoding="async" src="./assets/hero-sand.jpg" alt="">
+      <img loading="lazy" decoding="async" src="/assets/hero-sand.jpg" alt="">
       <div>
         <sc-if value="{{ isHome }}"><h3 class="alc-story-title"><a href="{{ t.articleUrl }}">{{ t.articleTitle }}</a></h3></sc-if>
         <sc-if value="{{ isJournal }}"><h2 class="alc-story-title"><a href="{{ t.articleUrl }}">{{ t.articleTitle }}</a></h2></sc-if>
@@ -359,7 +306,7 @@
     <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) clamp(24px,5vw,64px) 32px">
       <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
         <div style="max-width:340px">
-          <img src="./assets/alchimie-monogram-cream.png" alt="Alchimie" style="height:22px;width:auto;display:block">
+          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" style="height:22px;width:auto;display:block">
           <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
         </div>
         <div>
@@ -477,16 +424,8 @@ class Component extends DCLogic {
     consultDraft:{ name:'', email:'', message:'', consent:false },
   };
 
-  setLang(lang) {
-    document.documentElement.lang = lang;
-    const url = new URL(location.href);
-    url.searchParams.set('lang', lang);
-    history.replaceState(null, '', url);
-    try { localStorage.setItem('alchimie-lang', lang); } catch {}
-    this.setState({ lang });
-  }
-
   componentDidMount() {
+    if (this.state.route === 'journal') document.title = COPY[this.state.lang].navJournal + ' · Alchimie';
     const entry = document.getElementById('first-view');
     if (entry) {
       const current = entry.contains(document.activeElement) ? document.activeElement : null;
@@ -500,20 +439,20 @@ class Component extends DCLogic {
       entry.remove();
     }
     if (location.hash === '#conversation') document.querySelector('#dc-root #conversation')?.scrollIntoView();
-    window.AlchimieCatalog?.list(0, 1)
-      .then(places => { if (places.length) this.setState({ hasCatalog:true }); })
+    window.AlchimieCatalog?.available()
+      .then(hasCatalog => { if (hasCatalog) this.setState({ hasCatalog }); })
       .catch(() => {});
   }
 
   renderVals() {
-    const lang = this.state.lang, t = COPY[lang], isIt = lang === 'it';
+    const lang = this.state.lang, t = COPY[lang];
     const route = this.state.route;
 
-    const offersUrl = 'Alchimie%20Offerings.dc.html?lang=' + lang;
-    const bookUrl = 'Alchimie%20Earth%20to%20Heart.dc.html?lang=' + lang;
-    const journalUrl = '?section=journal&lang=' + lang;
+    const offersUrl = '/offers/?lang=' + lang;
+    const bookUrl = '/book/?lang=' + lang;
+    const journalUrl = '/journal/?lang=' + lang;
     const navItems = [
-      { key:'home', label:'Home', href:'?section=home&lang=' + lang },
+      { key:'home', label:'Home', href:'/?lang=' + lang },
       { key:'offers', label:'Alchimie Offers', href:offersUrl },
       ...(this.state.hasCatalog ? [{ key:'catalog', label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
       { key:'journal', label:t.navJournal, href:journalUrl },
@@ -521,10 +460,9 @@ class Component extends DCLogic {
     ].map(item => ({ ...item, current:item.key === route ? 'page' : undefined }));
     return {
       t, route, offersUrl, bookUrl, journalUrl, navItems,
-      homeUrl:'?section=home&lang=' + lang,
       isHome:route === 'home', isJournal:route === 'journal',
       offerings: t.offerings.map((offer, i) => {
-        const imageBase = './assets/' + (i === 0 ? 'retreat' : 'travel');
+        const imageBase = '/assets/' + (i === 0 ? 'retreat' : 'travel');
         return {
           ...offer, action:'offer-' + (i === 0 ? 'retreat' : 'immersion'),
           image:imageBase + '-800.webp', imageSet:[480,800,1200].map(w => imageBase + '-' + w + '.webp ' + w + 'w').join(', '),
@@ -573,9 +511,6 @@ class Component extends DCLogic {
       footOpen: !this.state.footDone, footDone: !!this.state.footDone,
       footCta: this.state.footSending ? t.sending : t.letterCta, footSending: !!this.state.footSending,
       footErr: t[this.state.footErr], footDeliveryErr: this.state.footErr === 'deliveryErr',
-      setEn: () => this.setLang('en'), setIt: () => this.setLang('it'),
-      enColor: isIt ? 'rgba(52,42,43,.76)' : '#342A2B',
-      itColor: isIt ? '#342A2B' : 'rgba(52,42,43,.76)',
     };
   }
 }

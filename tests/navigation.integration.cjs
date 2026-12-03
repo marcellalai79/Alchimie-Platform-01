@@ -1,0 +1,179 @@
+// Run after building the public site. Exercise the exact files Firebase receives.
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { existsSync, readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const vm = require('node:vm');
+
+const site = join(__dirname, '../dist/hosting');
+const origin = 'https://alchimiejourney.com';
+const sections = ['/', '/offers/', '/book/', '/journal/', '/catalog/'];
+const articles = {
+  en: '/journal/en/choosing-a-retreat/',
+  it: '/journal/it/scegliere-un-ritiro/',
+};
+const read = file => readFileSync(join(site, file), 'utf8');
+const attr = (tag, name) => tag.match(new RegExp('\\s' + name + '=["\']([^"\']*)["\']', 'i'))?.[1];
+
+test('the compiled public routes have their own canonical URL, navigation and readable linked assets', async t => {
+  for (const path of [...sections, ...Object.values(articles)]) {
+    await t.test(path, () => {
+      const html = read(join(path, 'index.html'));
+      const articleLang = Object.keys(articles).find(lang => articles[lang] === path);
+      const lang = articleLang || 'en';
+      assert.equal(attr(html.match(/<html\b[^>]*>/i)[0], 'lang'), lang);
+      assert.doesNotMatch(html, /<meta [^>]*http-equiv=["']?refresh/i);
+      const canonical = [...html.matchAll(/<link\b[^>]*>/gi)].map(m => m[0]).filter(tag => attr(tag, 'rel') === 'canonical');
+      assert.deepEqual(canonical.map(tag => attr(tag, 'href')), [origin + path]);
+
+      const header = [...html.matchAll(/<header\b[^>]*>[\s\S]*?<\/header>/gi)]
+        .map(m => m[0]).find(tag => attr(tag, 'class')?.split(/\s+/).includes('site-header'));
+      assert.ok(header, 'Missing the shared header');
+      const navs = [...header.matchAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi)].map(m => m[0]);
+      const primary = navs.find(nav => nav.includes('data-site-link'));
+      const languages = navs.find(nav => nav.includes('data-language'));
+      assert.ok(primary && languages && attr(primary, 'aria-label') && attr(languages, 'aria-label'));
+      const links = [...primary.matchAll(/<a\b[^>]*>/gi)].map(m => m[0]);
+      const target = tag => new URL(attr(tag, 'href'), origin + path);
+      assert.deepEqual(links.map(tag => target(tag).pathname).sort(), [...sections].sort());
+      assert.ok(links.every(tag => target(tag).searchParams.get('lang') === lang));
+      const active = links.filter(tag => attr(tag, 'aria-current'));
+      assert.deepEqual(active.map(tag => target(tag).pathname), [articleLang ? '/journal/' : path]);
+      assert.match(links.find(tag => target(tag).pathname === '/catalog/'), /\shidden\b/);
+
+      const translations = [...languages.matchAll(/<a\b[^>]*>/gi)].map(m => m[0]);
+      assert.equal(translations.length, 2);
+      for (const code of ['en', 'it']) {
+        const link = translations.find(tag => attr(tag, 'hreflang') === code);
+        assert.ok(link && attr(link, 'aria-label'), 'Missing accessible ' + code + ' link');
+        assert.equal(target(link).pathname, articleLang ? articles[code] : path);
+        if (!articleLang) assert.equal(target(link).searchParams.get('lang'), code);
+      }
+
+      assert.match(html, /src=["']\/site-nav\.js["']/);
+      assert.match(html, /href=["']\/site-nav\.css["']/);
+      for (const [tag] of html.matchAll(/<(?:script|img|link)\b[^>]*>/gi)) {
+        const ref = attr(tag, 'src') || (attr(tag, 'rel') === 'stylesheet' && attr(tag, 'href'));
+        if (!ref || ref.includes('{{')) continue;
+        const url = new URL(ref, origin + path);
+        if (url.origin === origin) assert.ok(existsSync(join(site, decodeURIComponent(url.pathname))), 'Missing asset ' + url.pathname);
+      }
+    });
+  }
+});
+
+test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {
+  const aliases = {
+    'Alchimie Platform v2.dc.html': '/',
+    'Alchimie Offerings.dc.html': '/offers/',
+    'Alchimie Earth to Heart.dc.html': '/book/',
+    'Alchimie Account.dc.html': '/offers/',
+    'Alchimie Journey App.dc.html': '/offers/',
+  };
+  const script = read('legacy-route.js');
+  for (const [file, path] of Object.entries(aliases)) {
+    const html = read(file);
+    const destination = attr(html.match(/<body\b[^>]*>/i)[0], 'data-destination');
+    assert.equal(destination, path);
+    assert.ok(html.includes('href="' + path + '"') && html.includes('src="/legacy-route.js"'));
+    const sections = path === '/' ? [null, 'home', 'journal'] : [null];
+    for (const section of sections) {
+      const from = new URL(file + '?lang=it&utm_source=test#earth-to-heart', origin);
+      if (section) from.searchParams.set('section', section);
+      let result;
+      vm.runInNewContext(script, {
+        URL, document: { body: { dataset: { destination } } },
+        location: { href: from.href, replace: target => { result = new URL(target); } },
+      });
+      assert.equal(result.origin, origin);
+      assert.equal(result.pathname, section === 'journal' ? '/journal/' : path);
+      assert.equal(result.searchParams.get('lang'), 'it');
+      assert.equal(result.searchParams.get('utm_source'), 'test');
+      assert.equal(result.searchParams.has('section'), false);
+      assert.equal(result.hash, '#earth-to-heart');
+    }
+  }
+});
+
+// Run the deployed navigation client against the links actually emitted by the build.
+async function hydrateHeader(path, query, catalogResult) {
+  const page = new URL(path + query, origin);
+  const html = read(join(path, 'index.html'));
+  const markup = html.match(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/)[0];
+  const section = attr(markup, 'data-section');
+  const links = [...markup.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => ({
+    dataset: { siteLink: attr(tag, 'data-site-link'), language: attr(tag, 'data-language') },
+    href: new URL(attr(tag, 'href'), page).href,
+    hidden: /\shidden\b/.test(tag),
+    setAttribute(name, value) { this[name] = value; },
+    removeAttribute(name) { delete this[name]; },
+  }));
+  const catalog = links.find(link => link.dataset.siteLink === 'catalog');
+  const header = {
+    dataset: { section },
+    querySelector(selector) {
+      return selector === '[data-site-link="catalog"]' ? catalog : { setAttribute() {} };
+    },
+    querySelectorAll(selector) {
+      return links.filter(link => selector === '[data-site-link]' ? link.dataset.siteLink : link.dataset.language);
+    },
+  };
+  const dom = {
+    documentElement: { lang: attr(html.match(/<html\b[^>]*>/i)[0], 'lang') },
+    querySelector: () => header,
+  };
+  const context = vm.createContext({
+    URL, document: dom, location: page, localStorage: { getItem() {}, setItem() {} },
+    window: { AlchimieConfig: { supabaseUrl: 'https://test.invalid', supabaseKey: 'fixture' } },
+    AbortController, setTimeout, clearTimeout, fetch: async () => Response.json(catalogResult),
+  });
+  vm.runInContext(read('alchimie-catalog.js'), context);
+  vm.runInContext(read('site-nav.js'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  return { lang: dom.documentElement.lang, links, catalog };
+}
+
+test('Italian navigation keeps the chosen offer and only shows the catalogue with published places', async () => {
+  const query = '?lang=it&source=letter#earth-to-heart';
+  const empty = await hydrateHeader('/offers/', query, []);
+  assert.equal(empty.catalog.hidden, true);
+  const { lang, links, catalog } = await hydrateHeader('/offers/', query, [{ id: 'public-place' }]);
+  assert.equal(lang, 'it');
+  assert.equal(catalog.hidden, false);
+  assert.ok(links.filter(link => link.dataset.siteLink).every(link => new URL(link.href, origin).searchParams.get('lang') === 'it'));
+  const english = new URL(links.find(link => link.dataset.language === 'en').href, origin);
+  assert.equal(english.pathname, '/offers/');
+  assert.equal(english.searchParams.get('lang'), 'en');
+  assert.equal(english.searchParams.get('source'), 'letter');
+  assert.equal(english.hash, '#earth-to-heart');
+
+  const article = await hydrateHeader(articles.it, '?lang=en#reading', []);
+  assert.equal(article.lang, 'it', 'The article route determines the language of its content');
+  const translation = new URL(article.links.find(link => link.dataset.language === 'en').href, origin);
+  assert.equal(translation.pathname, articles.en);
+  assert.equal(translation.hash, '#reading');
+});
+
+test('historical section links at the domain root normalize the address and the initial language', () => {
+  const home = read('index.html');
+  const bootstrap = [...home.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1])
+    .find(source => source.includes("searchParams.get('section')"));
+  assert.ok(bootstrap);
+  for (const [section, path] of [['journal', '/journal/'], ['home', '/']]) {
+    const location = new URL('/?section=' + section + '&lang=it&utm_source=test#letter', origin);
+    const canonical = { href: origin + '/' };
+    const dom = {
+      documentElement: { dataset: {} }, addEventListener(name, callback) { callback(); },
+      querySelector() { return canonical; },
+    };
+    vm.runInNewContext(bootstrap, {
+      URL, document: dom, location, localStorage: { getItem() {}, setItem() {} },
+      history: { replaceState(state, title, next) { location.href = next; } },
+    });
+    assert.equal(location.pathname, path);
+    assert.equal(location.search, '?lang=it&utm_source=test');
+    assert.equal(location.hash, '#letter');
+    assert.equal(canonical.href, origin + path);
+    assert.equal(dom.documentElement.lang, 'it');
+  }
+});

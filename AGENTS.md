@@ -13,12 +13,15 @@ Hay dos sitios estáticos con destinos independientes en Firebase Hosting y un b
 
 | Componente | Dónde trabajar | Responsabilidad |
 | --- | --- | --- |
-| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas y lógica del motor DC en `script[data-dc-script]`. Sigue sus convenciones de eventos, estados y atributos. `alchimie-offers.js` define los identificadores y nombres compartidos por tarjetas, enlaces y formularios. Conserva los enlaces existentes al modificar un título. |
-| Journal | `scripts/hosting/journal.mjs` | Contenido editorial en inglés e italiano y generación de las páginas HTML en `/journal/en/` y `/journal/it/`. |
-| Catálogo público | `catalog/`, `alchimie-catalog.js` | La página `/catalog/` y la portada comparten el cliente que lee las fichas publicadas. El enlace de portada aparece cuando hay al menos una ficha. |
+| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas de las rutas públicas `/`, `/offers/` y `/book/`, con la lógica del motor DC en `script[data-dc-script]`. Sigue sus convenciones de eventos, estados y atributos. `alchimie-offers.js` define los identificadores y nombres compartidos por tarjetas, enlaces y formularios. Conserva los enlaces existentes al modificar un título. |
+| Navegación compartida | `scripts/hosting/navigation.mjs`, `site-nav.js`, `site-nav.css`, `legacy-route.js` | El compilador incorpora la cabecera y las URL canónicas. El cliente conserva el idioma, muestra el enlace al catálogo tras comprobar las publicaciones y dirige los marcadores antiguos a su destino. |
+| Journal | `scripts/hosting/journal.mjs` | La sección se abre en `/journal/`. Este módulo genera los artículos bilingües en `/journal/en/<slug>/` y `/journal/it/<slug>/`. |
+| Catálogo público | `catalog/`, `alchimie-catalog.js` | La página `/catalog/` y la cabecera consultan las fichas publicadas. La navegación muestra el enlace al catálogo cuando hay al menos una ficha. |
 | Panel privado | `admin/` | `index.html` y `styles.css` definen la interfaz, `app.js` gestiona la bandeja y el editor, `api.js` conecta con Supabase Auth y las RPC y `i18n.js` contiene las traducciones. |
 | Base de datos | `supabase/migrations/`, `supabase/tests/` | Migraciones SQL versionadas para las tablas privadas, las funciones públicas y sus permisos. Las pruebas ejercitan el acceso con distintos roles. |
-| Recursos y compilación | `assets/`, `vendor/react-18.3.1/`, `scripts/build-hosting.mjs` | El compilador copia los recursos declarados, empaqueta React y el runtime DC generado de `support.js` y publica `index.html` también en la URL histórica `Alchimie Platform v2.dc.html`. Añade los recursos públicos nuevos a la lista de compilación. |
+| Recursos y compilación | `assets/`, `vendor/react-18.3.1/`, `scripts/build-hosting.mjs` | El compilador copia los recursos declarados, empaqueta React y el runtime DC generado de `support.js` y genera las páginas en sus rutas canónicas y los documentos de compatibilidad para los enlaces históricos. Añade los recursos públicos nuevos a la lista de compilación. |
+
+Usa `/`, `/offers/`, `/book/`, `/journal/` y `/catalog/` en los enlaces públicos. La cabecera común incluye enlaces reales y el selector EN/IT. Las páginas de sección usan `?lang=it` o `?lang=en`. Cada traducción de un artículo tiene su propia ruta. Conserva los marcadores de oferta como `/offers/?lang=it#earth-to-heart`. Los documentos históricos `*.dc.html` y los enlaces de portada con `?section=journal` conducen a su sección actual y conservan los demás parámetros y el fragmento.
 
 Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
 
@@ -49,6 +52,7 @@ Desde la raíz, ejecuta las pruebas del cliente y genera las mismas carpetas que
 ```sh
 node --test tests/*.test.cjs
 node scripts/build-hosting.mjs
+node --test tests/navigation.integration.cjs
 ```
 
 Sirve las carpetas en dos terminales. Para probar formularios, autenticación y CRUD, configura la compilación con un proyecto Supabase de pruebas que tenga las migraciones aplicadas.
@@ -61,7 +65,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/hosting
 python3 -m http.server 8081 --bind 127.0.0.1 --directory dist/admin
 ```
 
-- **Web pública** (`http://127.0.0.1:8080/`). Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
+- **Web pública** (`http://127.0.0.1:8080/`). Abre las cinco secciones por su URL y navega desde ambas traducciones de un artículo. Cambia de idioma con una oferta seleccionada y comprueba el ancla al recargar un enlace antiguo. Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
 - **Panel y catálogo** (`http://127.0.0.1:8081/`). Comprueba el acceso como visitante, usuario autenticado sin permisos y administrador. Con la cuenta autorizada, abre una petición, crea un borrador, publícalo, edítalo y retíralo. Recarga la portada y `/catalog/` después de retirar la última ficha.
 - **Base de datos y avisos.** Con `TEST_DB_URL` apuntando a una base de pruebas aislada, migrada y sin datos, ejecuta los siguientes comandos. El test de notificaciones crea envíos ficticios y usa un receptor simulado. En CI, `supabase/tests/fixtures/auth.sql` simula Supabase Auth para PostgreSQL 17.
 

@@ -37,8 +37,7 @@
   document.documentElement.lang = lang;
   document.title = t.title + ' · Alchimie';
   document.querySelectorAll('[data-copy]').forEach(node => { node.textContent = t[node.dataset.copy]; });
-  document.querySelector('.languages [lang="' + lang + '"]').setAttribute('aria-current', 'true');
-  document.querySelectorAll('.offers-link, #home-link').forEach(link => {
+  document.querySelectorAll('.offers-link').forEach(link => {
     const url = new URL(link.href);
     url.searchParams.set('lang', lang);
     link.href = url.href;
@@ -97,6 +96,7 @@
       list.append(...cards);
       fresh.forEach(place => shown.add(place.id));
       offset += visible.length;
+      if (shown.size) document.dispatchEvent(new Event('alchimie:catalog-available'));
       document.getElementById('disclosure').hidden = !shown.size;
       status.textContent = shown.size ? '' : t.empty;
       button.textContent = t.more;

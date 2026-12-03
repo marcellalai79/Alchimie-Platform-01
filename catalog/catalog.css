@@ -10,20 +10,6 @@ body { margin: 0; }
 a { color: inherit; text-underline-offset: .24em; }
 a:hover { color: #854c57; }
 :focus-visible { outline: 2px solid #854c57; outline-offset: 4px; }
-.masthead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem clamp(1.25rem, 5vw, 4rem);
-  border-bottom: 1px solid #d6cfd0;
-}
-.masthead img { width: clamp(6.5rem, 14vw, 9.5rem); display: block; }
-.masthead nav, .languages { display: flex; align-items: center; gap: clamp(.85rem, 3vw, 2rem); }
-.masthead nav { font-size: .88rem; }
-.languages { gap: .45rem; }
-.masthead a { text-decoration: none; }
-.languages a[aria-current] { text-decoration: underline; font-weight: 650; }
 main { max-width: 76rem; margin: 0 auto; padding: 0 clamp(1.25rem, 5vw, 4rem); }
 .intro { padding: clamp(3rem, 8vw, 7rem) 0 2rem; }
 h1, h2 { font-family: 'Bodoni Moda', Georgia, serif; font-weight: 400; line-height: 1.05; letter-spacing: -.035em; }
@@ -41,8 +27,8 @@ h2 { margin: 0 0 1rem; font-size: clamp(2.2rem, 4.5vw, 3.8rem); }
 .note p { margin: .4rem 0 0; font: italic 1.15rem/1.55 Georgia, serif; }
 .property-link { font-weight: 550; }
 #status:empty { margin: 0; }
-button { padding: .65rem 1.15rem; background: transparent; border: 1px solid currentColor; color: inherit; font: inherit; cursor: pointer; }
-button:hover { color: #854c57; }
+#load-button { padding: .65rem 1.15rem; background: transparent; border: 1px solid currentColor; color: inherit; font: inherit; cursor: pointer; }
+#load-button:hover { color: #854c57; }
 footer { border-top: 1px solid #cfc7c8; margin-top: 2rem; padding: 2rem 0 3rem; }
 @media (max-width: 35rem) {
   .place-copy, .place-photo { flex-basis: 100%; }

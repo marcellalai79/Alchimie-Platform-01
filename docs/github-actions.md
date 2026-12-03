@@ -1,6 +1,6 @@
 # Despliegue de Alchimie desde GitHub Actions
 
-El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprueba los formularios y prepara el mismo directorio `dist/hosting/` que se publica en Firebase. GitHub utiliza una base PostgreSQL 17 temporal para comprobar las migraciones, los permisos y los reintentos de envío.
+El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprueba los formularios y la navegación pública, y prepara el mismo directorio `dist/hosting/` que se publica en Firebase. GitHub utiliza una base PostgreSQL 17 temporal para comprobar las migraciones, los permisos y los reintentos de envío.
 
 | Evento | Resultado |
 | --- | --- |
@@ -10,6 +10,17 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 | **Sync Supabase photos to Firebase**, cada media hora o mediante **Run workflow** | Compara los metadatos de `web-media` con `/media-release.json`. Si cambiaron, solicita el despliegue de `main` con `sync_media=true`. |
 
 La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización de fotos despliega solo `hosting:public`. Cada compilación de producción incorpora las fotos actuales; un error de descarga detiene el despliegue. [Subir fotos desde el panel](administracion.md#subir-una-foto)
+
+## Verificación de las rutas
+
+En **Validate site and database**, el paso **Verify public routes, navigation and historical links** examina las páginas compiladas, la cabecera y los enlaces históricos. Puedes reproducirlo desde la raíz con estos comandos.
+
+```sh
+node scripts/build-hosting.mjs
+node --test tests/navigation.integration.cjs
+```
+
+Después de publicar, **Check published files against this release** descarga la portada, las cuatro secciones, los artículos EN/IT, los documentos de compatibilidad y los recursos de navegación desde Firebase. Compara los bytes con `dist/hosting/`. Un fallo identifica el archivo y el sitio que deben investigarse.
 
 ## Configuración de GitHub
 

@@ -6,10 +6,10 @@ Alchimie brings together the founder’s retreats and journeys, The Conversation
 
 ## Pages
 
-- `index.html` serves the homepage, The Conversation and the Journal index. The build preserves the historical homepage URL for existing bookmarks.
-- `Alchimie Offerings.dc.html` presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
-- `Alchimie Earth to Heart.dc.html` presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
-- The build publishes the Journal article in both languages and directs the old Journey App and Account URLs to Offers. The catalogue, Soul Profile and membership prototypes remain in source for later phases.
+- The homepage at `/` includes The Conversation. The Journal index at `/journal/` uses the same source template, `index.html`.
+- At `/offers/`, the `Alchimie Offerings.dc.html` template presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
+- At `/book/`, the `Alchimie Earth to Heart.dc.html` template presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
+- Journal articles have separate English and Italian URLs. The shared header links to `/catalog/` once a property is published. Historical URLs lead to the corresponding section and preserve the selected language and offer fragment.
 
 ## Form delivery
 

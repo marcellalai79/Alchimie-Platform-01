@@ -1,5 +1,9 @@
 // Only the public projection of approved stays is available through this RPC.
 window.AlchimieCatalog = {
+  available() {
+    // The global header and the homepage footer share this check for this page view.
+    return this.availability ??= this.list(0, 1).then(items => items.length > 0);
+  },
   async list(offset, size) {
     const config = window.AlchimieConfig || {};
     if (!config.supabaseUrl || !config.supabaseKey) throw new Error('Catalogue unavailable');

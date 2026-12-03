@@ -1,7 +1,8 @@
-const siteCache = 'alchimie-phase-one-v1';
+const siteCache = 'alchimie-navigation-v2';
 const offlineFiles = [
-  './', './Alchimie%20Offerings.dc.html', './Alchimie%20Earth%20to%20Heart.dc.html',
-  './Alchimie%20Journey%20App.dc.html', './Alchimie%20Account.dc.html',
+  '/', '/offers/', '/book/', '/journal/', '/catalog/',
+  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js',
+  '/catalog/catalog.css', '/catalog/catalog.js', '/assets/alchimie-monogram-black.png',
   './support.js', './alchimie-offers.js', './alchimie-submissions.js', './alchimie-config.js',
 ];
 
@@ -15,7 +16,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await caches.delete('alchimie-v1');
+    await Promise.all(['alchimie-v1', 'alchimie-phase-one-v1'].map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });

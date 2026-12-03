@@ -2,6 +2,7 @@
   "hosting": [
     {
       "public": "dist/hosting",
+      "trailingSlash": true,
       "predeploy": [
         "node scripts/build-hosting.mjs --public --require-config --sync-media"
       ],
