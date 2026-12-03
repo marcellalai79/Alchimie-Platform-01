@@ -38,6 +38,8 @@ html:lang(it) .site-header [data-nav-lang='it'] { display: inline; }
 .site-languages { justify-self: end; gap: .15rem; font-size: .73rem; }
 .site-languages a { justify-content: center; min-width: 30px; }
 .site-languages span { color: #786d70; }
+/* The DC fullscreen shell sets a viewport height; the sticky header needs the full document. */
+html:root, html:root body { height: auto; min-height: 100vh; }
 html { scroll-padding-top: 70px; }
 @media (max-width: 48rem) {
   .site-header { grid-template-columns: 1fr auto; gap: 0 .75rem; padding-block: 0; }
