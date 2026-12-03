@@ -51,19 +51,23 @@ jobs:
       - name: Check published files against this release
         shell: bash
         run: |
-          site=https://alchimie-platform-01.web.app
-          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html alchimie-config.js; do
+          check_file() {
+            local site="$1" directory="$2" file="$3" public_path
             public_path="${file// /%20}"
             public_path="${public_path%index.html}"
             for attempt in 1 2 3 4 5; do
               if curl --fail --silent --show-error --max-time 20 "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt" |
-                  cmp -s "dist/hosting/$file" -; then
-                break
-              fi
-              if [[ "$attempt" == 5 ]]; then
-                echo "::error::Firebase did not serve the expected $file"
-                exit 1
+                  cmp -s "$directory/$file" -; then
+                return 0
               fi
               sleep 3
             done
+            echo "::error::$site did not serve the expected $file"
+            return 1
+          }
+          for file in index.html 'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html' journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html catalog/index.html catalog/catalog.js alchimie-catalog.js alchimie-config.js; do
+            check_file https://alchimie-platform-01.web.app dist/hosting "$file"
+          done
+          for file in index.html app.js api.js i18n.js styles.css alchimie-config.js; do
+            check_file https://alchimie-platform-back.web.app dist/admin "$file"
           done

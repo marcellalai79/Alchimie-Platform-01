@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Alchimie · Administration</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="/alchimie-config.js" defer></script>
+  <script src="/alchimie-offers.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-text="skip"></a>
+  <header class="masthead">
+    <img class="wordmark" src="/assets/alchimie-3c-wordmark-mauve.png" alt="Alchimie">
+    <div class="top-actions">
+      <div class="languages" role="group" data-label="language">
+        <button type="button" lang="en" aria-label="English" data-lang="en">EN</button>
+        <button type="button" lang="it" aria-label="Italiano" data-lang="it">IT</button>
+      </div>
+      <button type="button" id="logout" class="quiet" hidden data-text="signOut"></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript lang="en">Enable JavaScript to sign in. <span lang="it">Attiva JavaScript per accedere.</span></noscript>
+    <section id="gate" class="gate">
+      <h1 data-text="administration"></h1>
+      <p class="intro" data-text="signInIntro"></p>
+      <form id="login" class="login-form">
+        <label><span data-text="email"></span><input type="email" name="email" autocomplete="username" required></label>
+        <label><span data-text="password"></span><input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="primary" data-text="signIn"></button>
+      </form>
+      <button type="button" class="secondary" id="retry-access" data-text="retry" hidden></button>
+      <form id="set-password" class="login-form" hidden>
+        <label><span data-text="newPassword"></span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label><span data-text="confirmPassword"></span><input name="confirmation" type="password" autocomplete="new-password" required></label>
+        <button class="primary" data-text="setPassword"></button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <nav class="sections" data-label="sections">
+        <button type="button" data-section="inbox" data-text="inbox"></button>
+        <button type="button" data-section="catalogue" data-text="catalogue"></button>
+      </nav>
+      <section id="overview">
+        <div class="section-head">
+          <h1 id="page-title" tabindex="-1"></h1>
+          <div class="actions">
+            <button type="button" id="refresh" class="secondary" data-text="refresh"></button>
+            <button type="button" id="create" class="primary" data-text="create" hidden></button>
+          </div>
+        </div>
+        <div id="records" class="records"></div>
+        <nav id="pagination" class="pagination" data-label="pages" hidden>
+          <button type="button" id="previous" class="secondary" data-text="previous"></button>
+          <span id="page-range"></span>
+          <button type="button" id="next" class="secondary" data-text="next"></button>
+        </nav>
+      </section>
+      <section id="editor" class="editor" hidden>
+        <h1 id="edit-title" tabindex="-1"></h1>
+        <form id="place">
+          <fieldset id="edit-fields">
+            <legend class="sr" data-text="placeDetails"></legend>
+            <label><span data-text="placeName"></span><input name="name" maxlength="160" required></label>
+            <div class="translations" id="translations"></div>
+            <div class="form-pair">
+              <label><span data-text="affiliate"></span><input name="affiliate_url" type="url" maxlength="2048" placeholder="https://"></label>
+              <label><span data-text="image"></span><input name="image_url" type="url" maxlength="2048" placeholder="https://"></label>
+            </div>
+            <fieldset class="publication">
+              <legend data-text="publication"></legend>
+              <label><span data-text="visibility"></span><select name="status"><option value="draft" data-text="draft"></option><option value="published" data-text="published"></option></select></label>
+              <label class="checkbox"><input type="checkbox" name="partner_agreement"><span data-text="agreement"></span></label>
+              <p class="hint" data-text="publicationHint"></p>
+            </fieldset>
+          </fieldset>
+          <div class="editor-actions">
+            <button id="save" class="primary" data-text="save"></button>
+            <button type="button" id="cancel" class="secondary" data-text="cancel"></button>
+            <button type="button" id="delete" class="danger" data-text="delete" hidden></button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <p id="feedback" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>

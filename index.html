@@ -144,6 +144,7 @@
 </style>
 <script defer src="./alchimie-offers.js"></script>
 <script defer src="./alchimie-config.js"></script>
+<script defer src="./alchimie-catalog.js"></script>
 <script defer src="./alchimie-submissions.js"></script>
 <script defer src="./support.js"></script>
 </head>
@@ -400,7 +401,7 @@
 const COPY = {
   en:{
     tagline:'Retreats & journeys',
-    navJournal:'The Journal',
+    navJournal:'The Journal', navCatalog:'The catalogue',
     h1a:'a soulful ', h1b:'journey.',
     heroDek:'I choose places through my work as a yoga and somatic movement teacher. Travel with me to find the place, practice and pace your body is asking for.',
     worldwide:'Worldwide', established:'Est. MMXXVI', ctaOffers:'Explore Alchimie Offers', ctaJournal:'Read the Journal',
@@ -433,7 +434,7 @@ const COPY = {
   },
   it:{
     tagline:'Ritiri e viaggi',
-    navJournal:'Il Journal',
+    navJournal:'Il Journal', navCatalog:'Il catalogo',
     h1a:'a soulful ', h1b:'journey.',
     heroDek:'Scelgo i luoghi attraverso il mio lavoro di insegnante di yoga e movimento somatico. Viaggia con me per trovare il luogo, la pratica e il ritmo che il tuo corpo cerca.',
     worldwide:'Nel mondo', established:'Dal MMXXVI', ctaOffers:'Scopri Alchimie Offers', ctaJournal:'Leggi il Journal',
@@ -499,6 +500,9 @@ class Component extends DCLogic {
       entry.remove();
     }
     if (location.hash === '#conversation') document.querySelector('#dc-root #conversation')?.scrollIntoView();
+    window.AlchimieCatalog?.list(0, 1)
+      .then(places => { if (places.length) this.setState({ hasCatalog:true }); })
+      .catch(() => {});
   }
 
   renderVals() {
@@ -511,6 +515,7 @@ class Component extends DCLogic {
     const navItems = [
       { key:'home', label:'Home', href:'?section=home&lang=' + lang },
       { key:'offers', label:'Alchimie Offers', href:offersUrl },
+      ...(this.state.hasCatalog ? [{ key:'catalog', label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
       { key:'journal', label:t.navJournal, href:journalUrl },
       { key:'book', label:t.bookNav, href:bookUrl },
     ].map(item => ({ ...item, current:item.key === route ? 'page' : undefined }));

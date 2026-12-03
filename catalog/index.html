@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The catalogue · Alchimie</title>
+  <link rel="icon" href="/assets/icon-192.png">
+  <link rel="canonical" href="https://alchimiejourney.com/catalog/">
+  <link rel="stylesheet" href="/catalog/catalog.css">
+  <script defer src="/alchimie-config.js"></script>
+  <script defer src="/alchimie-catalog.js"></script>
+  <script defer src="/catalog/catalog.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a id="home-link" href="/"><img src="/assets/alchimie-monogram-black.png" alt="Alchimie"></a>
+    <nav>
+      <a class="offers-link" href="/Alchimie%20Offerings.dc.html">Alchimie Offers</a>
+      <span class="languages">
+        <a href="?lang=en" lang="en" aria-label="English">EN</a>
+        <span aria-hidden="true">/</span>
+        <a href="?lang=it" lang="it" aria-label="Italiano">IT</a>
+      </span>
+    </nav>
+  </header>
+  <main>
+    <header class="intro">
+      <h1 data-copy="title">The catalogue</h1>
+      <p data-copy="intro">A personal selection of places to stay, seen through my work as a yoga and somatic movement teacher.</p>
+    </header>
+    <p id="disclosure" data-copy="disclosure" hidden>Some property links earn Alchimie a commission. I choose each place independently.</p>
+    <div id="places"></div>
+    <p id="status" role="status"></p>
+    <button id="load-button" type="button" hidden></button>
+    <noscript><p>Enable JavaScript to see the places. / Attiva JavaScript per vedere i luoghi.</p></noscript>
+    <footer><a class="offers-link" data-copy="offers" href="/Alchimie%20Offerings.dc.html">Explore Alchimie Offers</a></footer>
+  </main>
+  <template id="place">
+    <article>
+      <img class="place-photo" alt="" loading="lazy" decoding="async" hidden>
+      <div class="place-copy">
+        <p class="location"></p>
+        <h2 tabindex="-1"></h2>
+        <p class="description"></p>
+        <div class="note"><h3></h3><p></p></div>
+        <a class="property-link" rel="sponsored"></a>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

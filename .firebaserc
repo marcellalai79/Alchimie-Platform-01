@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "alchimie-platform-01"
+  },
+  "targets": {
+    "alchimie-platform-01": {
+      "hosting": {
+        "public": [
+          "alchimie-platform-01"
+        ],
+        "admin": [
+          "alchimie-platform-back"
+        ]
+      }
+    }
   }
 }

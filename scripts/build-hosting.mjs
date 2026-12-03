@@ -5,9 +5,9 @@ import { buildJournal } from './hosting/journal.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
-const site = join(dist, 'hosting');
 const files = [
-  'index.html', 'Alchimie Offerings.dc.html',
+  'index.html', 'Alchimie Offerings.dc.html', 'alchimie-catalog.js',
+  'catalog/index.html', 'catalog/catalog.js', 'catalog/catalog.css',
   'Alchimie Earth to Heart.dc.html',
   'sw.js', 'alchimie-offers.js',
   'alchimie-submissions.js', 'manifest.webmanifest', 'bwswimwoman00-mu18absj-jwc9.jpg',
@@ -63,16 +63,17 @@ function publicConfig() {
   return { supabaseUrl: project.origin, supabaseKey: key };
 }
 
-const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
-await mkdir(dist, { recursive: true });
-const staging = await mkdtemp(join(dist, 'hosting-'));
-try {
+async function copyAsset(staging, relative, source = relative) {
+  const path = join(root, source);
+  if (!(await lstat(path)).isFile()) throw new Error('Expected a regular public file at ' + source);
+  const target = join(staging, relative);
+  await mkdir(dirname(target), { recursive: true });
+  await copyFile(path, target);
+}
+
+async function buildPublic(staging) {
   for (const relative of [...files, ...images.map(name => join('assets', name))]) {
-    const source = join(root, relative);
-    if (!(await lstat(source)).isFile()) throw new Error('Expected a regular public file at ' + relative);
-    const target = join(staging, relative);
-    await mkdir(dirname(target), { recursive: true });
-    await copyFile(source, target);
+    await copyAsset(staging, relative);
   }
   // Keep bookmarked and shared platform URLs functional from the same homepage source.
   await copyFile(join(staging, 'index.html'), join(staging, 'Alchimie Platform v2.dc.html'));
@@ -92,10 +93,33 @@ try {
   ]);
   const client = `/*! React and React DOM 18.3.1\n${license}*/\n${react}\n;${reactDom}\n;(() => {\n${runtime}\n})();\n`;
   await writeFile(join(staging, 'support.js'), client);
-  await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
-  await rm(site, { recursive: true, force: true });
-  await rename(staging, site);
-} finally {
-  await rm(staging, { recursive: true, force: true });
 }
-console.log('Built dist/hosting with ' + (config.supabaseUrl ? 'Supabase configured.' : 'offline preview settings.'));
+
+async function buildAdmin(staging) {
+  for (const file of ['index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js']) {
+    await copyAsset(staging, file, join('admin', file));
+  }
+  await copyAsset(staging, 'assets/alchimie-3c-wordmark-mauve.png');
+  await copyAsset(staging, 'alchimie-offers.js');
+}
+
+const config = publicConfig();
+await mkdir(dist, { recursive: true });
+for (const [site, build, siteConfig] of [
+  ['hosting', buildPublic, { ...config, bookAmazonUrl: bookAmazonUrl() }],
+  ['admin', buildAdmin, config],
+]) {
+  if ((site === 'hosting' && process.argv.includes('--admin')) ||
+      (site === 'admin' && process.argv.includes('--public'))) continue;
+  const staging = await mkdtemp(join(dist, site + '-'));
+  try {
+    await build(staging);
+    await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(siteConfig) + ';\n');
+    const destination = join(dist, site);
+    await rm(destination, { recursive: true, force: true });
+    await rename(staging, destination);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+  console.log('Built dist/' + site + (config.supabaseUrl ? ' with Supabase configured.' : ' for offline preview.'));
+}

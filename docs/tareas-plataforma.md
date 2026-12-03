@@ -36,7 +36,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 ## Fase 2 · Tras los acuerdos con alojamientos
 
-- [ ] **13 · Publicar un catálogo pequeño de lugares elegidos por la fundadora.** Revisar los datos de `venues.js` y las fichas de portada con ella. Para cada alta, verificar el acuerdo e incorporar su nota personal en EN/IT y el enlace afiliado facilitado por la propiedad. **Se acepta cuando** cada ficha publicada enlaza a la web del alojamiento, se ha comprobado el destino y se informa de la posible comisión. La inclusión y el orden responden al criterio de la fundadora.
+- [ ] **13 · Publicar un catálogo pequeño de lugares elegidos por la fundadora.** La fundadora puede crear borradores, publicar, editar, retirar y eliminar fichas bilingües desde el [panel de administración](administracion.md). Queda elegir y aprobar los primeros alojamientos. Para cada alta, verificar el acuerdo e incorporar su nota personal en EN/IT y el enlace afiliado facilitado por la propiedad. **Se acepta cuando** cada ficha publicada enlaza a la web del alojamiento, se ha comprobado el destino y se informa de la posible comisión. La inclusión y el orden responden al criterio de la fundadora.
 
 - [ ] **14 · Entregar tres recomendaciones con Soul Profile.** Reconciliar los cuestionarios de portada y Journey App. Acordar cómo se relacionan las respuestas sobre lugar, práctica y ritmo con los alojamientos aprobados en la tarea 13. **Se acepta cuando** los perfiles de prueba reciben tres lugares distintos y pertinentes con su nota y enlace, accesibles sin contratar una membresía. Antes de abrirlo, comprobar que el catálogo permite sostener esa promesa para las respuestas admitidas.
 

@@ -39,3 +39,9 @@ Abre `http://127.0.0.1:8080/`. Sigue los enlaces de ambas tarjetas, comprueba el
 - Versiona los cambios de esquema en `supabase/migrations/`. En el proyecto previsto, aplica las migraciones con la CLI de Supabase o desde el SQL Editor. El navegador usa la función `public.submit_enquiry`; los registros quedan en `alchimie_private.form_submissions`. Comprueba que el rol anónimo solo pueda invocar el envío y que repetir la misma petición con el mismo identificador produzca una sola fila.
 - El flujo de GitHub valida las PR a `main` y despliega desde `main` en orden (migraciones de Supabase y luego Firebase Hosting). Configuración y reintentos en [la guía de GitHub Actions](docs/github-actions.md).
 - Para un despliegue manual con la CLI, verifica el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>`. El paso previo configurado prepara la carpeta pública. Comprueba la portada y los enlaces a las ofertas en la URL publicada.
+
+## Panel de administración y catálogo
+
+- El panel de `back.alchimiejourney.com` se edita en `admin/`. Usa las RPC administrativas de Supabase y el UUID autorizado para leer peticiones y modificar fichas. Para cambiar el modelo de acceso, prueba usuario anónimo, usuario autenticado sin permisos y administrador.
+- El catálogo público en `catalog/` y la portada llaman a `list_published_catalogue`. Comprueba que retirar la última ficha o guardarla como borrador también retira el enlace de portada al recargar.
+- La compilación genera `dist/admin` y `dist/hosting`. La invitación, la gestión diaria y los destinos de publicación están en [la guía de administración](docs/administracion.md).
