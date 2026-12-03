@@ -26,7 +26,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 ## Requisitos para abrir la fase 1
 
-- [ ] **09 · Publicar privacidad y preferencias de cookies en EN/IT.** Sustituir los enlaces vacíos o sin destino por páginas que expliquen el uso real de datos, proveedores y contacto. Mantener separadas las decisiones de contacto sobre el viaje, suscripción al boletín y medición. **Se acepta cuando** se puede aceptar, rechazar y cambiar la decisión sobre analítica; los formularios funcionan también al rechazarla.
+- [ ] **09 · Publicar privacidad y preferencias de cookies en EN/IT.** Los [avisos en inglés](https://alchimiejourney.com/legal/) y las [notas en italiano](https://alchimiejourney.com/legal/it/) describen formularios, proveedores, derechos y almacenamiento del navegador. Se accede desde los formularios, cada sección pública y el panel. Quedan por confirmar los datos identificativos del titular y los criterios de conservación. Antes de activar la analítica en la tarea 10, ofrecer la posibilidad de aceptar, rechazar y cambiar esa decisión con independencia de los formularios y el boletín.
 
 - [ ] **10 · Configurar Google Analytics.** Acordar la propiedad de GA4 y medir las acciones principales de Offers, el Journal y el libro. Depende de la gestión del consentimiento de la tarea 09. **Se acepta cuando** se verifica que al rechazar no se activa la medición, que al aceptar se registra una sola vez cada acción y que los eventos excluyen correos, nombres, respuestas personales y texto libre. Distinguir clic de reserva confirmada.
 

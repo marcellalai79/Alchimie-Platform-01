@@ -62,6 +62,36 @@ test('the compiled public routes have their own canonical URL, navigation and re
   }
 });
 
+test('public footers, enquiry forms and the admin link to real translated legal sections', () => {
+  const paths = { en:'/legal/', it:'/legal/it/' };
+  const pages = [...sections, ...Object.values(articles), ...Object.values(paths)];
+  const admin = readFileSync(join(__dirname, '../dist/admin/index.html'), 'utf8');
+  for (const [lang, path] of Object.entries(paths)) {
+    const notice = read(join(path, 'index.html'));
+    assert.ok(notice.includes('<html lang="' + lang + '">'));
+    assert.ok(notice.includes('rel="canonical" href="' + origin + path + '"'));
+    assert.ok(notice.includes('href="mailto:info@alchimiejourney.com"'));
+    for (const id of ['terms', 'privacy', 'cookies']) {
+      assert.equal(notice.split('id="' + id + '"').length, 2, 'Expected one destination for #' + id);
+      assert.ok(notice.includes('href="#' + id + '"'));
+      for (const page of pages) {
+        const footer = read(join(page, 'index.html')).match(/<footer class="site-legal">[\s\S]*?<\/footer>/)[0];
+        assert.ok(footer.includes('href="' + path + '?lang=' + lang + '#' + id + '"'), page);
+      }
+    }
+    const privacy = path + '?lang=' + lang + '#privacy';
+    assert.ok(admin.includes('href="' + origin + privacy + '"'));
+    for (const page of ['/', '/offers/', '/journal/']) {
+      const forms = read(join(page, 'index.html')).match(/<form\b[^>]*>[\s\S]*?<\/form>/gi);
+      assert.ok(forms?.length, page);
+      for (const form of forms) {
+        const link = [...form.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => tag).find(tag => attr(tag, 'href') === privacy);
+        assert.ok(link && attr(link, 'target') === '_blank', 'Missing draft-preserving privacy link at ' + page);
+      }
+    }
+  }
+});
+
 test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {
   const aliases = {
     'Alchimie Platform v2.dc.html': '/',

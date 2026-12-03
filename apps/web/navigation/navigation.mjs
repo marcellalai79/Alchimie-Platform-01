@@ -9,6 +9,26 @@ const sections = {
   book: ['/book/', 'The book', 'Il libro'],
   catalog: ['/catalog/', 'Catalogue', 'Catalogo'],
 };
+const legalPaths = { en:'/legal/?lang=en', it:'/legal/it/?lang=it' };
+const legalCopy = {
+  en: { terms:'Legal notice and terms', privacy:'Privacy notice', cookies:'Cookies', newTab:'opens in a new tab' },
+  it: { terms:'Note legali e condizioni', privacy:'Informativa privacy', cookies:'Cookie', newTab:'si apre in una nuova scheda' },
+};
+
+function siteFooter() {
+  const menus = Object.entries(legalCopy).map(([lang, copy]) => {
+    const links = ['terms', 'privacy', 'cookies'].map(id =>
+      `<a href="${legalPaths[lang]}#${id}">${copy[id]}</a>`).join('\n');
+    return `<nav data-legal-lang="${lang}" lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}</nav>`;
+  });
+  return `<footer class="site-legal">${menus.join('\n')}</footer>`;
+}
+
+function privacyLink() {
+  const links = Object.entries(legalCopy).map(([lang, copy]) =>
+    `<a data-legal-lang="${lang}" lang="${lang}" href="${legalPaths[lang]}#privacy" target="_blank" rel="noopener">${copy.privacy} (${copy.newTab})</a>`);
+  return `<div class="form-privacy">${links.join('\n')}</div>`;
+}
 
 function siteHeader(section, lang, alternates) {
   const current = section === 'article' ? 'journal' : section;
@@ -32,6 +52,7 @@ function renderNavigation(html, section, path, lang = 'en') {
   const marker = `<!-- alchimie-site-nav:${section === 'journal' ? 'home' : section} -->`;
   if (!html.includes(marker)) throw new Error('Missing header marker in ' + path);
   const alternates = {};
+  if (section === 'legal') Object.assign(alternates, legalPaths);
   if (section === 'article') {
     for (const match of html.matchAll(/<link rel="alternate" hreflang="(en|it)" href="https:\/\/alchimiejourney\.com(\/journal\/(?:en|it)\/[a-z0-9-]+\/)"\s*\/?>/g)) {
       alternates[match[1]] = match[2];
@@ -53,7 +74,9 @@ function renderNavigation(html, section, path, lang = 'en') {
     .filter(src => !html.includes(`src="${src}"`))
     .map(src => `<script defer src="${src}"></script>`).join('\n');
   return html.replace('</head>', `<link rel="stylesheet" href="/site-nav.css">\n${scripts}\n</head>`)
-    .replace(marker, siteHeader(section, lang, alternates));
+    .replace(marker, siteHeader(section, lang, alternates))
+    .replaceAll('<!-- alchimie-form-privacy -->', privacyLink())
+    .replace('</body>', `${siteFooter()}\n</body>`);
 }
 
 const legacyPages = {
@@ -75,6 +98,9 @@ export async function buildNavigation(directory) {
     await writeFile(file, renderNavigation(html, section, path));
   }
   for (const lang of ['en', 'it']) {
+    const legalPath = legalPaths[lang].split('?')[0];
+    const legalFile = join(directory, legalPath, 'index.html');
+    await writeFile(legalFile, renderNavigation(await readFile(legalFile, 'utf8'), 'legal', legalPath, lang));
     const parent = join(directory, 'journal', lang);
     await mkdir(parent, { recursive: true });
     for (const entry of await readdir(parent, { withFileTypes: true })) {

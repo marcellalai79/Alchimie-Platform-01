@@ -85,6 +85,7 @@ jobs:
           }
           public_files=(
             index.html offers/index.html book/index.html journal/index.html catalog/index.html
+            legal/index.html legal/it/index.html legal/legal.css
             'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
             'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
             site-nav.css site-nav.js legacy-route.js sw.js

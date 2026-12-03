@@ -5,6 +5,7 @@ import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
 import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
 import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from '../apps/web/journal/render.mjs';
+import { buildLegal } from '../apps/web/legal/render.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,6 +23,7 @@ const webFiles = {
   'catalog/index.html': 'catalog/index.html',
   'catalog/catalog.js': 'catalog/catalog.js',
   'catalog/catalog.css': 'catalog/catalog.css',
+  'legal/legal.css': 'legal/legal.css',
   'alchimie-catalog.js': 'catalog/alchimie-catalog.js',
   'alchimie-submissions.js': 'forms/alchimie-submissions.js',
   'site-nav.js': 'navigation/site-nav.js',
@@ -139,6 +141,7 @@ async function buildPublic(staging, config) {
   await checkEditorialMedia(staging, entries);
   await buildCmsPages(staging, entries);
   await buildJournal(staging, entries);
+  await buildLegal(staging);
   await buildNavigation(staging);
 
   // DC uses the existing React globals when they are already loaded. Serve them in

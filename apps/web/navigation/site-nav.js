@@ -10,8 +10,9 @@
     }
   }
   const article = header.dataset.section === 'article';
+  const legal = header.dataset.section === 'legal';
   const url = new URL(location.href);
-  let lang = article ? document.documentElement.lang : url.searchParams.get('lang');
+  let lang = article || legal ? document.documentElement.lang : url.searchParams.get('lang');
   try {
     if (lang !== 'en' && lang !== 'it') lang = localStorage.getItem('alchimie-lang');
     if (lang === 'en' || lang === 'it') localStorage.setItem('alchimie-lang', lang);
@@ -34,12 +35,17 @@
       target.pathname = new URL(link.href).pathname;
       target.searchParams.delete('lang');
     } else {
+      if (legal) target.pathname = new URL(link.href).pathname;
       target.searchParams.set('lang', code);
     }
     link.href = target.pathname + target.search + target.hash;
     if (lang === code) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   }
+  // An in-page link can move to another legal section after the header is hydrated.
+  if (legal) window.addEventListener('hashchange', () => {
+    for (const link of header.querySelectorAll('[data-language]')) link.hash = location.hash;
+  });
   const catalog = header.querySelector('[data-site-link="catalog"]');
   if (header.dataset.section === 'catalog') {
     // The catalogue page already reads its first page, including empty/retry states.
