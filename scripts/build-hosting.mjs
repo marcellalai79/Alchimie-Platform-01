@@ -2,6 +2,8 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildNavigation } from './hosting/navigation.mjs';
+import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
+import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from './hosting/journal.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
@@ -23,17 +25,6 @@ const images = [
   'retreat-480.webp', 'retreat-800.webp', 'retreat-1200.webp',
   'travel-480.webp', 'travel-800.webp', 'travel-1200.webp',
 ];
-
-function isPublicKey(key) {
-  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return true;
-  const parts = key.split('.');
-  if (parts.length !== 3) return false;
-  try {
-    return JSON.parse(Buffer.from(parts[1], 'base64url')).role === 'anon';
-  } catch {
-    return false;
-  }
-}
 
 function bookAmazonUrl() {
   const value = process.env.BOOK_AMAZON_URL?.trim();
@@ -73,18 +64,56 @@ async function copyAsset(staging, relative, source = relative) {
   await copyFile(path, target);
 }
 
+// A release must contain every local editorial photo used by its HTML and srcset.
+async function checkEditorialMedia(staging, entries) {
+  const required = new Set();
+  for (const { document } of entries) {
+    for (const field of ['image', 'founderImage']) {
+      const { src, srcset } = photo(document[field]);
+      const variants = srcset ? srcset.split(', ').map(candidate => candidate.split(' ')[0]) : [];
+      for (const address of [src, ...variants]) {
+        if (!address) continue;
+        const url = new URL(address, 'https://alchimiejourney.com');
+        if (url.origin !== 'https://alchimiejourney.com' || !/^\/(media|assets)\//.test(url.pathname)) continue;
+        const parts = url.pathname.slice(1).split('/').map(decodeURIComponent);
+        if (parts.some(part => !part || part === '.' || part === '..' || /[\\/]/.test(part))) {
+          throw new Error('Invalid editorial image path at ' + url.pathname);
+        }
+        required.add(parts.join('/'));
+      }
+    }
+  }
+  for (const path of required) {
+    const stat = await lstat(join(staging, path)).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      throw new Error('Missing editorial photo in the Hosting build: ' + path);
+    });
+    if (!stat.isFile()) throw new Error('Expected an editorial photo at ' + path);
+  }
+}
+
 async function buildPublic(staging, config) {
   for (const relative of [...files, ...images.map(name => join('assets', name))]) {
     await copyAsset(staging, relative);
   }
-  await buildJournal(staging);
-  await buildNavigation(staging);
+  const { entries, contentRevision } = process.argv.includes('--sync-cms')
+    ? await readPublishedContent(config)
+    : await readInitialContent();
   if (process.argv.includes('--sync-media')) {
     const { revision, files } = await syncPublishedMedia(staging, config);
-    const state = { release: process.env.GITHUB_SHA || null, revision };
+    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision };
     await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
     console.log('Prepared ' + files.length + ' images from web-media.');
+  } else {
+    // These are the originals and responsive widths used by the initial editorial edition.
+    const originals = images.filter(name => name === 'alchimie-hero.jpg' || name === 'hero-sand.jpg' ||
+      /^(founder|retreat|travel)-[0-9]+\.webp$/.test(name));
+    for (const name of originals) await copyAsset(staging, 'media/' + name, 'assets/' + name);
   }
+  await checkEditorialMedia(staging, entries);
+  await buildCmsPages(staging, entries);
+  await buildJournal(staging, entries);
+  await buildNavigation(staging);
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
@@ -100,7 +129,7 @@ async function buildPublic(staging, config) {
 }
 
 async function buildAdmin(staging) {
-  for (const file of ['index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js']) {
+  for (const file of ['index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'cms.js', 'cms-fields.js']) {
     await copyAsset(staging, file, join('admin', file));
   }
   await copyAsset(staging, 'assets/alchimie-3c-wordmark-mauve.png');

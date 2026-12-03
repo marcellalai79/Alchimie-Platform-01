@@ -1,0 +1,461 @@
+import { rpc, uploadPhoto } from './api.js';
+import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.js';
+
+const locales = ['en', 'it'];
+const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const sequence = ['home', 'offers', 'offer', 'book', 'article'];
+const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(text, onClick, className = 'secondary') {
+  const node = el('button', text, className);
+  node.type = 'button';
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+function group(legend, className = 'copy-group') {
+  const node = el('fieldset', undefined, className);
+  node.append(el('legend', legend));
+  return node;
+}
+
+export function createCms(root, { t, language, feedback, handleError, lock }) {
+  let records = [];
+  let editing = null;
+  let contentLang = 'en';
+  let dirty = false;
+  let preview = false;
+  let pending = false;
+  let loading = false;
+  let loaded = false;
+  let loadId = 0;
+  let pendingUpload = null;
+  let lastFocus = null;
+  const name = key => fieldName(key, language());
+  const canLeave = () => !dirty || window.confirm(t('confirmDiscard'));
+
+  function reset() {
+    records = [];
+    editing = null;
+    preview = dirty = loading = loaded = pending = false;
+    pendingUpload = lastFocus = null;
+    loadId++;
+    root.replaceChildren();
+  }
+
+  async function load(isCurrent = () => true) {
+    const requestId = ++loadId;
+    const current = () => requestId === loadId && isCurrent();
+    loading = true;
+    loaded = false;
+    render();
+    try {
+      const result = await rpc('admin_list_cms_items');
+      if (!current()) return;
+      if (!Array.isArray(result)) throw new Error('requestFailed');
+      records = result;
+      loaded = true;
+    } catch (error) {
+      if (current()) handleError(error);
+    } finally {
+      if (current()) {
+        loading = false;
+        render();
+      }
+    }
+  }
+
+  function title(row) {
+    if (!['offer', 'article'].includes(row.kind)) return t(row.kind);
+    return row.draft[language()]?.title || row.draft.en?.title || row.item_key || t(row.kind === 'offer' ? 'newOffer' : 'newArticle');
+  }
+
+  function open(row) {
+    editing = structuredClone(row);
+    if (['offer', 'article'].includes(row.kind)) {
+      const schema = makeDocument(row.kind);
+      editing.draft = { ...schema, ...editing.draft, en: { ...schema.en, ...editing.draft.en }, it: { ...schema.it, ...editing.draft.it } };
+    }
+    contentLang = language();
+    preview = dirty = false;
+    pendingUpload = null;
+    lastFocus = row.item_key;
+    feedback();
+    render(true);
+  }
+
+  function create(kind) {
+    const orders = records.filter(row => row.kind === kind).map(row => row.draft.order || 0);
+    open({ kind, item_key: '', revision: 0, draft: makeDocument(kind, Math.max(0, ...orders) + 1), published: null });
+  }
+
+  function back() {
+    if (pending || !canLeave()) return;
+    editing = null;
+    pendingUpload = null;
+    preview = dirty = false;
+    feedback();
+    render();
+    const previous = [...root.querySelectorAll('[data-item]')].find(node => node.dataset.item === lastFocus);
+    (previous || root.querySelector('h1')).focus();
+  }
+
+  function status(row) {
+    if (!row.published) return t('draft');
+    return t(JSON.stringify(row.published) === JSON.stringify(row.draft) ? 'published' : 'changedDraft');
+  }
+
+  function list() {
+    const head = el('div', undefined, 'section-head');
+    const heading = el('h1', t('cms'));
+    heading.tabIndex = -1;
+    const actions = el('div', undefined, 'actions');
+    const refresh = button(t('refresh'), () => { feedback(); void load(() => !root.hidden && !editing); });
+    refresh.disabled = loading;
+    actions.append(refresh, button(t('newOffer'), () => create('offer'), 'primary'), button(t('newArticle'), () => create('article'), 'primary'));
+    for (const control of actions.children) control.disabled = loading;
+    head.append(heading, actions);
+    const rows = el('div', undefined, 'records');
+    if (loading || (loaded && !records.length)) rows.append(el('p', t(loading ? 'loading' : 'noContent'), 'empty'));
+    const sorted = [...records].sort((a, b) => sequence.indexOf(a.kind) - sequence.indexOf(b.kind) || (a.draft.order || 0) - (b.draft.order || 0) || a.item_key.localeCompare(b.item_key));
+    if (loaded) for (const row of sorted) {
+      const item = el('article', undefined, 'record place-record');
+      const copy = el('div');
+      copy.append(el('h2', title(row)), el('p', [t(row.kind), status(row)].join(' · '), 'meta'));
+      const edit = button(t('edit'), () => open(row));
+      edit.setAttribute('aria-label', t('edit') + ' · ' + title(row));
+      edit.dataset.item = row.item_key;
+      item.append(copy, edit);
+      rows.append(item);
+    }
+    root.append(head, rows);
+  }
+
+  function setValue(object, key, value) {
+    object[key] = value;
+    dirty = true;
+  }
+
+  function input(object, key, labelKey = key, options = {}) {
+    const value = object[key] ?? '';
+    const label = el('label');
+    const caption = el('span', name(labelKey));
+    const textArea = multiline.has(labelKey) || (typeof value === 'string' && value.length > 100 && !options.type);
+    const control = el(textArea ? 'textarea' : 'input');
+    const type = options.type || (key === 'order' ? 'number' : key === 'starts_on' || key === 'ends_on' ? 'date' : typeof value === 'boolean' ? 'checkbox' : 'text');
+    if (!textArea) control.type = type;
+    control.name = String(labelKey);
+    control.readOnly = Boolean(options.readOnly);
+    if (options.lang) control.lang = options.lang;
+    if (type === 'checkbox') {
+      label.className = 'checkbox';
+      control.checked = value;
+      label.append(control, caption);
+    } else {
+      control.value = value;
+      if (type === 'number') { control.min = '0'; control.step = '1'; }
+      label.append(caption, control);
+    }
+    if (options.hint) label.append(el('small', t(options.hint), 'hint'));
+    control.addEventListener('input', () => setValue(object, key, type === 'checkbox' ? control.checked : type === 'number' ? control.valueAsNumber || 0 : control.value));
+    return label;
+  }
+
+  function arrayInput(owner, key, locale) {
+    const fieldset = group(name(key), 'cms-array');
+    fieldset.dataset.list = key;
+    const items = owner[key];
+    const add = button(t('addRow'), () => {
+      items.push(newRow(key));
+      dirty = true;
+      draw();
+      fieldset.querySelector('.cms-repeat:last-of-type input, .cms-repeat:last-of-type textarea')?.focus();
+    });
+    add.setAttribute('aria-label', t('addRow') + ' · ' + name(key));
+    function draw() {
+      fieldset.replaceChildren(el('legend', name(key)));
+      items.forEach((value, i) => {
+        const row = group(name(key) + ' · ' + (i + 1), 'cms-repeat');
+        if (key === 'editions') {
+          for (const field of ['id', 'label', 'starts_on', 'ends_on']) row.append(input(value, field));
+        } else if (Array.isArray(value)) {
+          const keys = key === 'sections' ? ['heading', 'body'] : ['factLabel', 'factValue'];
+          keys.forEach((field, j) => row.append(input(value, j, field, { lang: locale })));
+        } else {
+          row.append(input(items, i, 'option', { lang: locale }));
+        }
+        const remove = button(t('removeRow'), () => {
+          items.splice(i, 1);
+          dirty = true;
+          draw();
+          add.focus();
+        }, 'quiet');
+        remove.setAttribute('aria-label', t('removeRow') + ' · ' + name(key) + ' ' + (i + 1));
+        row.append(remove);
+        fieldset.append(row);
+      });
+      fieldset.append(add);
+    }
+    draw();
+    return fieldset;
+  }
+
+  async function sendPhoto() {
+    const job = pendingUpload;
+    if (!job || pending) return;
+    withLock(true);
+    feedback('uploadingPhoto');
+    try {
+      const address = await uploadPhoto(job.file, job.id, job.retried);
+      setValue(editing.draft, job.key, new URL(address).pathname);
+      pendingUpload = null;
+      feedback('uploadedPhoto');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403 || error.message === 'expired') handleError(error);
+      else if (['photoSize', 'photoType'].includes(error.message)) { pendingUpload = null; feedback(error.message, 'error'); }
+      else { job.retried = true; feedback('photoUploadFailed', 'error'); }
+    } finally {
+      withLock(false);
+      if (editing) render();
+    }
+  }
+
+  function photo(key) {
+    const wrapper = el('div', undefined, 'photo-upload');
+    const field = input(editing.draft, key, key, { hint: 'imageHint' });
+    field.querySelector('input').addEventListener('input', () => {
+      if (pendingUpload?.key === key) pendingUpload = null;
+    });
+    const label = el('label', t('uploadPhoto') + ' · ' + name(key));
+    const file = el('input');
+    file.type = 'file';
+    file.accept = 'image/jpeg,image/png,image/webp';
+    file.addEventListener('change', () => {
+      if (!file.files[0]) return;
+      pendingUpload = { key, file: file.files[0], id: crypto.randomUUID(), retried: false };
+      void sendPhoto();
+    });
+    label.append(file, el('small', t('photoHint'), 'hint'));
+    wrapper.append(field, label);
+    if (pendingUpload?.key === key && pendingUpload.retried) wrapper.append(button(t('retry'), sendPhoto));
+    return wrapper;
+  }
+
+  function languageSwitch() {
+    const bar = el('div', undefined, 'languages');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', t('editLanguage'));
+    for (const locale of locales) {
+      const toggle = button(locale === 'en' ? 'English' : 'Italiano', () => {
+        contentLang = locale;
+        render();
+        root.querySelector('[data-copy-lang="' + locale + '"]').focus();
+      }, 'quiet');
+      toggle.lang = locale;
+      toggle.dataset.copyLang = locale;
+      toggle.setAttribute('aria-pressed', String(locale === contentLang));
+      bar.append(toggle);
+    }
+    return bar;
+  }
+
+  function editFields() {
+    const form = el('form');
+    form.noValidate = true;
+    form.addEventListener('submit', event => { event.preventDefault(); void save('draft'); });
+    const fields = el('fieldset');
+    fields.disabled = pending;
+    fields.append(el('legend', t('cms'), 'sr'));
+    const shared = group(t('sharedSettings'), 'publication');
+    const idLabel = el('label', t('identifier'));
+    const id = el('input');
+    id.name = 'item_key';
+    id.readOnly = editing.revision > 0;
+    id.maxLength = 96;
+    id.value = editing.item_key;
+    id.addEventListener('input', () => setValue(editing, 'item_key', id.value));
+    idLabel.append(id);
+    if (!id.readOnly) idLabel.append(el('small', t('idHint'), 'hint'));
+    shared.append(idLabel);
+    for (const key of ['order', 'booking', 'waitlist', 'editions', 'image', 'founderImage']) {
+      if (!(key in editing.draft) && key !== 'image') continue;
+      if (key === 'image' || key === 'founderImage') shared.append(photo(key));
+      else if (key === 'editions') shared.append(arrayInput(editing.draft, key));
+      else shared.append(input(editing.draft, key));
+    }
+    const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
+    const content = editing.draft[contentLang];
+    // Preserve all migrated fields, including uncommon copy in legacy singleton pages.
+    const preferred = ['title', 'sub', 'no', 'lede', 'desc', 'facts', 'homeSub', 'homePrice', 'homeDesc', 'description', 'path', 'opening', 'sections', 'closing', 'photo', 'heading', 'h1a', 'h1b', 'heroDek', 'titleA', 'titleB', 'dek'];
+    const keys = [...new Set([...preferred, ...Object.keys(content)])].filter(key => key in content);
+    for (const key of keys) {
+      if (Array.isArray(content[key])) { local.append(arrayInput(content, key, contentLang)); continue; }
+      const stablePath = key === 'path' && Boolean(editing.paths_locked || editing.published?.[contentLang]?.path);
+      local.append(input(content, key, key, { lang: contentLang, readOnly: stablePath,
+        hint: key === 'closing' ? 'closingHint' : key === 'path' && !stablePath ? 'articlePathHint' : '' }));
+    }
+    fields.append(languageSwitch(), local, shared);
+    const actions = el('div', undefined, 'editor-actions');
+    const draft = el('button', t('saveDraft'), 'secondary');
+    draft.type = 'submit';
+    actions.append(draft, button(t('publishCms'), () => save('publish'), 'primary'));
+    if (editing.published && ['offer', 'article'].includes(editing.kind)) actions.append(button(t('unpublishCms'), () => save('unpublish'), 'danger'));
+    fields.append(actions);
+    form.append(fields);
+    return form;
+  }
+
+  function previewText() {
+    const panel = el('article', undefined, 'cms-preview');
+    panel.lang = contentLang;
+    const content = editing.draft[contentLang];
+    const photoUrl = safePhoto(editing.draft.image);
+    if (photoUrl) {
+      const photo = el('img');
+      photo.src = photoUrl;
+      photo.alt = content.photo || '';
+      panel.append(photo);
+    }
+    panel.append(el('h2', content.heading || (content.h1a || '') + (content.h1b || '') || (content.titleA || '') + (content.titleB || '') || content.title || t(editing.kind)));
+    const copyKeys = {
+      home: ['heroDek', 'ctaOffers', 'ctaJournal', 'offeringsDek', 'consultSummary', 'founderTitle', 'founderBody'],
+      offers: ['dek', 'quote', 'quoteAttr', 'founderBody', 'closeDek'],
+      book: ['intro', 'author', 'availability', 'retreat'],
+      offer: ['sub', 'lede', 'desc', 'facts', 'homePrice'],
+      article: ['description', 'opening', 'sections', 'closing']
+    };
+    for (const key of copyKeys[editing.kind]) {
+      const value = content[key];
+      if (!value) continue;
+      if (Array.isArray(value)) {
+        for (const [heading, text] of value) panel.append(el('h3', heading), el('p', text));
+      } else {
+        const paragraph = el('p');
+        if (key === 'closing') {
+          const fragments = value.split(/(\[[^\]\n]+\]\(\/[^)\n]+\))/g);
+          for (const fragment of fragments) {
+            const match = /^\[([^\]]+)\]\((\/[^)]+)\)$/.exec(fragment);
+            if (!match) { paragraph.append(fragment); continue; }
+            let url;
+            try { url = new URL(match[2], 'https://alchimiejourney.com'); } catch {}
+            if (url?.origin !== 'https://alchimiejourney.com') { paragraph.append(match[1]); continue; }
+            const a = el('a', match[1]);
+            a.href = url.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            paragraph.append(a);
+          }
+        } else paragraph.textContent = value;
+        panel.append(paragraph);
+      }
+    }
+    return panel;
+  }
+
+  function render(focusHeading = false) {
+    root.replaceChildren();
+    if (!editing) { list(); return; }
+    root.classList.add('editor');
+    const head = el('div', undefined, 'section-head');
+    const heading = el('h1', title(editing)); heading.tabIndex = -1;
+    const controls = el('div', undefined, 'actions');
+    controls.append(button(t('returnContent'), back), button(t(preview ? 'resumeEditing' : 'preview'), () => {
+      preview = !preview;
+      render(true);
+    }));
+    head.append(heading, controls);
+    root.append(head);
+    if (preview) root.append(languageSwitch(), previewText());
+    else root.append(editFields());
+    for (const control of controls.children) control.disabled = pending;
+    if (focusHeading) heading.focus();
+  }
+
+  function withLock(value) {
+    pending = value;
+    lock(value);
+    for (const control of root.querySelectorAll('button, form > fieldset')) control.disabled = value;
+  }
+
+  function validateCopy(doc) {
+    const required = {
+      home: ['h1a', 'h1b', 'heroDek'], offers: ['titleA', 'titleB', 'dek'], book: ['heading', 'title', 'intro'],
+      offer: ['title', 'sub', 'lede', 'desc'], article: ['title', 'description', 'opening', 'sections', 'closing', 'path']
+    };
+    for (const locale of locales) {
+      const fields = doc[locale];
+      for (const key of required[editing.kind]) {
+        const value = fields[key];
+        const empty = Array.isArray(value) ? !value.length : !value?.trim();
+        if (!empty) continue;
+        contentLang = locale;
+        render();
+        feedback('invalidCms', 'error');
+        const field = key === 'sections' ? root.querySelector('[data-list="sections"] > button') : root.querySelector('[name="' + key + '"]');
+        if (field) {
+          field.focus();
+          if (field.setCustomValidity && field.tagName !== 'BUTTON') {
+            field.setCustomValidity(t('required'));
+            field.reportValidity();
+          }
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+
+  async function save(action) {
+    if (pending || !editing) return;
+    if (pendingUpload) { feedback('photoUploadFailed', 'error'); return; }
+    if (action === 'unpublish' && !window.confirm(t('confirmWithdraw'))) return;
+    const doc = structuredClone(editing.draft);
+    for (const field of ['image', 'founderImage']) if (doc[field] === '') delete doc[field];
+    const key = editing.item_key || slug(doc.en.title || doc.it.title || '');
+    if (!pattern.test(key)) {
+      feedback('idInvalid', 'error');
+      root.querySelector('[name="item_key"]').focus();
+      return;
+    }
+    if (editing.kind === 'article') {
+      for (const locale of locales) {
+        const local = doc[locale];
+        if (!local.path && local.title) local.path = '/journal/' + locale + '/' + (slug(local.title) || key) + '/';
+      }
+    }
+    if (action === 'publish' && !validateCopy(doc)) return;
+    if (action === 'publish' && doc.editions?.some(item => item.starts_on && item.ends_on && item.ends_on < item.starts_on)) {
+      feedback('invalidDates', 'error');
+      root.querySelector('[name="ends_on"]')?.focus();
+      return;
+    }
+    const previousNotice = action === 'draft' ? 'savedDraft' : action === 'publish' ? 'publishedCms' : 'withdrawnCms';
+    withLock(true);
+    feedback('saving');
+    try {
+      const saved = await rpc('admin_save_cms_item', { item_kind: editing.kind, item_key: key, expected_revision: editing.revision, document: doc, action });
+      if (!saved?.revision || !saved.draft) throw new Error('requestFailed');
+      const index = records.findIndex(row => row.kind === saved.kind && row.item_key === saved.item_key);
+      if (index < 0) records.push(saved);
+      else records[index] = saved;
+      editing = structuredClone(saved);
+      lastFocus = saved.item_key;
+      dirty = false;
+      feedback(previousNotice);
+    } catch (error) {
+      if (error.status === 409 || error.code === 'PT409') feedback('cmsConflict', 'error');
+      else if (error.code === '22023') feedback('invalidCms', 'error');
+      else handleError(error);
+    } finally {
+      withLock(false);
+      if (editing) render();
+    }
+  }
+
+  return { load, render, reset, canLeave };
+}

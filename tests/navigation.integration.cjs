@@ -1,4 +1,4 @@
-// Run after building the public site. Exercise the exact files Firebase receives.
+// Run after an offline build with the imported editorial edition. Production smoke checks enumerate the articles in that release.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { existsSync, readFileSync } = require('node:fs');

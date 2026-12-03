@@ -30,15 +30,20 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Test the clients and media sync
+      - name: Test the clients, CMS and media sync
         run: node --test tests/*.test.cjs
-      - name: Build the static site
+      - name: Build the static site with the offline editorial edition
         env:
           SUPABASE_URL: https://ci.example.invalid
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
         run: node scripts/build-hosting.mjs --require-config
       - name: Verify public routes, navigation and historical links
         run: node --test tests/navigation.integration.cjs
+      - name: Verify the deployed admin editor modules
+        working-directory: dist/admin
+        run: |
+          node --check cms.js
+          node --check cms-fields.js
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: '3.5.0'

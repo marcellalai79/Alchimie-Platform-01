@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alchimie Offers · Retreats &amp; journeys</title>
-<meta name="description" content="Explore Earth to Heart and The Alchimie Immersion. Ask about a place or join the waiting list for a future retreat.">
+<title>__CMS_TITLE__</title>
+<meta name="description" content="__CMS_DESCRIPTION__">
 <script src="/alchimie-config.js"></script>
 <script src="/alchimie-submissions.js"></script>
-<script src="/alchimie-offers.js"></script>
+<!--cms:data-->
 <script src="/support.js"></script>
 </head>
 <body>
@@ -44,16 +44,16 @@ section[id]{scroll-margin-top:8rem}
 <div style="font-family:'Jost',sans-serif;color:#342A2B;background:#F5F7F7;-webkit-font-smoothing:antialiased;overflow-x:clip">
 
   <section style="position:relative;min-height:min(88svh,820px);display:flex;background:#342A2B;color:#F5F7F7;overflow:hidden;isolation:isolate">
-    <img class="hero-photo" src="/assets/hero-sand.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12)">
+    <img class="hero-photo" sc-camel-src="{{ heroImage }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.8) brightness(1.01) sepia(.12)">
     <div style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,15,13,.5) 0%,rgba(20,15,13,.12) 30%,rgba(20,15,13,.1) 55%,rgba(20,15,13,.72) 100%)"></div>
     <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:60px;padding:clamp(30px,5vw,54px) clamp(24px,5vw,64px) clamp(36px,6vw,64px)">
       <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:16px;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase">
         <span style="opacity:.85;justify-self:start">{{ t.heroLeft }}</span>
         <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vw,22px)">
           <img src="/assets/alchimie-3c-wordmark-cream.png" alt="Alchimie" style="width:clamp(140px,26vw,360px);height:auto;display:block;filter:drop-shadow(0 3px 16px rgba(0,0,0,.4))">
-          <span style="font-family:'Jost';font-weight:400;font-size:clamp(8px,1.1vw,12px);letter-spacing:.5em;text-transform:uppercase;color:#F5F0E8;text-shadow:0 2px 12px rgba(0,0,0,.45);margin-top:clamp(-14px,-1.4vw,-6px);padding-left:.5em">A soulful journey</span>
+          <span style="font-family:'Jost';font-weight:400;font-size:clamp(8px,1.1vw,12px);letter-spacing:.5em;text-transform:uppercase;color:#F5F0E8;text-shadow:0 2px 12px rgba(0,0,0,.45);margin-top:clamp(-14px,-1.4vw,-6px);padding-left:.5em">{{ heroTagline }}</span>
         </div>
-        <span style="opacity:.85;justify-self:end">Est. MMXXVI</span>
+        <span style="opacity:.85;justify-self:end">{{ established }}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px">
       <div style="max-width:640px">
@@ -64,7 +64,7 @@ section[id]{scroll-margin-top:8rem}
           <sc-for list="{{ jumpLinks }}" as="j" hint-placeholder-count="2">
             <a href="{{ j.href }}" style="font-family:'Jost';font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:15px 26px;border:1px solid rgba(245,247,247,.7);color:#F5F7F7" style-hover="background:#F5F7F7;color:#342A2B">{{ j.label }}</a>
           </sc-for>
-          <button type="button" class="hero-enquiry" onClick="{{ openGeneral }}">{{ t.navCta }}</button>
+          <sc-if value="{{ canEnquire }}"><button type="button" class="hero-enquiry" onClick="{{ openGeneral }}">{{ t.navCta }}</button></sc-if>
         </div>
       </div>
       </div>
@@ -76,8 +76,8 @@ section[id]{scroll-margin-top:8rem}
       <div style="max-width:1280px;margin:0 auto;padding:clamp(56px,9vw,120px) clamp(24px,5vw,64px);display:flex;flex-wrap:wrap;flex-direction:{{ o.dir }};gap:clamp(32px,6vw,88px);align-items:center">
         <div style="flex:1 1 380px;position:relative;overflow:hidden;aspect-ratio:4/5;max-height:760px">
           <!-- Defer image URLs until the template runtime resolves this offer. -->
-          <img loading="lazy" decoding="async" sc-camel-src="{{ o.imageBase }}-800.webp"
-               sc-camel-src-set="{{ o.imageBase }}-480.webp 480w, {{ o.imageBase }}-800.webp 800w, {{ o.imageBase }}-1200.webp 1200w"
+          <img loading="lazy" decoding="async" sc-camel-src="{{ o.image }}"
+               sc-camel-src-set="{{ o.imageSet }}"
                sizes="auto, (max-width: 905px) 90vw, (max-width: 1280px) 42vw, 540px" alt="{{ o.title }}" style="width:100%;height:100%;object-fit:cover;display:block;filter:{{ o.filter }}">
         </div>
         <div style="flex:1 1 380px;min-width:0">
@@ -95,8 +95,8 @@ section[id]{scroll-margin-top:8rem}
             </sc-for>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-            <button class="offer-enquiry" onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button>
-            <sc-if value="{{ showWait }}" hint-placeholder-val="{{ true }}"><button class="offer-waitlist" onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
+            <sc-if value="{{ o.booking }}"><button class="offer-enquiry" onClick="{{ o.enquire }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 32px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.enquire }}</button></sc-if>
+            <sc-if value="{{ o.waitlist }}" hint-placeholder-val="{{ true }}"><button class="offer-waitlist" onClick="{{ o.wait }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:15px 30px;border:1px solid #342A2B;background:transparent;color:#342A2B;cursor:pointer" style-hover="background:#342A2B;color:#FBFDFD">{{ t.waitlist }}</button></sc-if>
           </div>
         </div>
       </div>
@@ -105,8 +105,8 @@ section[id]{scroll-margin-top:8rem}
 
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));border-bottom:1px solid rgba(52,42,43,.14)">
     <div style="min-height:min(70vh,520px);overflow:hidden">
-      <img loading="lazy" decoding="async" sc-camel-src="/assets/founder-800.webp"
-           sc-camel-src-set="/assets/founder-480.webp 480w, /assets/founder-800.webp 800w, /assets/founder-1200.webp 1200w, /assets/founder-1600.webp 1600w"
+      <img loading="lazy" decoding="async" sc-camel-src="{{ founderImage }}"
+           sc-camel-src-set="{{ founderImageSet }}"
            sizes="auto, (max-width: 639px) 100vw, 50vw" width="800" height="800" alt="" style="width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)">
     </div>
     <div style="display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vw,100px)">
@@ -126,7 +126,7 @@ section[id]{scroll-margin-top:8rem}
     <h2 style="font-family:'Bodoni Moda',serif;font-weight:560;font-size:clamp(30px,4.8vw,58px);line-height:1.08;margin:0 0 26px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.closeTitleA }}{{ t.closeTitleB }}</h2>
     <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 26px"></div>
     <p style="font-family:'Libre Caslon Text',serif;font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty">{{ t.closeDek }}</p>
-    <button onClick="{{ openGeneral }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 34px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.closeCta }}</button>
+    <sc-if value="{{ canEnquire }}"><button onClick="{{ openGeneral }}" style="font-family:'Jost';font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:16px 34px;background:#342A2B;color:#FBFDFD;border:none;cursor:pointer" style-hover="background:#854C57">{{ t.closeCta }}</button></sc-if>
   </section>
 
   <footer style="background:#342A2B;color:#F5F7F7">
@@ -176,7 +176,7 @@ section[id]{scroll-margin-top:8rem}
                     </sc-for>
                   </div>
                   <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid rgba(52,42,43,.24);margin-bottom:14px">
-                    <button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button>
+                    <sc-if value="{{ showBooking }}"><button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button></sc-if>
                     <sc-if value="{{ showWait }}"><button type="button" aria-pressed="{{ enqIsWait }}" onClick="{{ setWaitMode }}" style="font-family:'Jost';font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;padding:13px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button></sc-if>
                   </div>
                   <p style="font-family:'Libre Caslon Text',serif;font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
@@ -187,6 +187,15 @@ section[id]{scroll-margin-top:8rem}
                       <input type="tel" name="phone" value="{{ draft.phone }}" aria-label="{{ t.phone }}" onChange="{{ updateDraft }}" placeholder="{{ t.phone }}" style="font-family:'Jost';font-size:13px;padding:13px 16px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
                     </sc-if>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
+                      <sc-if value="{{ hasEditions }}">
+                      <label style="display:flex;flex-direction:column;gap:6px">
+                        <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ editionLabel }}</span>
+                        <select name="editionId" value="{{ draft.editionId }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
+                          <option value="">{{ anyEdition }}</option>
+                          <sc-for list="{{ editions }}" as="edition"><option value="{{ edition.id }}">{{ edition.label }}</option></sc-for>
+                        </select>
+                      </label>
+                      </sc-if>
                       <label style="display:flex;flex-direction:column;gap:6px">
                         <span style="font-family:'Jost';font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6">{{ t.season }}</span>
                         <select name="season" value="{{ draft.season }}" onChange="{{ updateDraft }}" style="font-family:'Jost';font-size:13px;padding:12px 14px;border:1px solid rgba(52,42,43,.24);background:transparent;color:#342A2B;border-radius:0">
@@ -228,90 +237,11 @@ section[id]{scroll-margin-top:8rem}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;defaultLang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;en&quot;,&quot;it&quot;],&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;'en'|'it'&quot;,&quot;section&quot;:&quot;Content&quot;},&quot;showWaitlist&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Content&quot;},&quot;listEndpoint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mailing list&quot;}}">
-const OFFERS = [
-  { ...window.AlchimieOffers.retreat, imageBase:'/assets/retreat', filter:'saturate(.8) brightness(1.01) sepia(.12)' },
-  { ...window.AlchimieOffers.immersion, imageBase:'/assets/travel', filter:'grayscale(1) contrast(1.05)' },
-];
-const COPY = {
-  en:{
-    pageTitle:'Alchimie Offers · Retreats & journeys', navCta:'Enquire', heroLeft:'Retreats · Travel', label:'Alchimie Offers',
-    titleA:'Two ways to travel ', titleB:'with us.',
-    dek:'A signature retreat and a curated travel journey, each held personally by the founder for a small circle.',
-    platformHome:'Alchimie platform', enquire:'Request a place', waitlist:'Join the waiting list',
-    offers:[
-      { no:'N°01', sub:'Signature Retreat', lede:'Five days of somatic immersion.',
-        desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.',
-        facts:[['Duration','5 days'],['From','€2,400'],['Practice','Breathwork · Movement · Ceremony'],['Held for','A small circle']] },
-      { no:'N°02', sub:'Curated Travel Retreat', lede:'One hand-chosen destination, travelled together.',
-        desc:'We travel together to a hand-chosen destination. Land, practice, and presence — woven into one unforgettable arc.',
-        facts:[['Duration','8 days'],['From','€4,900'],['Woven from','Land · Practice · Presence'],['Held for','A small circle']] },
-    ],
-    founderLabel:'The Founder',
-    quote:'"The body never lies. It knows where it needs to rest, what it needs to feel, and when it is finally home."',
-    quoteAttr:'— The Founder',
-    founderBody:'Holistic wellness curator, yoga and somatic movement teacher. Earth to Heart is the somatic method she brings to her retreats. She chooses each destination and leads the groups herself.',
-    bookLink:'Discover the Earth to Heart book', consultLink:'The Conversation · €90', closeLabel:'A Personal Invitation', closeTitleA:'Not sure which ', closeTitleB:'is yours?',
-    closeDek:'Write to the founder about dates, availability or the practice.',
-    closeCta:'Write to the Founder',
-    fieldName:'Your name', fieldEmail:'Email address', phone:'Phone (optional)', season:'Preferred season', guests:'Travelling as',
-    seasons:['Spring 2027','Summer 2027','Autumn 2027','Winter 2027','I am flexible'], guestOpts:['Alone','With a partner','A small group'],
-    introEnquire:'Tell the founder when you would like to travel. She will contact you about availability and the steps to confirm a place.',
-    introWait:'Join the list for this journey to hear from the founder when dates or places become available.',
-    msgEnquire:'What draws you to this journey?', msgWait:'Anything we should know?',
-    ctaEnquire:'Send place request', ctaWait:'Join the Waiting List',
-    consent:'I agree to be contacted about this journey. No newsletters unless I ask.',
-    note:'No payment is taken at this stage.',
-    doneEnquire:'Request received.', doneWait:'You are on the list.',
-    bodyEnquire:'The founder will email you about availability and how to confirm your place.',
-    bodyWait:'The founder will email you when a date or place becomes available for this journey.',
-    close:'Close', emailErr:'Please enter a valid email address.',
-    consentErr:'Please agree to be contacted about this journey before sending your request.',
-    deliveryErr:'We could not confirm delivery. Try again or email us at', sending:'Sending…',
-    footerLine:'A curator of transformative wellness destinations — handpicked with embodied intention.',
-    letterLabel:'The Alchimie Letter', letterBody:'One place, one ritual, one date. Once a month, from the editors.', letterCta:'Subscribe', letterDone:'Thank you. You are on the list.',
-    footerCopy:'a soulful journey — Vol. 01, MMXXVI',
-  },
-  it:{
-    pageTitle:'Alchimie Offers · Ritiri e viaggi', navCta:'Contatti', heroLeft:'Ritiri · Viaggi', label:'Alchimie Offers',
-    titleA:'Due modi per viaggiare ', titleB:'con noi.',
-    dek:'Un ritiro e un viaggio, entrambi guidati personalmente dalla fondatrice per un piccolo cerchio.',
-    platformHome:'Piattaforma Alchimie', enquire:'Richiedi un posto', waitlist:'Lista d’attesa',
-    offers:[
-      { no:'N°01', sub:'Ritiro Earth to Heart', lede:'Cinque giorni di immersione somatica.',
-        desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.',
-        facts:[['Durata','5 giorni'],['Da','€2.400'],['Pratica','Respiro · Movimento · Cerimonia'],['Per','Un piccolo cerchio']] },
-      { no:'N°02', sub:'Viaggio con la fondatrice', lede:'Una destinazione scelta a mano, vissuta insieme.',
-        desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.',
-        facts:[['Durata','8 giorni'],['Da','€4.900'],['Intreccio','Terra · Pratica · Presenza'],['Per','Un piccolo cerchio']] },
-    ],
-    founderLabel:'La Fondatrice',
-    quote:'«Il corpo non mente mai. Sa dove ha bisogno di riposare, cosa ha bisogno di sentire e quando è finalmente a casa.»',
-    quoteAttr:'— La Fondatrice',
-    founderBody:'Curatrice di benessere olistico, insegnante di yoga e movimento somatico. Earth to Heart è il metodo somatico che porta nei suoi ritiri. Sceglie ogni destinazione e accompagna personalmente i gruppi.',
-    bookLink:'Scopri il libro Earth to Heart', consultLink:'The Conversation · 90 €', closeLabel:'Un invito personale', closeTitleA:'Non sai quale ', closeTitleB:'fa per te?',
-    closeDek:'Scrivi alla fondatrice per conoscere date, disponibilità e pratiche.',
-    closeCta:'Scrivi alla Fondatrice',
-    fieldName:'Il tuo nome', fieldEmail:'Indirizzo email', phone:'Telefono (facoltativo)', season:'Stagione preferita', guests:'Viaggi',
-    seasons:['Primavera 2027','Estate 2027','Autunno 2027','Inverno 2027','Sono flessibile'], guestOpts:['Da sola','In coppia','In piccolo gruppo'],
-    introEnquire:'Indica quando vorresti partire. La fondatrice ti contatterà per comunicarti la disponibilità e come confermare il tuo posto.',
-    introWait:'Iscriviti alla lista per questo viaggio. La fondatrice ti scriverà quando ci saranno nuove date o posti disponibili.',
-    msgEnquire:'Cosa ti attira di questo viaggio?', msgWait:'C’è qualcosa che dovremmo sapere?',
-    ctaEnquire:'Invia la richiesta di posto', ctaWait:'Iscriviti alla Lista',
-    consent:'Accetto di essere contattata riguardo a questo viaggio. Nessuna newsletter se non la chiedo.',
-    note:'In questa fase non è richiesto alcun pagamento.',
-    doneEnquire:'Richiesta ricevuta.', doneWait:'Sei nella lista.',
-    bodyEnquire:'La fondatrice ti scriverà per comunicarti la disponibilità e come confermare il tuo posto.',
-    bodyWait:'La fondatrice ti scriverà quando ci saranno nuove date o posti disponibili per questo viaggio.',
-    close:'Chiudi', emailErr:'Inserisci un indirizzo email valido.',
-    consentErr:'Per inviare la richiesta, accetta di essere contattata riguardo a questo viaggio.',
-    deliveryErr:'Non siamo riusciti a confermare la ricezione. Riprova o scrivici a', sending:'Invio in corso…',
-    footerLine:'Curatrice di destinazioni di benessere trasformativo — scelte a mano con intenzione incarnata.',
-    letterLabel:'La Lettera di Alchimie', letterBody:'Un luogo, un rituale, una data. Una volta al mese, dalla redazione.', letterCta:'Iscriviti', letterDone:'Grazie. Sei nella lista.',
-    footerCopy:'un viaggio dell’anima — Vol. 01, MMXXVI',
-  },
-};
+const CMS = JSON.parse(document.getElementById('cms-data').textContent);
+const COPY = CMS.copy;
+const OFFERS = CMS.offers;
 
-const EMPTY_DRAFT = { name:'', email:'', phone:'', season:'0', party:'0', message:'', consent:false };
+const EMPTY_DRAFT = { name:'', email:'', phone:'', editionId:'', season:'0', party:'0', message:'', consent:false };
 
 class Component extends DCLogic {
   newsletterAttempt = {};
@@ -329,9 +259,9 @@ class Component extends DCLogic {
     this.setLang(lang, () => this.followOfferLink());
   }
   followOfferLink() {
-    const offerIndex = OFFERS.findIndex(offer => '#' + offer.id === window.location.hash);
+    const offerIndex = OFFERS[this.lang()].findIndex(offer => '#' + offer.id === window.location.hash);
     if (offerIndex < 0) return;
-    const section = document.getElementById(OFFERS[offerIndex].id);
+    const section = document.getElementById(OFFERS[this.lang()][offerIndex].id);
     if (!section) return;
     section.scrollIntoView();
     const params = new URLSearchParams(location.search);
@@ -344,6 +274,7 @@ class Component extends DCLogic {
   setLang(lang, afterRender) {
     document.documentElement.lang = lang;
     document.title = COPY[lang].pageTitle;
+    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek;
     const url = new URL(location.href);
     if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
       url.searchParams.set('lang', lang);
@@ -384,6 +315,8 @@ class Component extends DCLogic {
   }
   lang() { return this.state.lang || this.props.defaultLang || 'en'; }
   open(i, mode, trigger) {
+    const offer = OFFERS[this.lang()][i];
+    if (!offer || (mode === 'wait' ? !offer.waitlist || this.props.showWaitlist === false : !offer.booking)) return;
     this.enquiryVersion++;
     this.enqTrigger = trigger;
     this.enquiryAttempt = {};
@@ -410,8 +343,9 @@ class Component extends DCLogic {
     const record = {
       email:draft.email, name:draft.name.trim(), message:draft.message.trim(), lang,
       consent:draft.consent, season:t.seasons[draft.season], partySize:t.guestOpts[draft.party],
-      source:wait ? 'Waiting list' : 'Enquiry', offerId:OFFERS[enq].id, detail:OFFERS[enq].title,
+      source:wait ? 'Waiting list' : 'Enquiry', offerId:OFFERS[lang][enq].id, detail:OFFERS[lang][enq].title,
     };
+    if (draft.editionId) record.editionId = draft.editionId;
     if (!wait) record.phone = draft.phone.trim();
     this.setState({ formSending:true, formErr:null });
     const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record, this.enquiryAttempt);
@@ -431,29 +365,40 @@ class Component extends DCLogic {
 
   renderVals() {
     const lang = this.lang(), t = COPY[lang];
-    const showWait = this.props.showWaitlist ?? true;
-    const wait = showWait && this.state.enqMode === 'wait';
-    const offers = t.offers.map((o,i) => ({
-      ...o, ...OFFERS[i], dir: i % 2 ? 'row-reverse' : 'row',
-      facts: o.facts.map(([k,v]) => ({ k, v })),
-      enquire: event => this.open(i, 'enquire', event.currentTarget),
-      wait: event => this.open(i, 'wait', event.currentTarget),
+    const offers = OFFERS[lang].map((o,i) => ({
+      ...o, index:i, dir:i % 2 ? 'row-reverse' : 'row',
+      waitlist:o.waitlist && this.props.showWaitlist !== false,
+      facts:o.facts.map(([k,v]) => ({ k, v })),
+      enquire:event => this.open(i, 'enquire', event.currentTarget),
+      wait:event => this.open(i, 'wait', event.currentTarget),
     }));
-    const sel = this.state.enq;
+    const available = offers.filter(o => o.booking || o.waitlist);
+    const sel = this.state.enq, selected = offers[sel];
+    const wait = this.state.enqMode === 'wait';
+    const editions = selected?.editions || [];
     return {
-      t, offers, showWait,
+      t, offers, showWait:selected?.waitlist, showBooking:selected?.booking,
+      heroImage:CMS.image.src, founderImage:CMS.founderImage.src, founderImageSet:CMS.founderImage.srcset,
+      heroTagline:t.heroTagline || 'A soulful journey', established:t.established || 'Est. MMXXVI',
+      editions, hasEditions:editions.length > 0,
+      editionLabel:lang === 'it' ? 'Edizione' : 'Edition', anyEdition:lang === 'it' ? 'Qualsiasi edizione' : 'Any edition',
+      canEnquire:available.length > 0,
       bookUrl:'/book/?lang=' + lang,
       consultationUrl:'/?lang=' + lang + '#conversation',
       dialogLabel: sel == null ? t.enquire : (wait ? t.waitlist : t.enquire) + ' — ' + offers[sel].title,
       dialogKeyDown: event => this.dialogKeyDown(event),
       jumpLinks: offers.map(o => ({ href:'#'+o.id, label:o.title })),
-      openGeneral: event => this.open(0, 'enquire', event.currentTarget),
+      openGeneral: event => this.open(available[0].index, available[0].booking ? 'enquire' : 'wait', event.currentTarget),
       enqOpen: sel != null, enqForm: !this.state.enqSent, enqSent: this.state.enqSent,
       enqOffer: sel != null ? offers[sel] : {},
-      offerPick: offers.map((o,i) => ({ sub:o.sub, title:o.title, selected:i===sel,
-        bg: i===sel ? '#342A2B' : 'transparent', fg: i===sel ? '#FBFDFD' : '#342A2B',
-        border: i===sel ? '#342A2B' : 'rgba(52,42,43,.24)',
-        onClick: () => this.setState({ enq:i }) })),
+      offerPick: available.map(o => ({ sub:o.sub, title:o.title, selected:o.index===sel,
+        bg:o.index===sel ? '#342A2B' : 'transparent', fg:o.index===sel ? '#FBFDFD' : '#342A2B',
+        border:o.index===sel ? '#342A2B' : 'rgba(52,42,43,.24)',
+        onClick:() => {
+          if (o.index === sel) return;
+          const enqMode = (wait && o.waitlist) || !o.booking ? 'wait' : 'enquire';
+          this.setState({ enq:o.index, enqMode, formErr:null, draft:{ ...this.state.draft, editionId:'' } });
+        } })),
       enqIsEnquire: !wait, enqIsWait: wait,
       enqTabBg: !wait ? '#342A2B' : 'transparent', enqTabFg: !wait ? '#FBFDFD' : '#342A2B',
       waitTabBg: wait ? '#342A2B' : 'transparent', waitTabFg: wait ? '#FBFDFD' : '#342A2B',
@@ -463,7 +408,7 @@ class Component extends DCLogic {
       enqDoneTitle: wait ? t.doneWait : t.doneEnquire,
       enqDoneBody: wait ? t.bodyWait : t.bodyEnquire,
       setEnqMode: () => this.setState({ enqMode:'enquire' }),
-      setWaitMode: () => this.setState({ enqMode: showWait ? 'wait' : 'enquire' }),
+      setWaitMode: () => this.setState({ enqMode:'wait' }),
       draft: this.state.draft, formSending: this.state.formSending,
       updateDraft: ({ target }) => {
         const value = target.type === 'checkbox' ? target.checked : target.value;

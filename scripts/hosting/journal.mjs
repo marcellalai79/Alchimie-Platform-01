@@ -1,57 +1,55 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { html, photo } from './cms-pages.mjs';
 
 const origin = 'https://alchimiejourney.com';
-const articles = {
-  en: {
-    path:'/journal/en/choosing-a-retreat/',
-    title:'Choosing a retreat by place, practice and pace',
-    description:'Three questions to help you choose the setting, practice and daily rhythm of a retreat.',
-    photo:'A woman resting on the sand',
-    opening:'Before reading another itinerary, picture the first morning away. Where would you like to wake up? What would you like to do with the hour before breakfast? The answers are a good place to begin when several retreats look equally inviting.',
-    sections: [
-      ['Where would you like to spend an ordinary hour?',
-       'Imagine walking out of your room with nothing planned. Perhaps you would head for the water. Perhaps you would find a patch of shade with a book. Look at the setting with that ordinary hour in mind. Check whether the walk starts at the door, whether the sea is within reach, or whether the quiet corner you pictured is a shared space. A small practical detail can tell you more than the view from the terrace.'],
-      ['Which practice would you return to tomorrow?',
-       'Read the description of a single session. Notice what catches your attention. It might be time to explore a movement slowly, a yoga practice with a teacher, or simply the chance to try something unfamiliar. If the description leaves you guessing, ask the person leading it what a morning together usually looks like and whether the practice can be adapted to your experience.'],
-      ['How much of the day would you like to share?',
-       'Take one day of the programme and read the spaces between sessions. Picture breakfast, the walk back to your room and the stretch of time before dinner. Some people enjoy a table already set with company. Others want an afternoon they can spend alone. Ask which moments are shared, which are optional and how much time is yours.'],
-    ],
-    closing:'Keep your answers beside the itinerary. For an example of a retreat led by Alchimie’s founder, explore the <a href="/offers/?lang=en#earth-to-heart">Earth to Heart retreat</a>. To discover the somatic method behind it, visit the page for <a href="/book/?lang=en">the Earth to Heart book</a>.',
-    back:'Back to the Journal',
-  },
-  it: {
-    path:'/journal/it/scegliere-un-ritiro/',
-    title:'Scegliere un ritiro tra luogo, pratica e ritmo',
-    description:'Tre domande per scegliere il luogo, la pratica e il ritmo delle giornate di un ritiro.',
-    photo:'Una donna riposa sulla sabbia',
-    opening:'Prima di leggere un altro programma, immagina la prima mattina del viaggio. Dove vorresti aprire gli occhi? Come passeresti l’ora prima di colazione? Quando più ritiri ti attirano allo stesso modo, puoi cominciare da qui.',
-    sections: [
-      ['Dove passeresti un’ora qualunque?',
-       'Immagina di uscire dalla tua stanza senza impegni. Forse prenderesti il sentiero verso il mare. Forse cercheresti un angolo all’ombra per leggere. Guarda il luogo pensando a quell’ora libera. Il sentiero parte dalla casa? Il mare è raggiungibile a piedi? Quell’angolo tranquillo è uno spazio comune? A volte un dettaglio concreto racconta più della vista dalla terrazza.'],
-      ['Quale pratica avresti voglia di ripetere domani?',
-       'Leggi la descrizione di una singola sessione. Che cosa ti incuriosisce? Potrebbe essere il tempo per esplorare un movimento con calma, una pratica yoga guidata o la possibilità di provare qualcosa per la prima volta. Se hai un dubbio, chiedi a chi conduce il ritiro come si svolge una mattina insieme e se la pratica si può adattare alla tua esperienza.'],
-      ['Quanto tempo vorresti passare in compagnia?',
-       'Scegli una giornata del programma e guarda gli intervalli tra una sessione e l’altra. Immagina la colazione, il ritorno in camera, le ore prima di cena. C’è chi ama trovare un posto a tavola in compagnia e chi desidera un pomeriggio tutto per sé. Chiedi quali momenti si vivono insieme, a quali puoi scegliere di partecipare e quanto tempo resta libero.'],
-    ],
-    closing:'Tieni le tue risposte accanto al programma. Per conoscere un ritiro guidato dalla fondatrice di Alchimie, scopri <a href="/offers/?lang=it#earth-to-heart">il ritiro Earth to Heart</a>. Per avvicinarti al metodo somatico su cui si basa, visita la pagina del <a href="/book/?lang=it">libro Earth to Heart</a>.',
-    back:'Torna al Journal',
-  },
-};
+const languages = ['en', 'it'];
 
-function articlePage(lang, article) {
+// The CMS accepts plain text. Only Markdown links with a root-relative internal
+// destination become anchors. Unknown markup remains readable, escaped text.
+function closingLinks(copy) {
+  let output = '';
+  let end = 0;
+  for (const match of copy.matchAll(/\[([^\[\]\n]+)\]\((\/[^)\n]+)\)/g)) {
+    const [source, label, href] = match;
+    output += html(copy.slice(end, match.index));
+    const internal = !href.startsWith('//') && !/[\s\\\x00-\x1f\x7f]/.test(href);
+    output += internal ? `<a href="${html(href)}">${html(label)}</a>` : html(source);
+    end = match.index + source.length;
+  }
+  return output + html(copy.slice(end));
+}
+
+function validateArticle(article, lang, paths) {
+  const pattern = new RegExp('^/journal/' + lang + '/[a-z0-9]+(?:-[a-z0-9]+)*/$');
+  if (typeof article?.path !== 'string' || article.path.length > 200 || !pattern.test(article.path)) {
+    throw new Error('Invalid CMS article path for ' + lang);
+  }
+  if (paths.has(article.path)) throw new Error('Duplicate CMS article path: ' + article.path);
+  paths.add(article.path);
+  const text = value => typeof value === 'string' && value.trim() !== '';
+  for (const field of ['title', 'description', 'opening', 'closing']) {
+    if (!text(article[field])) throw new Error('Missing CMS article ' + field + ' at ' + article.path);
+  }
+  if (!Array.isArray(article.sections) || !article.sections.length || article.sections.some(pair =>
+    !Array.isArray(pair) || pair.length !== 2 || !pair.every(text)
+  )) throw new Error('Invalid CMS article sections at ' + article.path);
+}
+
+function articlePage(lang, document, image) {
+  const article = document[lang];
   const journal = '/journal/?lang=' + lang;
-  const alternate = Object.entries(articles).map(([code, entry]) =>
-    `<link rel="alternate" hreflang="${code}" href="${origin}${entry.path}">`).join('\n');
+  const alternate = languages.map(code =>
+    `<link rel="alternate" hreflang="${code}" href="${origin}${document[code].path}">`).join('\n');
   const sections = article.sections.map(([title, body]) =>
-    `<section><h2>${title}</h2><p>${body}</p></section>`).join('\n');
+    `<section><h2>${html(title)}</h2><p>${html(body)}</p></section>`).join('\n');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${article.title} · Alchimie</title>
-<meta name="description" content="${article.description}">
+<title>${html(article.title)} · Alchimie</title>
+<meta name="description" content="${html(article.description)}">
 <link rel="canonical" href="${origin}${article.path}">
 ${alternate}
 <link rel="icon" href="/assets/icon-192.png">
@@ -64,6 +62,7 @@ main{max-width:1180px;margin:auto;padding:clamp(28px,5vw,68px) clamp(20px,5vw,76
 h1,h2{font-family:'Bodoni Moda',Georgia,serif;font-weight:500;line-height:1.12;text-wrap:balance;font-variation-settings:'opsz' 15}
 h1{font-size:clamp(2.6rem,5.1vw,4.6rem);letter-spacing:-.03em;margin:0 0 .45em}
 .lead p{font-size:clamp(1.08rem,1.65vw,1.35rem);line-height:1.5;font-style:italic;max-width:42ch;margin:0}
+.lead.without-photo{grid-template-columns:1fr}
 .lead img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
 .prose{max-width:64ch;margin:clamp(30px,5vw,66px) auto 0}.prose p{margin:0}.prose h2{font-size:clamp(1.65rem,3vw,2.4rem);margin:1.55em 0 .45em}
 .prose footer{border-top:1px solid #d6cece;margin-top:2.4em;padding-top:1.3em}footer>a{display:inline-block;margin-top:1.5em;font-family:'Jost',sans-serif}
@@ -73,19 +72,29 @@ h1{font-size:clamp(2.6rem,5.1vw,4.6rem);letter-spacing:-.03em;margin:0 0 .45em}
 <body>
 <!-- alchimie-site-nav:article -->
 <main><article>
-<div class="lead"><div><h1>${article.title}</h1><p>${article.description}</p></div><img src="/assets/hero-sand.jpg" alt="${article.photo}"></div>
-<div class="prose"><p>${article.opening}</p>
+<div class="lead${image.src ? '' : ' without-photo'}"><div><h1>${html(article.title)}</h1><p>${html(article.description)}</p></div>${image.src ? `<img src="${html(image.src)}" alt="${html(article.photo)}">` : ''}</div>
+<div class="prose"><p>${html(article.opening)}</p>
 ${sections}
-<footer><p>${article.closing}</p><a href="${journal}">${article.back}</a></footer>
+<footer><p>${closingLinks(article.closing)}</p><a href="${journal}">${lang === 'it' ? 'Torna al Journal' : 'Back to the Journal'}</a></footer>
 </div></article></main>
 </body></html>
 `;
 }
 
-export async function buildJournal(directory) {
-  for (const [lang, article] of Object.entries(articles)) {
-    const target = join(directory, article.path);
+export async function buildJournal(directory, entries) {
+  const articles = entries.filter(entry => entry.kind === 'article');
+  const paths = new Set();
+  const pages = [];
+  for (const { document } of articles) {
+    for (const lang of languages) validateArticle(document?.[lang], lang, paths);
+    const image = photo(document.image);
+    for (const lang of languages) {
+      pages.push({ path:document[lang].path, markup:articlePage(lang, document, image) });
+    }
+  }
+  for (const page of pages) {
+    const target = join(directory, page.path);
     await mkdir(target, { recursive:true });
-    await writeFile(join(target, 'index.html'), articlePage(lang, article));
+    await writeFile(join(target, 'index.html'), page.markup);
   }
 }

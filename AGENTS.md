@@ -13,11 +13,11 @@ Hay dos sitios estáticos con destinos independientes en Firebase Hosting y un b
 
 | Componente | Dónde trabajar | Responsabilidad |
 | --- | --- | --- |
-| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas de las rutas públicas `/`, `/offers/` y `/book/`, con la lógica del motor DC en `script[data-dc-script]`. Sigue sus convenciones de eventos, estados y atributos. `alchimie-offers.js` define los identificadores y nombres compartidos por tarjetas, enlaces y formularios. Conserva los enlaces existentes al modificar un título. |
+| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas DC de `/`, `/offers/` y `/book/`. `scripts/hosting/cms-pages.mjs` compone el contenido EN/IT de las páginas y tarjetas con el documento publicado. Las ofertas conservan el identificador de su ficha CMS al editar el título. |
 | Navegación compartida | `scripts/hosting/navigation.mjs`, `site-nav.js`, `site-nav.css`, `legacy-route.js` | El compilador incorpora la cabecera y las URL canónicas. El cliente conserva el idioma, muestra el enlace al catálogo tras comprobar las publicaciones y dirige los marcadores antiguos a su destino. |
-| Journal | `scripts/hosting/journal.mjs` | La sección se abre en `/journal/`. Este módulo genera los artículos bilingües en `/journal/en/<slug>/` y `/journal/it/<slug>/`. |
+| Journal | `scripts/hosting/journal.mjs` | La sección se abre en `/journal/`. Este módulo genera las dos traducciones de cada artículo publicado en `/journal/en/<slug>/` y `/journal/it/<slug>/`. |
 | Catálogo público | `catalog/`, `alchimie-catalog.js` | La página `/catalog/` y la cabecera consultan las fichas publicadas. La navegación muestra el enlace al catálogo cuando hay al menos una ficha. |
-| Panel privado | `admin/` | `index.html` y `styles.css` definen la interfaz, `app.js` gestiona la bandeja y el editor, `api.js` conecta con Supabase Auth y las RPC y `i18n.js` contiene las traducciones. |
+| Panel privado | `admin/` | `index.html` y `styles.css` definen la interfaz, `app.js` gestiona la bandeja y el catálogo, `cms.js` y `cms-fields.js` gestionan el editor de contenido bilingüe, `api.js` conecta con Supabase Auth y las RPC y `i18n.js` contiene las traducciones. |
 | Base de datos | `supabase/migrations/`, `supabase/tests/` | Migraciones SQL versionadas para las tablas privadas, las funciones públicas y sus permisos. Las pruebas ejercitan el acceso con distintos roles. |
 | Recursos y compilación | `assets/`, `vendor/react-18.3.1/`, `scripts/build-hosting.mjs` | El compilador copia los recursos declarados, empaqueta React y el runtime DC generado de `support.js` y genera las páginas en sus rutas canónicas y los documentos de compatibilidad para los enlaces históricos. Añade los recursos públicos nuevos a la lista de compilación. |
 
@@ -25,10 +25,17 @@ Usa `/`, `/offers/`, `/book/`, `/journal/` y `/catalog/` en los enlaces público
 
 Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
 
+## Edición y publicación del contenido
+
+- La migración `20261203000005_cms.sql` crea `alchimie_private.cms_items`. Cada elemento tiene un identificador permanente, un borrador, una versión publicada y una revisión para detectar escrituras concurrentes. `20261203000006_cms_initial_content.sql` importa la portada, la introducción de Offers, el libro, dos ofertas y un artículo bilingüe. La semilla es inmutable. La fundadora edita las versiones posteriores en **Content / Contenuti**.
+- `admin_list_cms_items` y `admin_save_cms_item` exigen la cuenta autorizada. Guardar un borrador conserva la edición publicada. Publicar requiere los campos obligatorios en EN e IT. Pueden retirarse ofertas y artículos. Las tres páginas permanecen disponibles y las rutas de cada artículo quedan reservadas desde su primera publicación. [Guía de edición](docs/administracion.md#contenido-editorial)
+- En producción, `--sync-cms` lee una única instantánea de `public_cms_content()` con la clave publicable. Firebase sirve el HTML generado. En la vista previa sin conexión y en CI se usa la semilla. Cada 30 minutos, `sync-web-media.yml` compara la revisión del contenido publicado y el inventario de fotos con `/media-release.json`. Un cambio en cualquiera de ellos solicita una publicación. Un borrador por sí solo conserva la revisión del contenido público.
+
 ## Recorrido de las peticiones y del catálogo
 
 **Formularios.** Centraliza los envíos en `alchimie-submissions.js`. El cliente invoca `public.submit_enquiry` y esta función valida y guarda la petición en `alchimie_private.form_submissions`. Cada acción nueva tiene su propio identificador, aunque se repita el correo. Un reintento de la misma acción conserva ese identificador para registrar una sola fila.
 
+- Para una petición de plaza o lista de espera, pasa el identificador estable de la oferta y, si el visitante la seleccionó, la edición (`editionId`). La RPC verifica en el momento del alta que la oferta, el modo y la edición estén disponibles. Conserva las peticiones anteriores y reconoce sus reintentos aunque se retire la oferta.
 - Exige consentimiento expreso para contactar sobre el viaje. Envía las preferencias que ve el visitante, incluidos sus valores iniciales, y únicamente los campos del modo seleccionado. La suscripción al boletín requiere una acción propia.
 - Muestra la confirmación después de la aceptación del envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
 - La bandeja del panel lee las peticiones guardadas mediante `admin_list_submissions`. Al guardarse una petición nueva, un disparador la añade a `alchimie_private.form_notifications`. Cuando están habilitados los avisos, `.github/workflows/form-notifications.yml` ejecuta `scripts/notify-founder.cjs` para enviarlos por Resend. Comprueba por separado el registro en la bandeja, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita. [Configuración de avisos](docs/notificaciones.md)
@@ -37,7 +44,7 @@ Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las
 
 **Publicación de fichas.** Las operaciones de alta, consulta, edición y eliminación pasan por las RPC `admin_*` y la tabla `alchimie_private.catalogue_items`. La revisión de cada ficha evita sobrescribir una edición concurrente. Para publicar hacen falta ubicación, descripción y nota de la fundadora en ambos idiomas, un enlace HTTPS al alojamiento y su acuerdo confirmado. La web consume `list_published_catalogue` en cada consulta, de modo que publicar una ficha o devolverla a borrador surte efecto sin desplegar la web.
 
-**Fotos del catálogo.** El panel sube imágenes al bucket editorial público `web-media` con la sesión de la administradora. El workflow `sync-web-media.yml` compara su inventario con la revisión de Firebase y solicita un despliegue si cambia. El paso previo de Hosting ejecuta `scripts/hosting/media.mjs` durante la compilación pública y distribuye las fotos en `/media/`. Para reproducirlo, proporciona la configuración pública de un proyecto con el bucket migrado y ejecuta `node scripts/build-hosting.mjs --public --require-config --sync-media`.
+**Fotos del catálogo.** El panel sube imágenes al bucket editorial público `web-media` con la sesión de la administradora. El workflow `sync-web-media.yml` compara su inventario con la revisión de Firebase y solicita un despliegue si cambia. El paso previo de Hosting ejecuta `scripts/hosting/media.mjs` durante la compilación pública y distribuye las fotos en `/media/`. Para reproducirlo, proporciona la configuración pública de un proyecto con el bucket migrado y ejecuta `node scripts/build-hosting.mjs --public --require-config --sync-cms --sync-media`.
 
 ## Compilación y despliegue
 
@@ -67,9 +74,10 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory dist/admin
 
 - **Web pública** (`http://127.0.0.1:8080/`). Abre las cinco secciones por su URL y navega desde ambas traducciones de un artículo. Cambia de idioma con una oferta seleccionada y comprueba el ancla al recargar un enlace antiguo. Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
 - **Panel y catálogo** (`http://127.0.0.1:8081/`). Comprueba el acceso como visitante, usuario autenticado sin permisos y administrador. Con la cuenta autorizada, abre una petición, crea un borrador, publícalo, edítalo y retíralo. Recarga la portada y `/catalog/` después de retirar la última ficha.
+- **CMS.** En el panel local guarda un borrador EN/IT y publica una oferta con una edición. Compila el proyecto de pruebas con `--sync-cms --sync-media` y abre ambas traducciones. Edita el borrador, comprueba que la web sigue mostrando la edición publicada y, tras retirar, verifica que una petición nueva ya no es aceptada.
 - **Base de datos y avisos.** Con `TEST_DB_URL` apuntando a una base de pruebas aislada, migrada y sin datos, ejecuta los siguientes comandos. El test de notificaciones crea envíos ficticios y usa un receptor simulado. En CI, `supabase/tests/fixtures/auth.sql` simula Supabase Auth para PostgreSQL 17.
 
 ```sh
-psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/form_submissions.sql -f supabase/tests/admin_catalogue.sql
+psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/form_submissions.sql -f supabase/tests/admin_catalogue.sql -f supabase/tests/cms.sql -f supabase/tests/web_media.sql
 NOTIFICATION_TEST_DATABASE="$TEST_DB_URL" node --test tests/notifications.integration.cjs
 ```

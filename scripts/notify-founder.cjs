@@ -36,14 +36,14 @@ const claim = `
   )
   select row_to_json(details) from (
     select s.request_id, s.source, s.created_at at time zone 'UTC' as created_utc,
-      s.offer_id, s.lang, s.email, s.name, s.phone, s.message, s.season, s.party_size, s.consent
+      s.offer_id, s.edition_id, s.lang, s.email, s.name, s.phone, s.message, s.season, s.party_size, s.consent
     from leased join alchimie_private.form_submissions s using (request_id)
   ) details;`;
 
 function emailPayload(form, from, to) {
   const labels = {
     request_id: 'Reference', created_utc: 'Submitted (UTC)', source: 'Form',
-    offer_id: 'Offer', lang: 'Language', email: 'Email', name: 'Name', phone: 'Phone',
+    offer_id: 'Offer', edition_id: 'Edition', lang: 'Language', email: 'Email', name: 'Name', phone: 'Phone',
     season: 'Season', party_size: 'Group size', consent: 'Consent to contact', message: 'Message',
   };
   const lines = Object.entries(labels)

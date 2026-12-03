@@ -11,6 +11,10 @@ Alchimie brings together the founder’s retreats and journeys, The Conversation
 - At `/book/`, the `Alchimie Earth to Heart.dc.html` template presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
 - Journal articles have separate English and Italian URLs. The shared header links to `/catalog/` once a property is published. Historical URLs lead to the corresponding section and preserve the selected language and offer fragment.
 
+## Editorial CMS
+
+Authorized administrators can edit Home, Offers, the book, retreat and journey offers, and Journal articles in **Content / Contenuti**. Each item has English and Italian copy. A saved draft preserves the public version. Publishing or withdrawing an item updates Supabase, and the next successful Hosting sync serves the revised pages. GitHub checks for content and photo changes every 30 minutes. [Editorial workflow](docs/administracion.md#contenido-editorial)
+
 ## Form delivery
 
 The public site submits retreat requests, waiting-list entries, consultation requests and newsletter signups to Supabase. Each accepted submission queues an email notification for the founder. The notification worker requires separate server-side configuration. [Configure and test inbox delivery](docs/notificaciones.md)

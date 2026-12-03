@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/assets/icon-192.png">
-<title>Earth to Heart · The book · Alchimie</title>
-<meta name="description" content="Discover Earth to Heart, the book about the somatic method at the heart of Alchimie’s retreats.">
+<title>__CMS_TITLE__</title>
+<meta name="description" content="__CMS_DESCRIPTION__">
 <script src="/alchimie-config.js"></script>
-<script src="/alchimie-offers.js"></script>
 <script src="/support.js"></script>
+<!--cms:data-->
 </head>
 <body>
 <!-- alchimie-site-nav:book -->
@@ -39,37 +39,23 @@ button:focus-visible,a:focus-visible{outline:2px solid #854c57;outline-offset:4p
 </helmet>
 <main class="book-main">
   <div>
-    <h1>Earth to Heart</h1>
+    <h1>{{ t.heading }}</h1>
     <p class="book-intro">{{ t.intro }}</p>
     <p class="book-author">{{ t.author }}</p>
     <div class="book-actions">
       <sc-if value="{{ available }}"><a class="book-buy" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
       <sc-if value="{{ comingSoon }}"><p>{{ t.availability }}</p></sc-if>
-      <a href="{{ retreatUrl }}">{{ t.retreat }}</a>
+      <sc-if value="{{ hasRetreat }}"><a href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
     </div>
   </div>
-  <img class="book-photo" sc-camel-src="/assets/travel-800.webp"
-       sc-camel-src-set="/assets/travel-480.webp 480w, /assets/travel-800.webp 800w, /assets/travel-1200.webp 1200w"
+  <img class="book-photo" sc-camel-src="{{ image }}"
+       sc-camel-src-set="{{ imageSet }}"
        sizes="(max-width:720px) 100vw, 40vw" alt="{{ t.photo }}">
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-const COPY = {
-  en:{
-    languages:'Language', home:'Alchimie home', offers:'Offers', title:'Earth to Heart · The book · Alchimie',
-    intro:'A book about the somatic method that runs through Alchimie’s retreats.',
-    author:'Alchimie’s founder is a holistic wellness curator and a teacher of yoga and somatic movement. Earth to Heart brings that practice to the page. At the retreat, she guides it in person.',
-    availability:'The book will be available on Amazon.', buy:'Find the book on Amazon',
-    retreat:'Explore the Earth to Heart retreat', photo:'A swimmer in sunlit water, seen from above'
-  },
-  it:{
-    languages:'Lingua', home:'Pagina iniziale di Alchimie', offers:'Proposte', title:'Earth to Heart · Il libro · Alchimie',
-    intro:'Un libro sul metodo somatico che prende vita nei ritiri di Alchimie.',
-    author:'La fondatrice di Alchimie è curatrice di percorsi di benessere olistico e insegnante di yoga e movimento somatico. Con Earth to Heart porta questa pratica sulla pagina. Durante il ritiro la guida di persona.',
-    availability:'Il libro sarà disponibile su Amazon.', buy:'Trova il libro su Amazon',
-    retreat:'Scopri il ritiro Earth to Heart', photo:'Una nuotatrice vista dall’alto nell’acqua illuminata dal sole'
-  }
-};
+const CMS = JSON.parse(document.getElementById('cms-data').textContent);
+const COPY = CMS.copy;
 
 class Component extends DCLogic {
   state = { lang:document.documentElement.lang };
@@ -86,7 +72,7 @@ class Component extends DCLogic {
   applyLanguage(lang) {
     document.documentElement.lang = lang;
     document.title = COPY[lang].title;
-    document.querySelector('meta[name="description"]').content = COPY[lang].intro;
+    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].intro;
     this.setState({ lang });
   }
   chooseLanguage(lang) {
@@ -105,7 +91,8 @@ class Component extends DCLogic {
     return {
       t:COPY[lang],
       amazonUrl, available:!!amazonUrl, comingSoon:!amazonUrl,
-      retreatUrl:offersUrl + '#' + window.AlchimieOffers.retreat.id,
+      retreatUrl:offersUrl + '#earth-to-heart', hasRetreat:CMS.hasRetreat,
+      image:CMS.image.src, imageSet:CMS.image.srcset,
     };
   }
 }

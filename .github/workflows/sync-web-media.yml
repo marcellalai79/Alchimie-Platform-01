@@ -1,4 +1,4 @@
-name: Sync Supabase photos to Firebase
+name: Sync CMS content and photos to Firebase
 
 on:
   schedule:
@@ -30,14 +30,14 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
-      - name: Compare Storage inventory with the live website
+      - name: Compare published content and Storage inventory with Firebase
         id: media
         env:
           SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: node scripts/ci/check-web-media.mjs
 
-      - name: Queue a production publication when the photos changed
+      - name: Queue a production publication when content or photos changed
         if: steps.media.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

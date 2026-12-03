@@ -1,4 +1,5 @@
 import { acceptInvite, ApiError, publicMedia, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut, uploadPhoto } from './api.js';
+import { createCms } from './cms.js';
 import { translate } from './i18n.js';
 
 const byId = id => document.getElementById(id);
@@ -31,6 +32,8 @@ let pendingPhoto = null;
 let notice = { key: '', kind: '' };
 
 const t = (key, values) => translate(lang, key, values);
+const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
+
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -75,7 +78,7 @@ function submissionRow(row) {
   const fields = [
     ['source', t(row.source)], ['received', dateText(row.created_at)], ['name', row.name],
     ['email', row.email], ['phone', row.phone], ['offer', offer?.title || row.offer_id],
-    ['season', row.season], ['party', row.party_size], ['message', row.message],
+    ['edition', row.edition_id], ['season', row.season], ['party', row.party_size], ['message', row.message],
     ['requestLanguage', { en: t('english'), it: t('italian') }[row.lang] || row.lang],
     ['consent', row.consent == null ? null : t(row.consent ? 'yes' : 'no')], ['requestId', row.request_id]
   ];
@@ -140,7 +143,8 @@ function render() {
   byId('logout').hidden = ['login', 'recovery'].includes(authView);
   const intro = { password: 'passwordIntro', recovery: 'recoveryIntro' }[authView] || 'signInIntro';
   byId('gate').querySelector('.intro').textContent = t(intro);
-  byId('overview').hidden = Boolean(editing);
+  byId('overview').hidden = Boolean(editing) || section === 'cms';
+  byId('cms').hidden = section !== 'cms';
   byId('editor').hidden = !editing;
   byId('create').hidden = section !== 'catalogue';
   byId('page-title').textContent = t(section);
@@ -159,6 +163,7 @@ function lock(value) {
 
 function resetAccess(key = '') {
   version++;
+  cms.reset();
   authView = 'login';
   inviteMode = false;
   section = 'inbox';
@@ -295,6 +300,11 @@ async function loadPage(successMessage = '') {
   rows = [];
   feedback(successMessage);
   render();
+  if (section === 'cms') {
+    await cms.load(() => current === version);
+    if (current === version) loading = false;
+    return;
+  }
   const rpcName = section === 'inbox' ? 'admin_list_submissions' : 'admin_list_catalogue';
   try {
     const result = await rpc(rpcName, { page_offset: offset, page_size: pageSize + 1 });
@@ -504,7 +514,8 @@ byId('delete').addEventListener('click', async () => {
 
 for (const node of document.querySelectorAll('[data-section]')) {
   node.addEventListener('click', async () => {
-    if (busy || !closeEditor()) return;
+    if (busy || !cms.canLeave() || !closeEditor()) return;
+    cms.reset();
     section = node.dataset.section;
     offset = 0;
     await loadPage();
@@ -531,6 +542,7 @@ for (const node of document.querySelectorAll('[data-lang]')) {
     try { localStorage.setItem('alchimie-admin-lang', lang); } catch {}
     for (const field of document.querySelectorAll('input, textarea, select')) field.setCustomValidity('');
     render();
+    if (section === 'cms') cms.render();
   });
 }
 
@@ -544,7 +556,7 @@ byId('cancel').addEventListener('click', async () => {
   byId('create').focus();
 });
 byId('logout').addEventListener('click', () => {
-  if (!dirty || window.confirm(t('confirmDiscard'))) resetAccess();
+  if (cms.canLeave() && (!dirty || window.confirm(t('confirmDiscard')))) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
 window.addEventListener('pageshow', event => { if (event.persisted) resetAccess(); });

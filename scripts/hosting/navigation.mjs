@@ -47,7 +47,7 @@ function renderNavigation(html, section, path, lang = 'en') {
   if (section === 'journal') {
     html = html.replace('<html lang="en">', '<html lang="en" data-entry-away="journal">')
       .replace(/<title>[^<]*<\/title>/, '<title>The Journal · Alchimie</title>')
-      .replace(/<link rel="preload"[^>]*alchimie-hero[^>]*>\s*/, '');
+      .replace(/<link rel="preload"[^>]*as="image"[^>]*>\s*/, '');
   }
   const scripts = ['/alchimie-config.js', '/alchimie-catalog.js', '/site-nav.js']
     .filter(src => !html.includes(`src="${src}"`))

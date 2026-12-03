@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alchimie — a soulful journey.</title>
+<title>__CMS_TITLE__</title>
+<meta name="description" content="__CMS_DESCRIPTION__">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="canonical" href="https://alchimiejourney.com/">
-<link rel="preload" as="image" href="/assets/alchimie-hero.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="__CMS_HERO_IMAGE__" fetchpriority="high">
 <script>
 (() => {
   const url = new URL(location.href);
@@ -124,6 +125,7 @@
   .alc-journal{max-width:1180px;margin:0 auto;border-top:1px solid rgba(52,42,43,.16);padding:clamp(44px,7vw,90px) clamp(24px,5vw,64px)}
   .alc-journal h1,.alc-journal h2{font:560 clamp(36px,5vw,62px)/1.02 'Bodoni Moda',serif;margin:0 0 clamp(28px,4vw,48px)}
   .alc-journal article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:center;gap:clamp(24px,5vw,72px)}
+  .alc-journal article+article{margin-top:clamp(32px,5vw,64px)}
   .alc-journal img{width:100%;height:auto;max-height:430px;object-fit:cover;display:block}
   .alc-journal .alc-story-title{font:560 clamp(26px,3.8vw,46px)/1.1 'Bodoni Moda',serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
   .alc-story-title a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em;text-decoration-color:#AB888A}
@@ -131,55 +133,48 @@
   #first-view .alc-journal{display:none}
   html[data-entry-away=journal] #first-view .alc-journal{display:block}
 </style>
-<script defer src="/alchimie-offers.js"></script>
 <script defer src="/alchimie-config.js"></script>
 <script defer src="/alchimie-catalog.js"></script>
 <script defer src="/alchimie-submissions.js"></script>
 <script defer src="/support.js"></script>
+<!--cms:data-->
 </head>
 <body>
 <!-- alchimie-site-nav:home -->
 <div class="alc-entry" id="first-view">
 
     <section class="alc-cover alc-media alc-hero">
-      <img src="/assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <img src="__CMS_HERO_IMAGE__" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
 
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><span class="alc-en">Worldwide</span><span class="alc-it">Nel mondo</span></span>
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:worldwide--></span>
           <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
-          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><span class="alc-en">Est. MMXXVI</span><span class="alc-it">Dal MMXXVI</span></span>
+          <span style="font-family:'Jost',sans-serif;font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:established--></span>
         </div>
 
         <div class="alc-cover-bottom">
           <div class="alc-cover-story">
-            <h1 class="alc-cover-heading">a soulful journey.</h1>
-            <p class="alc-cover-dek"><span class="alc-en">I choose places through my work as a yoga and somatic movement teacher. Travel with me to find the place, practice and pace your body is asking for.</span><span class="alc-it">Scelgo i luoghi attraverso il mio lavoro di insegnante di yoga e movimento somatico. Viaggia con me per trovare il luogo, la pratica e il ritmo che il tuo corpo cerca.</span></p>
+            <h1 class="alc-cover-heading"><!--cms:heading--></h1>
+            <p class="alc-cover-dek"><!--cms:heroDek--></p>
             <div class="alc-cover-actions">
-              <a data-entry-action="hero-offers" href="/offers/" class="alc-cover-catalogue"><span class="alc-en">Explore Alchimie Offers</span><span class="alc-it">Scopri Alchimie Offers</span></a>
-              <a data-entry-action="hero-journal" href="/journal/" class="alc-cover-profile alc-cta"><span class="alc-en">Read the Journal</span><span class="alc-it">Leggi il Journal</span></a>
+              <a data-entry-action="hero-offers" href="/offers/" class="alc-cover-catalogue"><!--cms:ctaOffers--></a>
+              <a data-entry-action="hero-journal" href="/journal/" class="alc-cover-profile alc-cta"><!--cms:ctaJournal--></a>
             </div>
           </div>
 
           <div class="alc-cover-featured alc-featured">
             <p class="alc-cover-featured-label">Alchimie Offers</p>
-            <a data-entry-action="offer-retreat" class="alc-cover-place" href="/offers/#earth-to-heart"><span class="alc-cover-category"><span class="alc-en">Retreat</span><span class="alc-it">Ritiro</span></span><span class="alc-cover-place-name">Earth to Heart</span></a>
-            <a data-entry-action="offer-immersion" class="alc-cover-place" href="/offers/#immersion"><span class="alc-cover-category"><span class="alc-en">Journey</span><span class="alc-it">Viaggio</span></span><span class="alc-cover-place-name">The Alchimie Immersion</span></a>
+            <!--cms:featured-->
           </div>
         </div>
       </div>
     </section>
     <section class="alc-journal">
-      <h1><span class="alc-en">The Journal</span><span class="alc-it">Il Journal</span></h1>
-      <article>
-        <img src="/assets/hero-sand.jpg" alt="">
-        <div>
-          <h2 class="alc-story-title"><a class="alc-en" href="/journal/en/choosing-a-retreat/">Choosing a retreat by place, practice and pace</a><a class="alc-it" href="/journal/it/scegliere-un-ritiro/">Scegliere un ritiro tra luogo, pratica e ritmo</a></h2>
-          <p><span class="alc-en">Three questions to help you choose the setting, practice and daily rhythm of a retreat.</span><span class="alc-it">Tre domande per scegliere il luogo, la pratica e il ritmo delle giornate di un ritiro.</span></p>
-        </div>
-      </article>
+      <h1><!--cms:navJournal--></h1>
+      <!--cms:articles-->
     </section>
 </div>
 <script>
@@ -206,7 +201,7 @@
   <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
   <div>
     <section class="alc-cover alc-media alc-hero">
-      <img src="/assets/alchimie-hero.jpg" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
+      <img src="__CMS_HERO_IMAGE__" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
 
@@ -229,7 +224,7 @@
 
           <div class="alc-cover-featured alc-featured">
             <p class="alc-cover-featured-label">Alchimie Offers</p>
-            <sc-for list="{{ offerings }}" as="o" hint-placeholder-count="2">
+            <sc-for list="{{ featured }}" as="o" hint-placeholder-count="2">
               <a href="{{ o.detailsUrl }}" data-entry-action="{{ o.action }}" class="alc-cover-place">
                 <span class="alc-cover-category">{{ o.sub }}</span><span class="alc-cover-place-name">{{ o.title }}</span>
               </a>
@@ -261,8 +256,8 @@
               <p style="font-family:'Jost';font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.55;margin:0 0 20px">{{ o.price }}</p>
               <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
                   <a class="alc-offer-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
-                  <a class="alc-offer-link" href="{{ o.enquiryUrl }}">{{ t.requestPlace }}</a>
-                  <a class="alc-offer-link" href="{{ o.waitlistUrl }}">{{ t.joinWaitlist }}</a>
+                  <sc-if value="{{ o.booking }}"><a class="alc-offer-link" href="{{ o.enquiryUrl }}">{{ t.requestPlace }}</a></sc-if>
+                  <sc-if value="{{ o.waitlist }}"><a class="alc-offer-link" href="{{ o.waitlistUrl }}">{{ t.joinWaitlist }}</a></sc-if>
               </div>
             </div>
           </sc-for>
@@ -270,7 +265,7 @@
       </div>
     </section>
     <section id="conversation" class="alc-consult">
-      <h2>The Conversation</h2>
+      <h2>{{ consultTitle }}</h2>
       <p>{{ t.consultSummary }}</p>
       <sc-if value="{{ consultOpen }}" hint-placeholder-val="{{ true }}">
         <form noValidate="{{ true }}" onSubmit="{{ submitConsultation }}">
@@ -290,14 +285,16 @@
   <section class="alc-journal">
     <sc-if value="{{ isHome }}"><h2>{{ t.journalMeta }}</h2></sc-if>
     <sc-if value="{{ isJournal }}"><h1>{{ t.navJournal }}</h1></sc-if>
-    <article>
-      <img loading="lazy" decoding="async" src="/assets/hero-sand.jpg" alt="">
-      <div>
-        <sc-if value="{{ isHome }}"><h3 class="alc-story-title"><a href="{{ t.articleUrl }}">{{ t.articleTitle }}</a></h3></sc-if>
-        <sc-if value="{{ isJournal }}"><h2 class="alc-story-title"><a href="{{ t.articleUrl }}">{{ t.articleTitle }}</a></h2></sc-if>
-        <p>{{ t.articleSummary }}</p>
-      </div>
-    </article>
+    <sc-for list="{{ articles }}" as="article">
+      <article>
+        <img loading="lazy" decoding="async" sc-camel-src="{{ article.image }}" alt="{{ article.photo }}">
+        <div>
+          <sc-if value="{{ isHome }}"><h3 class="alc-story-title"><a href="{{ article.path }}">{{ article.title }}</a></h3></sc-if>
+          <sc-if value="{{ isJournal }}"><h2 class="alc-story-title"><a href="{{ article.path }}">{{ article.title }}</a></h2></sc-if>
+          <p>{{ article.description }}</p>
+        </div>
+      </article>
+    </sc-for>
   </section>
   </div>
 
@@ -345,74 +342,8 @@
 
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280},&quot;listEndpoint&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mailing list&quot;}}">
-const COPY = {
-  en:{
-    tagline:'Retreats & journeys',
-    navJournal:'The Journal', navCatalog:'The catalogue',
-    h1a:'a soulful ', h1b:'journey.',
-    heroDek:'I choose places through my work as a yoga and somatic movement teacher. Travel with me to find the place, practice and pace your body is asking for.',
-    worldwide:'Worldwide', established:'Est. MMXXVI', ctaOffers:'Explore Alchimie Offers', ctaJournal:'Read the Journal',
-    bookNav:'The book', bookLink:'About the Earth to Heart book',
-    consultSummary:'A 60-minute conversation with the founder about your next journey. The session costs €90. Ask about available times below.',
-    consultConsent:'I agree to be contacted about this consultation.', consentErr:'Please agree to be contacted about this consultation.',
-    consultReceived:'Your enquiry has been received. The founder will contact you about availability.',
-    founderTitle:'A note from the founder',
-    founderBody:'I founded Alchimie to share the places where I can feel my body settle. As a holistic wellness curator, I choose each place myself and share a personal note about what draws me there. My choices are independent of sponsorship. Earth to Heart is the somatic method I bring to our retreats, through breath, movement and time to rest.',
-    requestPlace:'Request a place', joinWaitlist:'Join the waiting list',
-    offerDetails:'View details', offeringsTitleA:'Alchimie ', offeringsTitleB:'Offers',
-    offeringsDek:'A retreat and a journey, each led personally by the founder.',
-    offerings:[
-      { sub:'Retreat', ...window.AlchimieOffers.retreat, price:'From €2,400 · 5 days',
-        desc:'Five days of somatic immersion — breathwork, movement, ceremony, and the alchemy of gathering in circle.' },
-      { sub:'Journey', ...window.AlchimieOffers.immersion, price:'From €4,900 · 8 days',
-        desc:'We travel together to a hand-chosen destination. Land, practice, and presence — woven into one unforgettable arc.' },
-    ],
-    fieldName:'Your name', fieldEmail:'Email address', fieldSeeking:'What are you seeking?',
-    modalCta:'Request the Conversation',
-    sending:'Sending…', deliveryErr:'We couldn’t confirm delivery. Try again or email us at',
-    emailErr:'Please enter a valid email address.',
-    letterLabel:'The Alchimie Letter', letterBody:'One place, one ritual, one date. A monthly letter from the founder.', letterCta:'Subscribe', letterDone:'Thank you. You are on the list.',
-    journalMeta:'From the Journal',
-    articleTitle:'Choosing a retreat by place, practice and pace', articleUrl:'/journal/en/choosing-a-retreat/',
-    articleSummary:'Three questions to help you choose the setting, practice and daily rhythm of a retreat.',
-    explore:'Explore',
-    footerLine:'A curator of transformative wellness destinations — handpicked with embodied intention.',
-    footerCopy:'a soulful journey — Vol. 01, MMXXVI',
-  },
-  it:{
-    tagline:'Ritiri e viaggi',
-    navJournal:'Il Journal', navCatalog:'Il catalogo',
-    h1a:'a soulful ', h1b:'journey.',
-    heroDek:'Scelgo i luoghi attraverso il mio lavoro di insegnante di yoga e movimento somatico. Viaggia con me per trovare il luogo, la pratica e il ritmo che il tuo corpo cerca.',
-    worldwide:'Nel mondo', established:'Dal MMXXVI', ctaOffers:'Scopri Alchimie Offers', ctaJournal:'Leggi il Journal',
-    bookNav:'Il libro', bookLink:'Scopri il libro Earth to Heart',
-    consultSummary:'Una conversazione di 60 minuti con la fondatrice sul tuo prossimo viaggio. La sessione costa 90 €. Scrivici per conoscere gli orari disponibili.',
-    consultConsent:'Acconsento a essere contattato/a per questa consulenza.', consentErr:'Per inviare la richiesta, accetta di essere contattato/a per questa consulenza.',
-    consultReceived:'Abbiamo ricevuto la tua richiesta. La fondatrice ti scriverà per concordare un orario.',
-    founderTitle:'Una nota della fondatrice',
-    founderBody:'Ho fondato Alchimie per condividere i luoghi in cui sento che il mio corpo può riposare. Come curatrice del benessere olistico, scelgo ogni luogo di persona e racconto in una nota ciò che mi ha attirata. Le mie scelte sono indipendenti dalle sponsorizzazioni. Earth to Heart è il metodo somatico che porto nei ritiri, attraverso il respiro, il movimento e il tempo per riposare.',
-    requestPlace:'Richiedi un posto', joinWaitlist:'Iscriviti alla lista d’attesa',
-    offerDetails:'Vedi i dettagli', offeringsTitleA:'Alchimie ', offeringsTitleB:'Offers',
-    offeringsDek:'Un ritiro e un viaggio, entrambi accompagnati dalla fondatrice.',
-    offerings:[
-      { sub:'Ritiro', ...window.AlchimieOffers.retreat, price:'Da €2.400 · 5 giorni',
-        desc:'Cinque giorni di immersione somatica — respiro, movimento, cerimonia e l’alchimia del ritrovarsi in cerchio.' },
-      { sub:'Viaggio', ...window.AlchimieOffers.immersion, price:'Da €4.900 · 8 giorni',
-        desc:'Viaggiamo insieme verso una destinazione scelta a mano. Terra, pratica e presenza in un unico arco indimenticabile.' },
-    ],
-    fieldName:'Il tuo nome', fieldEmail:'Indirizzo email', fieldSeeking:'Cosa stai cercando?',
-    modalCta:'Richiedi la Conversazione',
-    sending:'Invio in corso…', deliveryErr:'Non è stato possibile confermare l’invio. Riprova o scrivici a',
-    emailErr:'Inserisci un indirizzo email valido.',
-    letterLabel:'La Lettera di Alchimie', letterBody:'Un luogo, un rituale, una data. Una lettera al mese dalla fondatrice.', letterCta:'Iscriviti', letterDone:'Grazie. Sei nella lista.',
-    journalMeta:'Dal Journal',
-    articleTitle:'Scegliere un ritiro tra luogo, pratica e ritmo', articleUrl:'/journal/it/scegliere-un-ritiro/',
-    articleSummary:'Tre domande per scegliere il luogo, la pratica e il ritmo delle giornate di un ritiro.',
-    explore:'Esplora',
-    footerLine:'Curatrice di destinazioni di benessere trasformativo — scelte a mano con intenzione incarnata.',
-    footerCopy:'a soulful journey — Vol. 01, MMXXVI',
-  },
-};
+const CMS = JSON.parse(document.getElementById('cms-data').textContent);
+const COPY = CMS.copy;
 
 class Component extends DCLogic {
   newsletterAttempt = {};
@@ -425,7 +356,9 @@ class Component extends DCLogic {
   };
 
   componentDidMount() {
-    if (this.state.route === 'journal') document.title = COPY[this.state.lang].navJournal + ' · Alchimie';
+    const t = COPY[this.state.lang];
+    document.title = this.state.route === 'journal' ? t.navJournal + ' · Alchimie' : t.pageTitle || 'Alchimie — ' + t.h1a + t.h1b;
+    document.querySelector('meta[name="description"]').content = this.state.route === 'journal' ? t.journalMeta : t.metaDescription || t.heroDek;
     const entry = document.getElementById('first-view');
     if (entry) {
       const current = entry.contains(document.activeElement) ? document.activeElement : null;
@@ -458,19 +391,18 @@ class Component extends DCLogic {
       { key:'journal', label:t.navJournal, href:journalUrl },
       { key:'book', label:t.bookNav, href:bookUrl },
     ].map(item => ({ ...item, current:item.key === route ? 'page' : undefined }));
+    const offerings = CMS.offers[lang].map(offer => ({
+        ...offer, action:'offer-' + offer.id,
+        detailsUrl:offersUrl + '#' + offer.id,
+        enquiryUrl:offersUrl + '&enquire=1#' + offer.id,
+        waitlistUrl:offersUrl + '&waitlist=1#' + offer.id,
+    }));
     return {
       t, route, offersUrl, bookUrl, journalUrl, navItems,
       isHome:route === 'home', isJournal:route === 'journal',
-      offerings: t.offerings.map((offer, i) => {
-        const imageBase = '/assets/' + (i === 0 ? 'retreat' : 'travel');
-        return {
-          ...offer, action:'offer-' + (i === 0 ? 'retreat' : 'immersion'),
-          image:imageBase + '-800.webp', imageSet:[480,800,1200].map(w => imageBase + '-' + w + '.webp ' + w + 'w').join(', '),
-          filter:i === 0 ? 'none' : 'grayscale(1)', detailsUrl:offersUrl + '#' + offer.id,
-          enquiryUrl:offersUrl + '&enquire=1#' + offer.id,
-          waitlistUrl:offersUrl + '&waitlist=1#' + offer.id,
-        };
-      }),
+      consultTitle:t.consultTitle || 'The Conversation',
+      articles:CMS.articles[lang],
+      offerings, featured:offerings.slice(0, 2),
       draft:this.state.consultDraft, consultOpen:!this.state.consultDone, consultDone:!!this.state.consultDone,
       consultSending:!!this.state.consultSending, consultCta:this.state.consultSending ? t.sending : t.modalCta,
       consultError:t[this.state.consultError], consultDeliveryError:this.state.consultError === 'deliveryErr',

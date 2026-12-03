@@ -55,7 +55,7 @@ jobs:
         run: |
           target=hosting
           # A new main revision also needs its admin release. Only an already
-          # published revision can run as a photos-only Hosting deployment.
+          # published revision can sync content and photos to the public site alone.
           if [[ "$MEDIA_REQUESTED" == true ]] &&
               curl -fsS --max-time 15 "https://alchimie-platform-01.web.app/media-release.json?run=$GITHUB_RUN_ID" |
               jq -e --arg sha "$GITHUB_SHA" '.release == $sha' >/dev/null; then
@@ -85,17 +85,22 @@ jobs:
           }
           public_files=(
             index.html offers/index.html book/index.html journal/index.html catalog/index.html
-            journal/en/choosing-a-retreat/index.html journal/it/scegliere-un-ritiro/index.html
             'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
             'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
             site-nav.css site-nav.js legacy-route.js sw.js
             catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json
           )
+          # Every rendered translation in this release must be served, even when
+          # the initial article has been withdrawn or the Journal is empty.
+          shopt -s nullglob
+          for article in dist/hosting/journal/{en,it}/*/index.html; do
+            public_files+=("${article#dist/hosting/}")
+          done
           for file in "${public_files[@]}"; do
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"
           done
           if [[ "$HOSTING_TARGET" == hosting ]]; then
-            for file in index.html app.js api.js i18n.js styles.css alchimie-config.js; do
+            for file in index.html app.js api.js cms.js cms-fields.js i18n.js styles.css alchimie-config.js; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

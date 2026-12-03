@@ -4,12 +4,18 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 
 | Evento | Resultado |
 | --- | --- |
-| Pull request hacia `main` | Tests y compilación con datos ficticios. |
+| Pull request hacia `main` | Pruebas SQL y de cliente con datos de prueba. La compilación offline usa la edición editorial inicial. |
 | Push a `main` (incluido un merge) | Validación, migraciones de Supabase y publicación del sitio en Firebase Hosting. |
 | **Actions → Validate and deploy Alchimie → Run workflow**, rama `main` | Ejecuta el mismo proceso de producción. En otra rama solo se ejecuta la validación. |
-| **Sync Supabase photos to Firebase**, cada media hora o mediante **Run workflow** | Compara los metadatos de `web-media` con `/media-release.json`. Si cambiaron, solicita el despliegue de `main` con `sync_media=true`. |
+| `sync-web-media.yml`, cada 30 minutos o mediante **Run workflow** | Compara las revisiones del CMS publicado y de las fotos de `web-media` con `/media-release.json`. Si cambia cualquiera de ellas, solicita el despliegue de `main` con `sync_media=true`. |
 
-La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización de fotos despliega solo `hosting:public`. Cada compilación de producción incorpora las fotos actuales; un error de descarga detiene el despliegue. [Subir fotos desde el panel](administracion.md#subir-una-foto)
+La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización editorial despliega solo `hosting:public`. La compilación pública usa `--sync-cms --sync-media` para leer el contenido y las fotos de Supabase. Si falla la lectura, el despliegue se detiene y Firebase conserva la última versión. [Subir fotos desde el panel](administracion.md#subir-una-foto)
+
+## Fuente de contenido y fotos
+
+La migración `20261203000006_cms_initial_content.sql` establece la primera edición del CMS. Las compilaciones locales sin `--sync-cms` y la validación de las pull requests leen esa semilla. Con `--sync-cms`, el compilador llama una vez a `public_cms_content()` con la clave publicable. La misma respuesta alimenta la portada, Offers, las ofertas, el libro y el Journal completo en inglés e italiano. Las revisiones de borrador quedan en el panel.
+
+Después de publicar, `/media-release.json` registra `release` para el commit de GitHub, `revision` para las fotos y `contentRevision` para el contenido publicado. Para adelantar la comprobación de los 30 minutos, ejecuta el workflow de sincronización en `main` y sigue el despliegue si detecta cambios. [Workflow de sincronización](../.github/workflows/sync-web-media.yml) · [Edición de contenido](administracion.md#contenido-editorial)
 
 ## Verificación de las rutas
 
@@ -20,7 +26,7 @@ node scripts/build-hosting.mjs
 node --test tests/navigation.integration.cjs
 ```
 
-Después de publicar, **Check published files against this release** descarga la portada, las cuatro secciones, los artículos EN/IT, los documentos de compatibilidad y los recursos de navegación desde Firebase. Compara los bytes con `dist/hosting/`. Un fallo identifica el archivo y el sitio que deben investigarse.
+Después de publicar, **Check published files against this release** descarga la portada, las cuatro secciones, los documentos de compatibilidad y los recursos de navegación desde Firebase. Encuentra las traducciones del Journal en los directorios de la compilación, por lo que comprueba todos los artículos vigentes aunque se haya retirado el inicial. Compara los bytes con `dist/hosting/`. Cuando se despliega el panel, también compara sus archivos, incluidos `cms.js` y `cms-fields.js`, con `dist/admin/`. Un fallo identifica el archivo y el sitio que deben investigarse.
 
 ## Configuración de GitHub
 
