@@ -1,4 +1,6 @@
-# Avisos de formularios al buzón de la fundadora
+# Avisos opcionales de formularios por correo
+
+La fundadora atiende los formularios en la bandeja del panel. Esta guía describe el servicio opcional para recibir también una copia por correo. [Bandeja de solicitudes](administracion.md)
 
 Cada nueva solicitud que acepta `public.submit_enquiry` guarda una entrada en `alchimie_private.form_notifications` dentro de la misma transacción. La clave es el identificador de la acción del visitante. Incluye la consulta de The Conversation, las solicitudes de Offers, las listas de espera y las suscripciones. Un envío a un receptor personalizado configurado fuera de Supabase requiere que ese receptor gestione su propia entrega. Los registros anteriores a la migración quedan disponibles en Supabase para que la fundadora decida cuáles requieren seguimiento.
 

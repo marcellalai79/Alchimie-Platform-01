@@ -30,9 +30,9 @@ Authorized administrators can edit Home, Offers, the book, retreat and journey o
 
 ## Form delivery
 
-The public site submits retreat requests, waiting-list entries, consultation requests and newsletter signups to Supabase. Each accepted submission queues an email notification for the founder. The notification worker requires separate server-side configuration. [Configure and test inbox delivery](docs/notificaciones.md)
+The public site submits retreat requests, waiting-list entries, consultation requests and newsletter signups to Supabase. The founder reviews accepted submissions in the private panel under **Form submissions**. [Panel guide](docs/administracion.md)
 
-A custom `listEndpoint` on the homepage or Offers takes precedence over Supabase. That recipient must accept JSON POST requests, return a 2xx after acceptance and manage its own email delivery. A cross-origin recipient must allow the site origin and the JSON content type through CORS. Visitors can retry a failed submission or use the contact address.
+A custom `listEndpoint` on the homepage or Offers takes precedence over Supabase. That recipient must accept JSON POST requests, return a 2xx after acceptance and make the submission available for follow-up. A cross-origin recipient must allow the site origin and the JSON content type through CORS. Visitors can retry a failed submission or use the contact address.
 
 ## Run locally
 

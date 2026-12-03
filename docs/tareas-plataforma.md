@@ -2,15 +2,15 @@
 
 Las casillas marcadas indican implementación verificada en la compilación local. La publicación y las comprobaciones en producción se siguen en la tarea 12.
 
-## Ahora · Alchimie Offers, buzón y libro
+## Ahora · Retiros, viajes y libro
 
 La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie Immersion**, elegir entre apuntarse y reservar, y recibir una respuesta coherente con lo que ha ocurrido. La página del libro puede avanzar en paralelo desde el primer día.
 
 - [x] **01 · Dar acceso directo a Alchimie Offers desde la portada.** La acción principal de «a soulful journey» lleva a Offers en el HTML inicial y después de cargar la página. La portada presenta a la fundadora, su práctica de yoga y movimiento somático y el método Earth to Heart. **Se acepta cuando** desde móvil y escritorio se llega a ambas ofertas, funcionan los enlaces históricos `#earth-to-heart` y `#immersion` y el logotipo devuelve a portada.
 
-- [ ] **02 · Completar la lista de espera de cada oferta.** La portada y la ficha abren la lista de la oferta seleccionada. El formulario informa de cómo se comunicarán las próximas fechas. Falta acordar con la fundadora qué ediciones admiten inscripciones y qué respuesta recibirá la persona. **Se acepta cuando** la inscripción conserva oferta, idioma, preferencias y consentimiento, llega al buzón mediante la tarea 03 y explica el siguiente paso sin prometer una plaza.
+- [ ] **02 · Completar la lista de espera de cada oferta.** La portada y la ficha abren la lista de la oferta seleccionada. El formulario informa de cómo se comunicarán las próximas fechas. Falta acordar con la fundadora qué ediciones admiten inscripciones y qué respuesta recibirá la persona. **Se acepta cuando** la inscripción conserva oferta, idioma, preferencias y consentimiento, aparece en la bandeja del panel y explica el siguiente paso sin prometer una plaza.
 
-- [ ] **03 · Entregar cada envío en el buzón de la fundadora.** La cola de Supabase y el envío con Resend están implementados. El buzón indicado es `info@alchimiejourney.com`. Los formularios de fase 1 usan el mismo circuito. Falta configurar el remitente, activar el workflow y verificar la recepción real. [Guía de activación](notificaciones.md). **Se acepta cuando** la fundadora verifica mensajes de prueba identificables de cada formulario activo, incluidas las dos ubicaciones del boletín. Reintentar una misma petición debe producir un único aviso; dos acciones distintas con el mismo correo deben producir dos. Probar también el fallo del servicio de correo y la recuperación del aviso pendiente.
+**03 · Avisos por correo a la fundadora (tarea retirada).** La fundadora atiende los formularios en la bandeja del panel.
 
 - [ ] **04 · Habilitar la reserva de plazas del retiro y del viaje.** La página recoge la solicitud de plaza y la lista de espera por separado. La respuesta deja la plaza pendiente de confirmación por la fundadora. Acordar fechas, cupos, condiciones y quién confirma cada plaza, incluido el pago o depósito si corresponde. Mantener la lista disponible para las ediciones que la necesiten. **Se acepta cuando** se completa una reserva de prueba de cada oferta, visitante y fundadora reciben su confirmación y dos personas no pueden obtener la última plaza a la vez. Si la confirmación es manual, mostrar «solicitud recibida» hasta que se asigne la plaza.
 
@@ -32,7 +32,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 - [ ] **11 · Verificar el dominio de publicación.** El README enlaza a `alchimiejourney.com`. Comprobar DNS, asociación con Firebase Hosting, HTTPS y redirecciones al dominio elegido. **Se acepta cuando** la portada, Offers, libro y artículos abren directamente en el dominio final, los enlaces históricos siguen funcionando y los artículos declaran su URL canónica.
 
-- [ ] **12 · Validar el lanzamiento bilingüe de extremo a extremo.** Ejecutar las comprobaciones locales de `AGENTS.md` sobre la carpeta que publica Firebase. Recorrer portada → ficha → lista o reserva y Journal → oferta en ambos idiomas. Comprobar idioma al recargar, accesibilidad por teclado, móvil, errores con borrador recuperable y consentimiento independiente del boletín. **Se acepta cuando** quedan verificadas las rutas publicadas y se dispone de evidencia de recepción en el buzón y de confirmación de las reservas de prueba.
+- [ ] **12 · Validar el lanzamiento bilingüe de extremo a extremo.** Ejecutar las comprobaciones locales de `AGENTS.md` sobre la carpeta que publica Firebase. Recorrer portada → ficha → lista o reserva y Journal → oferta en ambos idiomas. Comprobar idioma al recargar, accesibilidad por teclado, móvil, errores con borrador recuperable y consentimiento independiente del boletín. **Se acepta cuando** quedan verificadas las rutas publicadas y cada envío de prueba aparece una sola vez en la bandeja del panel y el visitante recibe la confirmación de su reserva de prueba. Dos acciones distintas con el mismo correo deben constar como dos envíos, también para el boletín.
 
 ## Fase 2 · Tras los acuerdos con alojamientos
 
@@ -48,7 +48,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 Los diez pasos, las audiencias y los casos de prueba de Heart Circle están en la [guía del recorrido](heart-circle.md). El piloto orienta el orden de las siguientes entregas.
 
-- [ ] **15 · Abrir cuentas y perfiles de miembros.** Acordar con la fundadora los permisos, preferencias de notificación y plazos de conservación por tipo de dato. Conectar con el resultado de la 14. **Se acepta cuando** un miembro recibe la carta de bienvenida, recupera su arquetipo, las estancias sugeridas y las preferencias en otro dispositivo y solo las personas autorizadas acceden al panel administrativo. Los correos de perfil, bienvenida y actividad requieren entrega al destinatario elegido. El proceso de avisos de formularios entrega al buzón de la fundadora.
+- [ ] **15 · Abrir cuentas y perfiles de miembros.** Acordar con la fundadora los permisos, preferencias de notificación y plazos de conservación por tipo de dato. Conectar con el resultado de la 14. **Se acepta cuando** un miembro recibe la carta de bienvenida, recupera su arquetipo, las estancias sugeridas y las preferencias en otro dispositivo y solo las personas autorizadas acceden al panel administrativo. Los correos de perfil, bienvenida y actividad requieren entrega al destinatario elegido.
 
 - [ ] **16 · Guardar y compartir planes desde el mapa personal.** Depende de la 15. Incluir estancias, retiros y encuentros, con los estados «sueño con ir» y «voy». **Se acepta cuando** el miembro elige quién ve el lugar y quién ve sus fechas, puede modificar el plan y, al retirar el acceso, la otra persona deja de verlo incluso desde un enlace guardado.
 
@@ -68,4 +68,4 @@ Los diez pasos, las audiencias y los casos de prueba de Heart Circle están en l
 
 ## Orden de trabajo
 
-Mantener las prioridades de lanzamiento de las tareas 01–12. La preparación del catálogo y los acuerdos con las casas pueden avanzar en paralelo al piloto. Abrir la recomendación de tres estancias al disponer de catálogo suficiente. Tras el piloto, empezar la comunidad con cuentas y visibilidad de los planes (15–16). Las conexiones y la conversación (17–18), las reservas (19) y las veladas (20) avanzan según sus dependencias. Los relatos posteriores alimentan las recomendaciones, los encuentros de regreso y las invitaciones a embajadores (21–23).
+Empezar por las reservas de retiros y viajes (04) y acordar las listas de espera de las primeras ediciones (02). La preparación del catálogo y los acuerdos con las casas pueden avanzar en paralelo al piloto. Abrir la recomendación de tres estancias al disponer de catálogo suficiente. Tras el piloto, empezar la comunidad con cuentas y visibilidad de los planes (15–16). Las conexiones y la conversación (17–18), las reservas (19) y las veladas (20) avanzan según sus dependencias. Los relatos posteriores alimentan las recomendaciones, los encuentros de regreso y las invitaciones a embajadores (21–23).
