@@ -5,6 +5,7 @@
 - Alchimie expresa el criterio personal de su fundadora, curadora de bienestar y profesora de yoga y movimiento somático. Conserva «a soulful journey» en el hero y explica cómo aplica su método Earth to Heart a los retiros. Cada lugar publicado lleva una nota personal de la fundadora. La selección editorial es independiente de las comisiones de afiliación.
 - En la primera fase, da prioridad a Alchimie Offers (retiro y viaje, lista de espera y reserva), la página del libro, The Conversation a 90 € y el Journal. Cada página editorial debe conducir a una acción disponible. Activa la compra del libro cuando esté disponible su enlace oficial de Amazon.
 - Publica el catálogo y Soul Profile tras los acuerdos con los alojamientos. La comunidad privada corresponde a la tercera fase. Mantén ocultos los planes de pago y retira los testimonios y encuentros de muestra de todas las entradas públicas.
+- Heart Circle empieza con un grupo privado de 20 a 30 miembros, un lugar y una temporada. Cerdeña es la preferencia de la fundadora. Usa las presentaciones, los encuentros y los relatos del piloto para priorizar la fase 3. [Piloto y recorrido del miembro](docs/heart-circle.md)
 - Usa el [listado de tareas por fase](docs/tareas-plataforma.md) para consultar el orden de trabajo, las dependencias y los criterios de aceptación.
 
 ## Estructura de la solución
