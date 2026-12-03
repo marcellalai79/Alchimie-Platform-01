@@ -7,41 +7,63 @@
 - Publica el catálogo y Soul Profile tras los acuerdos con los alojamientos. La comunidad privada corresponde a la tercera fase. Mantén ocultos los planes de pago y retira los testimonios y encuentros de muestra de todas las entradas públicas.
 - Usa el [listado de tareas por fase](docs/tareas-plataforma.md) para consultar el orden de trabajo, las dependencias y los criterios de aceptación.
 
-## Páginas y contenido
+## Estructura de la solución
 
-- Edita la portada en `index.html`. La compilación también publica ese documento en la URL histórica `Alchimie Platform v2.dc.html`. La portada y las páginas `*.dc.html` contienen las plantillas y su lógica en `script[data-dc-script]`. Sigue las convenciones del motor DC para eventos, estados y atributos. `support.js` es un archivo generado.
-- Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
-- Usa los identificadores y nombres de `alchimie-offers.js` para las tarjetas, los enlaces a secciones y los envíos. Conserva los enlaces existentes al modificar un título.
+Hay dos sitios estáticos con destinos independientes en Firebase Hosting y un backend compartido en Supabase. Los archivos que se editan están en las siguientes rutas.
 
-## Formularios
+| Componente | Dónde trabajar | Responsabilidad |
+| --- | --- | --- |
+| Portada, ofertas y libro | `index.html`, `Alchimie Offerings.dc.html`, `Alchimie Earth to Heart.dc.html` | Plantillas y lógica del motor DC en `script[data-dc-script]`. Sigue sus convenciones de eventos, estados y atributos. `alchimie-offers.js` define los identificadores y nombres compartidos por tarjetas, enlaces y formularios. Conserva los enlaces existentes al modificar un título. |
+| Journal | `scripts/hosting/journal.mjs` | Contenido editorial en inglés e italiano y generación de las páginas HTML en `/journal/en/` y `/journal/it/`. |
+| Catálogo público | `catalog/`, `alchimie-catalog.js` | La página `/catalog/` y la portada comparten el cliente que lee las fichas publicadas. El enlace de portada aparece cuando hay al menos una ficha. |
+| Panel privado | `admin/` | `index.html` y `styles.css` definen la interfaz, `app.js` gestiona la bandeja y el editor, `api.js` conecta con Supabase Auth y las RPC y `i18n.js` contiene las traducciones. |
+| Base de datos | `supabase/migrations/`, `supabase/tests/` | Migraciones SQL versionadas para las tablas privadas, las funciones públicas y sus permisos. Las pruebas ejercitan el acceso con distintos roles. |
+| Recursos y compilación | `assets/`, `vendor/react-18.3.1/`, `scripts/build-hosting.mjs` | El compilador copia los recursos declarados, empaqueta React y el runtime DC generado de `support.js` y publica `index.html` también en la URL histórica `Alchimie Platform v2.dc.html`. Añade los recursos públicos nuevos a la lista de compilación. |
 
-- Centraliza la entrega en `alchimie-submissions.js`. Cada consulta, inscripción en la lista de espera y suscripción es un envío independiente, aunque se repita el correo.
-- Verifica que cada formulario público de contacto, inscripción o reserva genere un aviso al buzón de la fundadora. Comprueba por separado la aceptación del envío, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita.
+Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
+
+## Recorrido de las peticiones y del catálogo
+
+**Formularios.** Centraliza los envíos en `alchimie-submissions.js`. El cliente invoca `public.submit_enquiry` y esta función valida y guarda la petición en `alchimie_private.form_submissions`. Cada acción nueva tiene su propio identificador, aunque se repita el correo. Un reintento de la misma acción conserva ese identificador para registrar una sola fila.
+
 - Exige consentimiento expreso para contactar sobre el viaje. Envía las preferencias que ve el visitante, incluidos sus valores iniciales, y únicamente los campos del modo seleccionado. La suscripción al boletín requiere una acción propia.
-- Muestra la confirmación después de que el destinatario acepte el envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
+- Muestra la confirmación después de la aceptación del envío. Ante un error de red, de configuración o de servidor, conserva el borrador y permite reintentar o escribir por correo. Evita un segundo envío mientras el primero sigue en curso.
+- La bandeja del panel lee las peticiones guardadas mediante `admin_list_submissions`. Al guardarse una petición nueva, un disparador la añade a `alchimie_private.form_notifications`. Cuando están habilitados los avisos, `.github/workflows/form-notifications.yml` ejecuta `scripts/notify-founder.cjs` para enviarlos por Resend. Comprueba por separado el registro en la bandeja, la recepción del correo y, cuando corresponda, la confirmación de plaza o cita. [Configuración de avisos](docs/notificaciones.md)
+
+**Acceso al panel.** Supabase Auth identifica a la persona. Las RPC administrativas comprueban en el servidor que el UUID de esa cuenta figure en `alchimie_private.platform_admins`. El panel mantiene la sesión en memoria. Para invitar usuarios, conceder o revocar acceso y gestionar las fichas, sigue la [guía de administración](docs/administracion.md).
+
+**Publicación de fichas.** Las operaciones de alta, consulta, edición y eliminación pasan por las RPC `admin_*` y la tabla `alchimie_private.catalogue_items`. La revisión de cada ficha evita sobrescribir una edición concurrente. Para publicar hacen falta ubicación, descripción y nota de la fundadora en ambos idiomas, un enlace HTTPS al alojamiento y su acuerdo confirmado. La web consume `list_published_catalogue` en cada consulta, de modo que publicar una ficha o devolverla a borrador surte efecto sin desplegar la web.
+
+## Compilación y despliegue
+
+- Desde la raíz, `node scripts/build-hosting.mjs` genera las dos salidas. En `firebase.json`, el destino `public` sirve `dist/hosting/` para `alchimiejourney.com` y `admin` sirve `dist/admin/` para `back.alchimiejourney.com`. `.firebaserc` asocia ambos destinos con sus sitios en el proyecto Firebase. Firebase Hosting usa el plan Spark y Supabase el plan Free.
+- Para conectar una compilación, proporciona `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_ANON_KEY`). El proceso genera un `alchimie-config.js` público por sitio. `BOOK_AMAZON_URL` activa la compra en la web pública cuando existe el enlace oficial. Mantén fuera de Git las credenciales, los archivos de entorno con secretos, las exportaciones y los datos personales. Guarda `SUPABASE_DB_URL` y cualquier clave `service_role` únicamente en entornos de confianza.
+- `.github/workflows/deploy.yml` valida las PR a `main`. En producción, tras la validación, `scripts/deploy-supabase.sh` aplica las migraciones y `.github/workflows/firebase-hosting.yml` despliega ambos sitios y verifica sus archivos publicados. Para un despliegue manual de Hosting, comprueba el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>` con las variables de compilación. [Configuración de GitHub Actions y reintentos](docs/github-actions.md)
 
 ## Verificación local
 
-Desde la raíz, genera la misma carpeta que publica Firebase y ábrela con un servidor local.
+Desde la raíz, ejecuta las pruebas del cliente y genera las mismas carpetas que publica Firebase.
 
 ```sh
-node --test tests/submissions.test.cjs
+node --test tests/*.test.cjs
 node scripts/build-hosting.mjs
+```
+
+Sirve las carpetas en dos terminales. Para probar formularios, autenticación y CRUD, configura la compilación con un proyecto Supabase de pruebas que tenga las migraciones aplicadas.
+
+```sh
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/hosting
 ```
 
-Abre `http://127.0.0.1:8080/`. Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
+```sh
+python3 -m http.server 8081 --bind 127.0.0.1 --directory dist/admin
+```
 
-## Alojamiento y base de datos
+- **Web pública** (`http://127.0.0.1:8080/`). Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
+- **Panel y catálogo** (`http://127.0.0.1:8081/`). Comprueba el acceso como visitante, usuario autenticado sin permisos y administrador. Con la cuenta autorizada, abre una petición, crea un borrador, publícalo, edítalo y retíralo. Recarga la portada y `/catalog/` después de retirar la última ficha.
+- **Base de datos y avisos.** Con `TEST_DB_URL` apuntando a una base de pruebas aislada, migrada y sin datos, ejecuta los siguientes comandos. El test de notificaciones crea envíos ficticios y usa un receptor simulado. En CI, `supabase/tests/fixtures/auth.sql` simula Supabase Auth para PostgreSQL 17.
 
-- El sitio estático se publica en Firebase Hosting con el plan Spark. Usa Supabase Free para los registros de los formularios. Mantén en Git el código, las migraciones y ejemplos con valores ficticios.
-- Proporciona `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_ANON_KEY`) al proceso de generación. Todo valor incluido en la web es público. Mantén fuera de Git las claves reales, los archivos de entorno con credenciales, las exportaciones y los datos personales. Guarda las claves secretas, incluida `service_role`, únicamente en entornos de confianza.
-- Versiona los cambios de esquema en `supabase/migrations/`. En el proyecto previsto, aplica las migraciones con la CLI de Supabase o desde el SQL Editor. El navegador usa la función `public.submit_enquiry`; los registros quedan en `alchimie_private.form_submissions`. Comprueba que el rol anónimo solo pueda invocar el envío y que repetir la misma petición con el mismo identificador produzca una sola fila.
-- El flujo de GitHub valida las PR a `main` y despliega desde `main` en orden (migraciones de Supabase y luego Firebase Hosting). Configuración y reintentos en [la guía de GitHub Actions](docs/github-actions.md).
-- Para un despliegue manual con la CLI, verifica el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>`. El paso previo configurado prepara la carpeta pública. Comprueba la portada y los enlaces a las ofertas en la URL publicada.
-
-## Panel de administración y catálogo
-
-- El panel de `back.alchimiejourney.com` se edita en `admin/`. Usa las RPC administrativas de Supabase y el UUID autorizado para leer peticiones y modificar fichas. Para cambiar el modelo de acceso, prueba usuario anónimo, usuario autenticado sin permisos y administrador.
-- El catálogo público en `catalog/` y la portada llaman a `list_published_catalogue`. Comprueba que retirar la última ficha o guardarla como borrador también retira el enlace de portada al recargar.
-- La compilación genera `dist/admin` y `dist/hosting`. La invitación, la gestión diaria y los destinos de publicación están en [la guía de administración](docs/administracion.md).
+```sh
+psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/form_submissions.sql -f supabase/tests/admin_catalogue.sql
+NOTIFICATION_TEST_DATABASE="$TEST_DB_URL" node --test tests/notifications.integration.cjs
+```
