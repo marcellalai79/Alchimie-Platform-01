@@ -23,7 +23,7 @@ GitHub compara cada 30 minutos el contenido publicado y las fotos con la versió
 
 El menú lateral da acceso directo a cada sección del panel. En móvil, pulsa **Menu**. Puedes guardar el enlace de una sección y usar Atrás o Adelante del navegador.
 
-En **Form submissions / Richieste dai moduli**, las solicitudes aparecen inicialmente en orden de llegada. Busca por nombre o correo, filtra por tipo, idioma o solicitudes nuevas, elige el orden y recorre las páginas de resultados. La etiqueta **New / Nuova** identifica las solicitudes recibidas desde que se habilitó el seguimiento. Abrir la solicitud la marca como leída para tu cuenta.
+En **Form submissions / Richieste dai moduli**, las solicitudes más recientes aparecen primero. Para atenderlas por orden de llegada, selecciona **Oldest first / Meno recenti prima**. Puedes buscar por nombre o correo, filtrar por tipo, idioma o solicitudes nuevas y recorrer las páginas de resultados. La etiqueta **New / Nuova** identifica las solicitudes recibidas desde que se habilitó el seguimiento. Abrir la solicitud la marca como leída para tu cuenta.
 
 En una solicitud puedes corregir los datos de contacto y los detalles aplicables a ese formulario. El panel conserva la fecha de recepción y el consentimiento original. Las correcciones de un formulario Newsletter se aplican a la solicitud. Para gestionar su dirección de marketing, abre **Newsletter subscribers / Iscritti alla newsletter**. La eliminación de una solicitud requiere confirmación y elimina sus respuestas locales y los registros que dependan de ese envío. Si hay una entrega en curso o un envío pendiente de conciliación, resuélvelo antes de borrar.
 

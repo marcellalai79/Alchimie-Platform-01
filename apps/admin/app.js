@@ -16,7 +16,7 @@ const passwordForm = byId('set-password');
 const recoveryForm = byId('recovery');
 const records = byId('records');
 const inboxFilters = byId('inbox-filters');
-const defaultInboxQuery = { search_text: '', source_filter: 'all', language_filter: 'all', sort_order: 'oldest', unread_only: false };
+const defaultInboxQuery = { search_text: '', source_filter: 'all', language_filter: 'all', sort_order: 'newest', unread_only: false };
 let inboxQuery = { ...defaultInboxQuery };
 let reading = new Set(), readInSession = new Set();
 const pageSize = 20;
