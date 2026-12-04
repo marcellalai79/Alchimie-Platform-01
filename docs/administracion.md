@@ -41,7 +41,7 @@ GitHub comprueba si hay cambios dos veces por hora. Para adelantar la comprobaci
 2. Selecciona **New campaign / Nuova campagna**, elige una lista y redacta el asunto y el cuerpo en el idioma de ese público. Guarda el borrador o abre la vista previa. El contador refleja las suscripciones vigentes en la web. Resend también respeta las bajas registradas por el proveedor. Cada campaña lleva un enlace de baja.
 3. Revisa el contenido y la audiencia y pulsa **Confirm and send campaign / Conferma e invia la campagna**. Si la lista ha cambiado desde la vista previa, vuelve a revisarla. Usa **Refresh / Aggiorna** para consultar el historial. Quien se incorpore a la lista después de confirmar podrá recibir campañas posteriores.
 
-El panel pone los mensajes confirmados en cola. GitHub programa el envío cada 15 minutos y puede demorarlo. **Accepted by Resend** indica que el proveedor ha aceptado el envío. Para comprobar entregas o rebotes, consulta el registro del mensaje en Resend. Si el panel indica que el resultado necesita revisión, comprueba el envío original antes de redactar otro. [Configuración y operación del correo](correo.md)
+Al confirmar, el panel guarda el mensaje en la cola y Supabase inicia el envío en segundo plano. Puedes cerrar la página. Supabase comprueba cada tres minutos si quedan mensajes pendientes de procesar o reintentar. **Accepted by Resend** indica que el proveedor ha aceptado el envío. Para comprobar entregas o rebotes, consulta el registro del mensaje en Resend. Si el panel indica que el resultado necesita revisión, comprueba el envío original antes de redactar otro. [Configuración y operación del correo](correo.md)
 
 ## Conservación de formularios
 

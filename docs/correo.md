@@ -4,10 +4,11 @@ Las respuestas salen con la dirección `info@alchimiejourney.com`. Una contestac
 
 ## Configuración de producción
 
-En **GitHub → Settings → Environments → production → Environment secrets** configura lo siguiente.
+El proceso de envío se ejecuta en Supabase. Para actualizarlo desde GitHub, configura los siguientes secretos en **Settings → Environments → production → Environment secrets**.
 
 | Secreto | Valor |
 | --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Token de Supabase para el proyecto `gloldwwmnxfxmuarhwvf` con **Read and write** en **Edge Functions** y **Edge function secrets**. Renueva el token al caducar para poder desplegar nuevas versiones. |
 | `SUPABASE_DB_URL` | La conexión privada a PostgreSQL con TLS que ya usa el despliegue. |
 | `RESEND_API_KEY` | Clave de Resend de tipo **Sending access** autorizada para `alchimiejourney.com`. Se usa en las respuestas individuales. |
 | `RESEND_MARKETING_API_KEY` | Clave del mismo equipo de Resend con **Full access** para contactos, segmentos y campañas. Si se usa una sola clave con acceso completo, basta con guardarla en `RESEND_API_KEY`. |
@@ -16,7 +17,11 @@ Verifica el dominio remitente en **Resend → Domains**. La recepción de respue
 
 ## Envío y seguimiento
 
-**Send replies and newsletter campaigns** procesa hasta 25 mensajes confirmados por ejecución en `main`. GitHub programa el workflow cada 15 minutos. Para adelantar un envío ya confirmado, selecciona **Run workflow**. Para comprobar solo la configuración y los permisos de la base, marca **Check production configuration without processing the queue**. [Abrir el workflow](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/outbound-mail.yml)
+Al confirmar un mensaje, Supabase solicita por HTTP una ejecución de `outbound-mail` después de que la transacción quede guardada. PostgreSQL revisa cada tres minutos si hay trabajo disponible mediante el job `alchimie-outbound-mail` (`*/3 * * * *`). Con la cola vacía la comprobación termina en la base de datos. El job también recupera reintentos y campañas que deben continuar en otro lote.
+
+Para comprobar el horario y sus ejecuciones, abre **Supabase → Integrations → Cron → Jobs**. Para consultar invocaciones y errores HTTP, abre **Edge Functions → outbound-mail**. El historial de cada mensaje sigue en el panel de Alchimie. [Supabase Cron](https://supabase.com/docs/guides/cron)
+
+El despliegue prepara el token privado del programador en Vault, provisiona su verificador SHA-256 y las claves de Resend en la Edge Function y comprueba el recorrido con un diagnóstico que no reclama mensajes. Para repetir el despliegue, usa **Validate and deploy Alchimie → Run workflow → main** con `deploy_mail=true`. Para activar y verificar una función que ya desplegaste en el mismo proyecto, usa `verify_predeployed_mail=true`. [Abrir el workflow](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml)
 
 - **Respuesta individual.** El worker lee la dirección del formulario y envía el mensaje a Resend con una clave de idempotencia estable. Un corte de red permite reintentar el mismo envío. Al agotarse el margen de 23 horas, un resultado incierto pasa a revisión.
 - **Campaña.** El worker sincroniza un segmento dedicado a cada lista usada con las suscripciones confirmadas que siguen vigentes. Comprueba las bajas en Resend y añade el enlace de cancelación antes de enviar. La cuota de contactos y segmentos depende del plan de la cuenta. Gestiona las listas desde el panel de Alchimie. [Campañas de Resend](https://resend.com/docs/api-reference/broadcasts/create-broadcast) · [Cuotas de la cuenta](https://resend.com/changelog/account-usage-api)

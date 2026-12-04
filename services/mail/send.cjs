@@ -1,7 +1,6 @@
 const { query } = require('../notifications/notify-founder.cjs');
-const {
-  MailIssue, mailbox, providerId, resendClient, findOrCreate, syncSegment, verifySegment, draftPayload,
-} = require('./resend.cjs');
+const { resendClient } = require('./resend.cjs');
+const { sendNext } = require('../../supabase/functions/outbound-mail/delivery.mjs');
 
 function mailStore(connection) {
   function run(sql, vars = {}) {
@@ -22,7 +21,12 @@ function mailStore(connection) {
       return row ? JSON.parse(row) : null;
     },
     recipients(job) {
-      return JSON.parse(run('select alchimie_private.mail_recipients(' + jobArgs + ');', params(job)));
+      return JSON.parse(run('select public.mail_worker_recipients(' + jobArgs + ');', params(job)));
+    },
+    suppress(job, emails) {
+      const encoded = Buffer.from(JSON.stringify(emails)).toString('base64');
+      run('select public.mail_worker_suppress(' + jobArgs +
+        ", convert_from(decode('" + encoded + "','base64'),'UTF8')::jsonb);", params(job));
     },
     checkpoint(job, segment = '', broadcast = '') {
       run("select alchimie_private.mail_checkpoint(" + jobArgs + ", nullif(:'segment',''), nullif(:'broadcast',''));",
@@ -40,104 +44,6 @@ function mailStore(connection) {
         { ...params(job), outcome, detail, provider });
     },
   };
-}
-
-async function reply(job, client) {
-  // Resend's idempotency window is 24h. Allow an hour of clock/worker margin.
-  const since = Date.parse(job.first_attempt_at);
-  if (!Number.isFinite(since) || Date.now() - since >= 23 * 3600000) {
-    throw new MailIssue('review', 'reply_idempotency_expired');
-  }
-  const result = await client.request('POST', '/emails', {
-    from: mailbox, reply_to: mailbox, to: [job.email], subject: job.subject, text: job.body,
-  }, { 'Idempotency-Key': 'alchimie-reply/' + job.id });
-  return providerId(result);
-}
-
-async function priorBroadcastFinished(job, client) {
-  if (!job.prior_broadcast_id) return;
-  const previous = await client.request('GET', '/broadcasts/' + job.prior_broadcast_id);
-  if (previous.status === 'sent' || previous.status === 'canceled') return;
-  if (['scheduled', 'queued'].includes(previous.status)) throw new MailIssue('queued', 'previous_broadcast_active');
-  throw new MailIssue('review', 'previous_broadcast_unconfirmed');
-}
-
-async function campaign(job, store, client) {
-  const name = 'Alchimie list ' + job.list_id;
-  let segment = job.segment_id, broadcast = job.broadcast_id;
-  if (broadcast) {
-    let existing;
-    try {
-      existing = await client.request('GET', '/broadcasts/' + broadcast);
-    } catch (issue) {
-      if (issue.httpStatus === 404) throw new MailIssue('review', 'broadcast_missing');
-      throw issue;
-    }
-    if (existing.segment_id !== segment || existing.name !== 'Alchimie campaign ' + job.id) {
-      throw new MailIssue('review', 'broadcast_changed');
-    }
-    if (job.send_started_at && ['queued', 'sent', 'scheduled'].includes(existing.status)) return broadcast;
-    if (job.send_started_at || existing.status !== 'draft') throw new MailIssue('review', 'broadcast_unconfirmed');
-  }
-  await priorBroadcastFinished(job, client);
-  const subscribers = store.recipients(job);
-  const eligible = new Set(subscribers.map(row => row.email.toLowerCase()));
-  if (!eligible.size) throw new MailIssue('failed', 'no_subscribers');
-  if (segment) {
-    const remote = await client.request('GET', '/segments/' + segment);
-    if (remote.name !== name || remote.id !== segment) throw new MailIssue('review', 'segment_changed_owner');
-  } else {
-    segment = await findOrCreate(client, '/segments', { name });
-    store.checkpoint(job, segment);
-  }
-  let lastCheck = 0;
-  function heartbeat() {
-    if (Date.now() - lastCheck < 45000) return;
-    store.checkpoint(job);
-    lastCheck = Date.now();
-  }
-  const suppressed = await syncSegment(client, segment, eligible, heartbeat);
-  if (!broadcast) {
-    broadcast = await findOrCreate(client, '/broadcasts', draftPayload(job, segment),
-      item => item.segment_id === segment && item.status === 'draft');
-    store.checkpoint(job, segment, broadcast);
-  }
-  await verifySegment(client, segment, eligible, suppressed);
-  // SQL checks lease ownership, current consent and exact audience in the
-  // same transaction that records the irreversible provider call below.
-  if (!store.begin(job, eligible)) throw new MailIssue('queued', 'subscribers_changed');
-  try {
-    const response = await client.request('POST', '/broadcasts/' + broadcast + '/send', {});
-    if (providerId(response) !== broadcast) throw new MailIssue('queued', 'broadcast_unconfirmed');
-  } catch (issue) {
-    if ([401, 403, 429].includes(issue.httpStatus)) {
-      // Explicit rejection. Only these codes clear the send marker in SQL.
-      throw new MailIssue('queued', 'broadcast_http_' + issue.httpStatus);
-    }
-    // A later claim retrieves this same broadcast to reconcile. The durable
-    // send marker prevents replay even if the request reached the provider.
-    throw new MailIssue('queued', 'broadcast_verify');
-  }
-  return broadcast;
-}
-
-async function sendNext(store, clients) {
-  const job = store.claim();
-  if (!job) return null;
-  try {
-    let id;
-    if (job.kind === 'reply') id = await reply(job, clients.reply);
-    else if (job.kind === 'campaign') id = await campaign(job, store, clients.campaign);
-    else throw new MailIssue('review', 'unknown_mail_kind');
-    store.finish(job, 'accepted', '', id);
-    return { outcome: 'accepted' };
-  } catch (issue) {
-    // An ambiguous database write must be reconciled by reclaiming the
-    // durable job. Never overwrite its lease or translate errors into sends.
-    if (!(issue instanceof MailIssue)) throw issue;
-    store.finish(job, issue.outcome, issue.message);
-    return { outcome: issue.outcome, code: issue.message };
-  }
 }
 
 async function main() {
