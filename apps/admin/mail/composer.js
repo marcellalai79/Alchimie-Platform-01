@@ -158,8 +158,9 @@ export function createComposer(root, {
     const reviewButton = el('button', t('reviewMail'), 'primary brand-button');
     reviewButton.type = 'submit';
     const save = button(t('saveDraft'), async () => {
+      if (!await signatures.prepare()) { body.validate({ allowEmpty:true }); return; }
       if (form.elements.list_id && !form.elements.list_id.reportValidity()) return;
-      if (!body.validate({ allowEmpty:true }) || !await signatures.prepare() || !body.validate({ allowEmpty:true })) return;
+      if (!body.validate({ allowEmpty:true })) return;
       void run(async current => {
         await saveDraft(current);
         if (current()) feedback('savedDraft');
@@ -169,8 +170,9 @@ export function createComposer(root, {
     form.append(field(t('mailSubject'), subject), body.root, signatures.root, actions);
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!subject.value.trim()) subject.setCustomValidity(t('required'));
-      if (body.validate() && form.reportValidity() && await signatures.prepare() && body.validate()) void review();
+      if (!await signatures.prepare()) { body.validate(); return; }
+      subject.setCustomValidity(subject.value.trim() ? '' : t('required'));
+      if (body.validate() && form.reportValidity()) void review();
     });
     root.append(form);
   }

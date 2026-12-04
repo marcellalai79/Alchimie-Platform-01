@@ -194,7 +194,8 @@ export function createCourtesy(root, { t, feedback, handleError }) {
       return false;
     }
     async function readyToSave() {
-      return body.validate() && form.reportValidity() && validText() && await signatures.prepare() && body.validate();
+      if (!await signatures.prepare()) { body.validate(); return false; }
+      return body.validate() && form.reportValidity() && validText();
     }
     actions.append(submit, previewButton, button(t('cancel'), cancel));
     form.append(field(t('courtesyName'), textField('name', 120)), field(t('courtesyType'), select('source', Object.entries(replyTypes))),
