@@ -49,14 +49,38 @@
       </form>
     </section>
     <div id="workspace" hidden>
-      <nav class="sections" data-label="sections">
-        <button type="button" data-section="inbox" data-text="inbox"></button>
-        <button type="button" data-section="campaigns" data-text="campaigns"></button>
-        <button type="button" data-section="cms" data-text="cms"></button>
-        <button type="button" data-section="catalogue" data-text="catalogue"></button>
-      </nav>
+      <aside class="workspace-sidebar">
+        <button type="button" id="nav-toggle" aria-expanded="false" aria-controls="workspace-nav"><span aria-hidden="true" class="menu-icon"></span><span data-text="navigation"></span></button>
+        <nav class="sections" id="workspace-nav" data-label="sections">
+          <div class="nav-group">
+            <h2 data-text="visitorCare"></h2>
+            <a href="#inbox" data-section="inbox" data-text="inbox"></a>
+            <a href="#courtesy" data-section="courtesy" data-text="courtesyPage"></a>
+            <a href="#signatures" data-section="signatures" data-text="mailSignatures"></a>
+          </div>
+          <div class="nav-group">
+            <h2 data-text="marketing"></h2>
+            <a href="#campaigns" data-section="campaigns" data-text="mailCampaignHistory"></a>
+            <a href="#distribution-lists" data-section="distribution-lists" data-text="mailLists"></a>
+            <a href="#subscribers" data-section="subscribers" data-text="newsletterSubscribers"></a>
+          </div>
+          <div class="nav-group">
+            <h2 data-text="editorialCms"></h2>
+            <a href="#cms" data-section="cms" data-text="cms"></a>
+            <a href="#catalogue" data-section="catalogue" data-text="catalogue"></a>
+          </div>
+        </nav>
+      </aside>
+      <div class="workspace-content">
+      <div id="workspace-notice"></div>
       <section id="cms" hidden></section>
-      <section id="mail" class="mail-workspace" hidden></section>
+      <div id="mail" class="mail-workspace" hidden>
+        <section id="marketing-workspace" hidden></section>
+        <section id="inbox-replies" hidden></section>
+      </div>
+      <section id="signatures" hidden></section>
+      <section id="courtesy" hidden></section>
+      <section id="submission-editor" hidden></section>
       <section id="overview">
         <div class="section-head">
           <h1 id="page-title" tabindex="-1"></h1>
@@ -65,6 +89,24 @@
             <button type="button" id="create" class="primary brand-button" data-text="create" hidden></button>
           </div>
         </div>
+        <form id="inbox-filters" class="inbox-filters" data-label="filterSubmissions" hidden>
+          <label><span data-text="searchSubmissions"></span><input name="search_text" type="search" maxlength="254"></label>
+          <label><span data-text="source"></span><select name="source_filter">
+            <option value="all" data-text="allSubmissionTypes"></option><option value="Enquiry" data-text="Enquiry"></option>
+            <option value="Waiting list" data-text="Waiting list"></option><option value="Consultation" data-text="Consultation"></option>
+            <option value="Newsletter" data-text="Newsletter"></option></select></label>
+          <label><span data-text="requestLanguage"></span><select name="language_filter"><option value="all" data-text="allLanguages"></option>
+            <option value="en" data-text="english"></option><option value="it" data-text="italian"></option></select></label>
+          <label><span data-text="submissionReadStatus"></span><select name="read_filter"><option value="all" data-text="allSubmissions"></option>
+            <option value="new" data-text="onlyNewSubmissions"></option></select></label>
+          <label><span data-text="submissionOrder"></span><select name="sort_order"><option value="oldest" data-text="oldestSubmission"></option>
+            <option value="newest" data-text="newestSubmission"></option><option value="email_asc" data-text="emailAscending"></option>
+            <option value="email_desc" data-text="emailDescending"></option></select></label>
+          <div class="actions">
+            <button type="submit" class="secondary brand-button brand-button--secondary" data-text="searchInbox"></button>
+            <button id="reset-inbox" type="reset" class="quiet" data-text="resetInbox"></button>
+          </div>
+        </form>
         <div id="records" class="records"></div>
         <nav id="pagination" class="pagination" data-label="pages" hidden>
           <button type="button" id="previous" class="secondary brand-button brand-button--secondary" data-text="previous"></button>
@@ -104,6 +146,7 @@
           </div>
         </form>
       </section>
+      </div>
     </div>
     <p id="feedback" aria-live="polite" aria-atomic="true"></p>
   </main>

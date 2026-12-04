@@ -4,6 +4,8 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 ## Contenido editorial
 
+El menú lateral tiene tres áreas. **Editorial CMS / CMS editoriale** reúne el contenido de la web y el catálogo. **Marketing** reúne campañas, listas de distribución y suscriptores. **Visitor enquiries / Richieste e risposte** reúne la bandeja de formularios, las respuestas de cortesía y las firmas que puedes reutilizar también en campañas.
+
 En **Content / Contenuti** encontrarás la portada, la introducción de Offers, el libro, las ofertas Earth to Heart y The Alchimie Immersion, y el artículo inicial del Journal con sus dos traducciones. Para cambiar el título o la introducción que preceden a las fichas, edita **Offers page / Pagina delle proposte** en EN e IT. Cada ficha tiene su propia foto, descripción y opciones de inscripción. Para añadir un retiro o viaje, selecciona **New offer / Nuova offerta**.
 
 1. Elige un identificador permanente, por ejemplo `spring-retreat`. Forma parte del enlace `/offers/#spring-retreat` y de las peticiones que llegan a la bandeja. Puedes cambiar el título después.
@@ -19,9 +21,13 @@ GitHub compara cada 30 minutos el contenido publicado y las fotos con la versió
 
 ## Peticiones y catálogo
 
-En **Form submissions / Richieste dai moduli**, atiende las solicitudes por orden de llegada (FIFO). La primera página empieza con las más antiguas. Abre una petición para ver su contenido, oferta, edición seleccionada, idioma y consentimiento. La bandeja se alimenta directamente de los envíos guardados en Supabase.
+El menú lateral da acceso directo a cada sección del panel. En móvil, pulsa **Menu**. Puedes guardar el enlace de una sección y usar Atrás o Adelante del navegador.
 
-Para contestar, abre la solicitud y elige **Reply and history / Rispondi e vedi la cronologia → Write a reply / Scrivi una risposta**. El destinatario es el del formulario. Escribe el asunto y el mensaje, guarda el borrador si quieres retomarlo después, o revisa la vista previa y confirma el envío. El historial de esa solicitud recoge cada respuesta y su estado. Si la persona contesta al correo, su respuesta llega al buzón de `info@alchimiejourney.com` en Outlook.
+En **Form submissions / Richieste dai moduli**, las solicitudes aparecen inicialmente en orden de llegada. Busca por nombre o correo, filtra por tipo, idioma o solicitudes nuevas, elige el orden y recorre las páginas de resultados. La etiqueta **New / Nuova** identifica las solicitudes recibidas desde que se habilitó el seguimiento. Abrir la solicitud la marca como leída para tu cuenta.
+
+En una solicitud puedes corregir los datos de contacto y los detalles aplicables a ese formulario. El panel conserva la fecha de recepción y el consentimiento original. Las correcciones de un formulario Newsletter se aplican a la solicitud. Para gestionar su dirección de marketing, abre **Newsletter subscribers / Iscritti alla newsletter**. La eliminación de una solicitud requiere confirmación y elimina sus respuestas locales y los registros que dependan de ese envío. Si hay una entrega en curso o un envío pendiente de conciliación, resuélvelo antes de borrar.
+
+Para contestar, abre la solicitud y elige **Reply and history / Rispondi e vedi la cronologia → Write a reply / Scrivi una risposta**. Comprueba el destinatario en la vista previa. La dirección confirmada se conserva para ese envío. El historial recoge las respuestas manuales y de cortesía. Si la persona contesta, su correo llega al buzón de `info@alchimiejourney.com` en Outlook.
 
 En **Catalogue / Catalogo**, crea una ficha como borrador y complétala con la ubicación, la descripción y la nota de la fundadora en inglés e italiano. Para publicarla, indica el enlace HTTPS de la propiedad y confirma su acuerdo. Puedes editarla después, volverla a borrador o eliminarla con confirmación. Si otra persona ha editado la ficha, vuelve a cargar la versión actual antes de aplicar tus cambios.
 
@@ -37,17 +43,43 @@ GitHub comprueba si hay cambios dos veces por hora. Para adelantar la comprobaci
 
 ## Campañas y listas de distribución
 
-1. En **Email campaigns / Campagne email**, selecciona **Create a list / Crea una lista**, dale un nombre y elige el idioma de los destinatarios. Puedes incluir todas las suscripciones vigentes que cumplan ese filtro o indicar direcciones concretas que ya estén suscritas al boletín. Una petición de plaza o una consulta por sí sola no concede esa suscripción.
-2. Selecciona **New campaign / Nuova campagna**, elige una lista y redacta el asunto y el cuerpo en el idioma de ese público. Guarda el borrador o abre la vista previa. El contador refleja las suscripciones vigentes en la web. Resend también respeta las bajas registradas por el proveedor. Cada campaña lleva un enlace de baja.
-3. Revisa el contenido y la audiencia y pulsa **Confirm and send campaign / Conferma e invia la campagna**. Si la lista ha cambiado desde la vista previa, vuelve a revisarla. Usa **Refresh / Aggiorna** para consultar el historial. Quien se incorpore a la lista después de confirmar podrá recibir campañas posteriores.
+1. En **Newsletter subscribers / Iscritti alla newsletter**, puedes buscar por correo y ver el idioma de cada suscripción. También puedes registrar un alta manual, cambiar el idioma, corregir el correo y dar de baja. Confirma la autorización para recibir el boletín al registrar una dirección nueva o corregida. Los contactos que solo han enviado una consulta o una petición de plaza se atienden desde la bandeja de solicitudes.
+2. Para preparar una lista manual, marca las personas en el directorio, elige una lista nueva o una lista manual existente y guarda la selección. También puedes abrir **Create a list / Crea una lista** o editar una lista y marcar allí sus destinatarios. Una lista automática incluye todas las suscripciones vigentes que coincidan con su filtro de idioma, incluidas las futuras.
+3. El filtro **Italiano** limita la campaña a quienes se suscribieron en italiano. Elige **Todos los idiomas** para preparar una lista que reúna suscriptores de inglés e italiano. Redacta el mensaje en el idioma de tu público.
+4. Selecciona **New campaign / Nuova campagna**, elige la lista y redacta el asunto y el cuerpo. Guarda el borrador o abre la vista previa. El contador refleja las suscripciones vigentes en la web. Resend también respeta las bajas registradas por el proveedor. Cada campaña lleva un enlace de baja.
+5. Revisa el contenido y la audiencia y pulsa **Confirm and send campaign / Conferma e invia la campagna**. Si la lista ha cambiado desde la vista previa, vuelve a revisarla. Usa **Refresh / Aggiorna** para consultar el historial. Quien se incorpore a la lista después de confirmar podrá recibir campañas posteriores.
 
 Al confirmar, el panel guarda el mensaje en la cola y Supabase inicia el envío en segundo plano. Puedes cerrar la página. Supabase comprueba cada tres minutos si quedan mensajes pendientes de procesar o reintentar. **Accepted by Resend** indica que el proveedor ha aceptado el envío. Para comprobar entregas o rebotes, consulta el registro del mensaje en Resend. Si el panel indica que el resultado necesita revisión, comprueba el envío original antes de redactar otro. [Configuración y operación del correo](correo.md)
+
+**Campaign history / Cronologia delle campagne** permite buscar campañas, filtrar por estado o lista y ordenar por fecha o asunto. **Distribution lists / Liste di distribuzione** permite buscar listas, filtrar por idioma o selección y ordenar por nombre o número de destinatarios. Los dos listados tienen paginación independiente. Puedes eliminar una lista tras completar o reasignar las campañas abiertas. Los suscriptores y el historial de las campañas concluidas se conservan.
+
+Para ver los ejemplos multimedia, filtra el historial por **Draft / Bozza** y elige **Email tests · Prove email**. Abre el borrador en inglés sobre el paseo al borde del agua o el italiano sobre una pausa en la arena. Ambos usan una fotografía del contenedor editorial de Supabase. La lista de prueba empieza vacía.
+
+## Firmas, contenido multimedia y respuestas de cortesía
+
+- En **Email signatures / Firme email**, crea, edita o elimina firmas. Hay dos ejemplos editables, en inglés e italiano. Desde una respuesta o campaña, abre **Add a signature / Aggiungi una firma** para insertar una copia en el cuerpo. Una modificación posterior de la firma se aplica a la siguiente inserción.
+- Usa la barra del editor para dar formato a párrafos y listas. En los correos, **Add media / Aggiungi contenuto multimediale** permite insertar una imagen con descripción desde una dirección HTTPS o subir una foto pública de hasta 5 MiB. Los vídeos y audios se abren mediante enlaces con un texto descriptivo. Revisa la vista previa antes de enviar.
+
+### Respuestas automáticas por formulario
+
+En **Courtesy replies / Risposte di cortesia**, elige el tipo de formulario y el idioma del visitante. Cada modelo tiene un nombre interno, un asunto y un cuerpo que puedes editar y previsualizar. Puedes guardar varias versiones para un mismo tipo e idioma y activar una a la vez. El botón **?** junto a cada campo explica qué debes introducir. Se puede abrir con el ratón, con el teclado o tocándolo en el móvil.
+
+| Tipo | Cuándo se usa | Configuración inicial en EN e IT |
+| --- | --- | --- |
+| Bienvenida al boletín | Una persona se inscribe desde el formulario público de Alchimie. Volver a enviar el formulario mientras la dirección sigue suscrita conserva una sola bienvenida. | Activa |
+| Solicitud de plaza | Una persona pide información o una plaza desde una oferta. El mensaje acusa recibo y la fundadora confirma la disponibilidad por separado. | Activa |
+| Lista de espera | Una persona solicita entrar en la lista de espera de una oferta. | Disponible para activar |
+| The Conversation | Una persona solicita una consulta con la fundadora. | Disponible para activar |
+
+La bienvenida y la solicitud de plaza incluyen una foto editorial y su descripción en cada idioma. Puedes cambiar la foto desde el editor. Para cambiar de versión, guarda el nuevo texto como inactivo, desactiva la versión anterior y activa la que quieres utilizar. El cambio se aplica a los próximos envíos. El historial de cada solicitud muestra la respuesta que se preparó y su estado de envío. Si falta una plantilla activa en la lengua del formulario, la fundadora puede responder desde la bandeja.
+
+La inscripción pública disponible hoy es la del boletín. Las altas de suscriptores realizadas desde el panel y las invitaciones al equipo administrador tienen su propio flujo. La publicación inicial de las plantillas se aplica a las nuevas inscripciones.
 
 ## Conservación de formularios
 
 Cada consulta, petición de plaza, inscripción en la lista de espera y suscripción al boletín tiene un plazo de seis meses naturales desde su propio envío. Una petición posterior del mismo correo tiene una fecha de caducidad independiente. Atiende las bajas y las solicitudes de supresión que lleguen a `info@alchimiejourney.com`.
 
-La revisión y la eliminación son manuales. En el SQL Editor del proyecto, una persona autorizada puede localizar los envíos vencidos sin exponer direcciones de correo ni mensajes:
+La revisión y la eliminación son manuales. Las altas de boletín registradas desde el panel también caducan a los seis meses de su alta original. Para localizar las altas manuales vencidas, filtra `alchimie_private.newsletter_subscriptions` por `manual_since is not null and not alchimie_private.mail_within_retention(manual_since)`. En el SQL Editor del proyecto, una persona autorizada puede localizar los envíos de formularios vencidos con la siguiente consulta.
 
 ```sql
 select request_id, source, created_at

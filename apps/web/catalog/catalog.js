@@ -1,3 +1,5 @@
+import { richHtml } from '/rich-text.mjs';
+
 (() => {
   const copy = {
     en: {
@@ -64,9 +66,9 @@
     const card = template.content.firstElementChild.cloneNode(true);
     card.querySelector('h2').textContent = place.name;
     card.querySelector('.location').textContent = place['location_' + lang];
-    card.querySelector('.description').textContent = place['description_' + lang];
+    card.querySelector('.description').innerHTML = richHtml(place['description_' + lang], { media: false });
     card.querySelector('.note h3').textContent = t.founderNote;
-    card.querySelector('.note p').textContent = place['founder_note_' + lang];
+    card.querySelector('.founder-note').innerHTML = richHtml(place['founder_note_' + lang], { media: false });
     const link = card.querySelector('.property-link');
     const destination = httpsUrl(place.affiliate_url);
     if (!destination) throw new Error('Invalid property URL');

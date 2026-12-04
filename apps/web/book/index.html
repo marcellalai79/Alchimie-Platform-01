@@ -6,16 +6,22 @@
 <link rel="icon" href="/assets/icon-192.png">
 <title>__CMS_TITLE__</title>
 <meta name="description" content="__CMS_DESCRIPTION__">
-<script src="/alchimie-config.js"></script>
-<script src="/support.js"></script>
+<script>
+(() => {
+  let lang = new URLSearchParams(location.search).get('lang');
+  if (lang !== 'en' && lang !== 'it') {
+    try { lang = localStorage.getItem('alchimie-lang'); } catch {}
+  }
+  document.documentElement.lang = lang === 'it' ? 'it' : 'en';
+})();
+</script>
+<script defer src="/alchimie-config.js"></script>
+<script defer src="/support.js"></script>
 <!--cms:data-->
-</head>
-<body>
-<!-- alchimie-site-nav:book -->
-<x-dc>
-<helmet>
 <style>
 *{box-sizing:border-box}
+x-dc{display:none!important}
+html:lang(en) #book-first-view .alc-it,html:lang(it) #book-first-view .alc-en{display:none}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--text-body)/1.6 var(--font-body)}
 a{color:inherit;text-underline-offset:.25em}
 button,a{-webkit-tap-highlight-color:transparent}
@@ -30,16 +36,21 @@ button,a{-webkit-tap-highlight-color:transparent}
 .book-photo{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:75% 50%}
 @media(max-width:720px){.book-main{grid-template-columns:1fr}.book-photo{aspect-ratio:3/2}}
 </style>
-</helmet>
+</head>
+<body>
+<!-- alchimie-site-nav:book -->
+<!--cms:bookOpening-->
+<x-dc>
+
 <main class="book-main">
   <div>
     <h1>{{ t.heading }}</h1>
-    <p class="book-intro">{{ t.intro }}</p>
-    <p class="book-author">{{ t.author }}</p>
+    <div class="cms-prose book-intro" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.intro }}"></div>
+    <div class="cms-prose book-author" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.author }}"></div>
     <div class="book-actions">
-      <sc-if value="{{ available }}"><a class="brand-button" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
-      <sc-if value="{{ comingSoon }}"><p>{{ t.availability }}</p></sc-if>
-      <sc-if value="{{ hasRetreat }}"><a class="brand-link" href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
+      <sc-if value="{{ available }}"><a class="brand-button" data-book-action="buy" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
+      <sc-if value="{{ comingSoon }}"><div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.availability }}"></div></sc-if>
+      <sc-if value="{{ hasRetreat }}"><a class="brand-link" data-book-action="retreat" href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
     </div>
   </div>
   <img class="book-photo" sc-camel-src="{{ image }}"
@@ -54,6 +65,12 @@ const COPY = CMS.copy;
 class Component extends DCLogic {
   state = { lang:document.documentElement.lang };
   componentDidMount() {
+    const opening = document.getElementById('book-first-view');
+    if (opening) {
+      const action = opening.contains(document.activeElement) && document.activeElement.dataset.bookAction;
+      if (action) document.querySelector('#dc-root [data-book-action="' + action + '"]')?.focus({ preventScroll:true });
+      opening.remove();
+    }
     const requested = new URLSearchParams(location.search).get('lang');
     if (requested === 'en' || requested === 'it') {
       this.chooseLanguage(requested);

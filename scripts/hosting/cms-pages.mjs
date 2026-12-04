@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
 const languages = ['en', 'it'];
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -7,6 +8,22 @@ const htmlEscapes = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#
 
 export function html(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => htmlEscapes[char]);
+}
+
+// Text used in navigation, metadata, form labels and image attributes always stays plain.
+export function editorialText(value) {
+  return typeof value === 'string' ? plainText(value, { media: false }) : value;
+}
+
+function copyForPage(source, narrativeKeys) {
+  const clean = value => Array.isArray(value) ? value.map(clean) : editorialText(value);
+  const copy = Object.fromEntries(Object.entries(source).map(([key, value]) => [key, clean(value)]));
+  copy.prose = Object.fromEntries(narrativeKeys.map(key => [key, { __html: richHtml(source[key] || '', { media: false }) }]));
+  return copy;
+}
+
+function bilingualProse(fn) {
+  return languages.map(lang => `<div class="cms-prose alc-${lang}" lang="${lang}">${fn(lang).__html}</div>`).join('');
 }
 
 function localized(fn) {
@@ -40,17 +57,17 @@ function sorted(entries, kind) {
 function offerView(entry, lang, home) {
   const { item_key:id, document:doc } = entry;
   if (!slug.test(id)) throw new Error('Invalid CMS offer ID');
-  const t = doc[lang], image = photo(doc.image);
+  const t = copyForPage(doc[lang], home ? ['homeDesc'] : ['lede', 'desc']), image = photo(doc.image);
   const fields = { id, title:t.title, image:image.src, imageSet:image.srcset, booking:doc.booking === true, waitlist:doc.waitlist === true };
   if (home) {
-    return { ...fields, sub:t.homeSub, desc:t.homeDesc, price:t.homePrice, filter:id === 'immersion' ? 'grayscale(1)' : 'none' };
+    return { ...fields, sub:t.homeSub, desc:t.homeDesc, prose:{ desc:t.prose.homeDesc }, price:t.homePrice, filter:id === 'immersion' ? 'grayscale(1)' : 'none' };
   }
 
   const editions = (doc.editions ?? []).map(edition => {
     const dates = [edition.starts_on, edition.ends_on].filter(Boolean).join(' – ');
     return { id:edition.id, label:[edition.label, dates].filter(Boolean).join(' · ') };
   });
-  return { ...fields, sub:t.sub, lede:t.lede, desc:t.desc, facts:t.facts ?? [], editions };
+  return { ...fields, sub:t.sub, lede:t.lede, desc:t.desc, prose:t.prose, facts:t.facts ?? [], editions };
 }
 
 function articleView(entry, lang) {
@@ -58,7 +75,7 @@ function articleView(entry, lang) {
   if (!new RegExp('^/journal/' + lang + '/[a-z0-9]+(?:-[a-z0-9]+)*/$').test(path)) {
     throw new Error('Invalid CMS article path');
   }
-  return { path, title, description, image:photo(entry.document.image).src, photo:alt };
+  return { path, title:editorialText(title), description:editorialText(description), image:photo(entry.document.image).src, photo:editorialText(alt) };
 }
 
 function firstOffers(offers) {
@@ -97,11 +114,11 @@ function offerListing({ copy, offers }) {
   <div class="offer-copy">
     <h2>${translated('title')}</h2>
     <p class="offer-format">${translated('sub')}</p>
-    <p class="offer-lede">${translated('lede')}</p>
+    <div class="offer-lede">${bilingualProse(lang => offers[lang][i].prose.lede)}</div>
     ${actions ? `<div class="offer-actions">${actions}</div>` : ''}
     <details class="offer-details">
       <summary>${bilingual(lang => lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details')}</summary>
-      <p>${translated('desc')}</p>
+      <div>${bilingualProse(lang => offers[lang][i].prose.desc)}</div>
       ${facts}
     </details>
   </div>
@@ -111,10 +128,22 @@ function offerListing({ copy, offers }) {
   return `<main class="offers-listing">
   <header class="offers-intro">
     <h1>${bilingual(lang => copy[lang].titleA + copy[lang].titleB)}</h1>
-    <p>${bilingual(lang => copy[lang].dek)}</p>
+    <div class="offers-dek">${bilingualProse(lang => copy[lang].prose.dek)}</div>
   </header>
   ${cards.length ? `<div class="offers-grid">${cards.join('\n')}</div>` : `<p class="offers-empty">${empty}</p>`}
 </main>`;
+}
+
+function bookOpening({ copy, image, hasRetreat, bookAmazonUrl }) {
+  const links = languages.map(lang => {
+    const buy = bookAmazonUrl ? `<a class="brand-button" data-book-action="buy" href="${html(bookAmazonUrl)}">${html(copy[lang].buy)}</a>` : copy[lang].prose.availability.__html;
+    const retreat = hasRetreat ? `<a class="brand-link" data-book-action="retreat" href="/offers/?lang=${lang}#earth-to-heart">${html(copy[lang].retreat)}</a>` : '';
+    return `<div class="book-actions alc-${lang}" lang="${lang}">${buy}${retreat}</div>`;
+  }).join('');
+  const photoTag = image.src ? languages.map(lang => `<img class="book-photo alc-${lang}" lang="${lang}" src="${html(image.src)}"${image.srcset ? ` srcset="${html(image.srcset)}" sizes="(max-width:720px) 100vw, 40vw"` : ''} alt="${html(copy[lang].photo)}">`).join('') : '';
+  return `<main class="book-main" id="book-first-view"><div><h1>${bilingual(lang => copy[lang].heading)}</h1>
+    <div class="book-intro">${bilingualProse(lang => copy[lang].prose.intro)}</div>
+    <div class="book-author">${bilingualProse(lang => copy[lang].prose.author)}</div>${links}</div>${photoTag}</main>`;
 }
 
 function firstArticles(articles) {
@@ -136,18 +165,20 @@ async function render(staging, filename, data, tokens) {
   const result = template.replace(/<!--cms:([a-zA-Z]+)-->|__CMS_([A-Z_]+)__/g, (_, section, field) => {
     if (section === 'data') return `<script type="application/json" id="cms-data">${json}</script>`;
     if (section === 'offerListing') return offerListing(data);
+    if (section === 'bookOpening') return bookOpening(data);
+    if (section === 'heroDek') return bilingualProse(lang => data.copy[lang].prose.heroDek);
     if (section === 'featured') return firstOffers(data.offers);
     if (section === 'articles') return firstArticles(data.articles);
     if (section === 'heading') return bilingual(lang => data.copy[lang].h1a + data.copy[lang].h1b);
     if (section) return bilingual(lang => data.copy[lang][section]);
     if (!Object.hasOwn(tokens, field)) throw new Error(`Unknown CMS template field ${field}`);
-    return html(tokens[field]);
+    return html(editorialText(tokens[field]));
   });
   await writeFile(file, result);
 }
 
 // Input is one consistent snapshot containing published versions only.
-export async function buildCmsPages(staging, entries) {
+export async function buildCmsPages(staging, entries, bookAmazonUrl = '') {
   function page(kind) {
     const matches = entries.filter(entry => entry.kind === kind);
     if (matches.length !== 1) throw new Error(`Expected one published CMS page for ${kind}`);
@@ -156,21 +187,21 @@ export async function buildCmsPages(staging, entries) {
   const home = page('home'), offers = page('offers'), book = page('book');
   const offerEntries = sorted(entries, 'offer'), articleEntries = sorted(entries, 'article');
   const homeData = {
-    copy:localized(lang => home[lang]),
+    copy:localized(lang => copyForPage(home[lang], ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody'])),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, true))),
     articles:localized(lang => articleEntries.map(entry => articleView(entry, lang))),
   };
   await render(staging, 'index.html', homeData, {
-    TITLE:home.en.pageTitle || 'Alchimie — ' + home.en.h1a + home.en.h1b,
-    DESCRIPTION:home.en.metaDescription || home.en.heroDek,
+    TITLE:homeData.copy.en.pageTitle || 'Alchimie — ' + homeData.copy.en.h1a + homeData.copy.en.h1b,
+    DESCRIPTION:homeData.copy.en.metaDescription || homeData.copy.en.heroDek,
     HERO_IMAGE:photo(home.image).src,
   });
   await render(staging, 'offers/index.html', {
-    copy:localized(lang => offers[lang]), founderImage:photo(offers.founderImage),
+    copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
   }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek });
   await render(staging, 'book/index.html', {
-    copy:localized(lang => book[lang]), image:photo(book.image),
+    copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), image:photo(book.image), bookAmazonUrl,
     hasRetreat:offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
   }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro });
 }

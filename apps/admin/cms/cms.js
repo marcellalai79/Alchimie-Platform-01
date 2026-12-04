@@ -1,6 +1,9 @@
 import { element as el } from '../dom.js';
 import { rpc, uploadPhoto } from '../api.js';
 import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.js';
+import { formattedCopy, richField } from '../rich-editor.js';
+import { plainText } from '../rich-text.mjs';
+import { renderJournalClosing } from '../journal-closing.mjs';
 
 const locales = ['en', 'it'];
 const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -10,6 +13,13 @@ const retiredFields = {
   offer: new Set(['no']),
 };
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
+const narratives = {
+  home: ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody'],
+  offers: ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'],
+  offer: ['lede', 'desc', 'homeDesc'],
+  book: ['intro', 'author', 'availability'],
+  article: ['opening', 'body', 'closing']
+};
 
 function button(text, onClick, className = 'secondary brand-button brand-button--secondary') {
   const node = el('button', text, className);
@@ -143,6 +153,18 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
 
   function input(object, key, labelKey = key, options = {}) {
     const value = object[key] ?? '';
+    const helpKey = options.helpKey || (
+      ['waitlist', 'label', 'title', 'heading'].includes(labelKey)
+        ? labelKey + '-' + (options.lang ? editing.kind : 'shared')
+        : labelKey
+    );
+    if (options.lang && narratives[editing.kind]?.includes(labelKey)) {
+      const field = richField({ name:String(labelKey), label:name(labelKey), value, lang:options.lang, t,
+        onInput(text) { setValue(object, key, text); } });
+      field.editor.dataset.fieldHelp = helpKey;
+      if (options.hint) field.root.append(el('small', t(options.hint), 'hint'));
+      return field.root;
+    }
     const label = el('label');
     const caption = el('span', name(labelKey));
     const textArea = multiline.has(labelKey) || (typeof value === 'string' && value.length > 100 && !options.type);
@@ -150,6 +172,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const type = options.type || (key === 'order' ? 'number' : key === 'starts_on' || key === 'ends_on' ? 'date' : typeof value === 'boolean' ? 'checkbox' : 'text');
     if (!textArea) control.type = type;
     control.name = String(labelKey);
+    control.dataset.fieldHelp = helpKey;
     control.readOnly = Boolean(options.readOnly);
     if (options.lang) control.lang = options.lang;
     if (type === 'checkbox') {
@@ -187,7 +210,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
           const keys = key === 'sections' ? ['heading', 'body'] : ['factLabel', 'factValue'];
           keys.forEach((field, j) => row.append(input(value, j, field, { lang: locale })));
         } else {
-          row.append(input(items, i, 'option', { lang: locale }));
+          row.append(input(items, i, 'option', { lang: locale, helpKey: key + '-option' }));
         }
         const remove = button(t('removeRow'), () => {
           items.splice(i, 1);
@@ -227,13 +250,14 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
 
   function photo(key) {
     const wrapper = el('div', undefined, 'photo-upload');
-    const field = input(editing.draft, key, key, { hint: 'imageHint' });
+    const field = input(editing.draft, key, key, { type: 'text', hint: 'imageHint' });
     field.querySelector('input').addEventListener('input', () => {
       if (pendingUpload?.key === key) pendingUpload = null;
     });
     const label = el('label', t('uploadPhoto') + ' · ' + name(key));
     const file = el('input');
     file.type = 'file';
+    file.dataset.fieldHelp = 'photo-upload';
     file.accept = 'image/jpeg,image/png,image/webp';
     file.addEventListener('change', () => {
       if (!file.files[0]) return;
@@ -280,6 +304,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const idLabel = el('label', t('identifier'));
     const id = el('input');
     id.name = 'item_key';
+    id.dataset.fieldHelp = 'item_key';
     id.readOnly = editing.revision > 0;
     id.maxLength = 96;
     id.value = editing.item_key;
@@ -339,23 +364,19 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       const value = content[key];
       if (!value) continue;
       if (Array.isArray(value)) {
-        for (const [heading, text] of value) panel.append(el('h3', heading), el('p', text));
+        for (const [heading, text] of value) panel.append(el('h3', heading), key === 'sections' ? formattedCopy(text) : el('p', text));
+      } else if (key === 'closing') {
+        const closing = el('div', undefined, 'rich-copy');
+        closing.innerHTML = renderJournalClosing(value);
+        // Keep the draft open when following an internal editorial link.
+        for (const link of closing.querySelectorAll('a')) {
+          link.href = new URL(link.getAttribute('href'), 'https://alchimiejourney.com').href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        panel.append(closing);
       } else {
-        const paragraph = el('p');
-        if (key === 'closing') {
-          const fragments = value.split(/(\[[^\]\n]+\]\(\/[^)\n]+\))/g);
-          for (const fragment of fragments) {
-            const match = /^\[([^\]]+)\]\((\/[^)]+)\)$/.exec(fragment);
-            if (!match) { paragraph.append(fragment); continue; }
-            let url;
-            try { url = new URL(match[2], 'https://alchimiejourney.com'); } catch {}
-            if (url?.origin !== 'https://alchimiejourney.com') { paragraph.append(match[1]); continue; }
-            const a = el('a', match[1]);
-            a.href = url.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-            paragraph.append(a);
-          }
-        } else paragraph.textContent = value;
-        panel.append(paragraph);
+        panel.append(narratives[editing.kind]?.includes(key) ? formattedCopy(value) : el('p', value));
       }
     }
     return panel;
@@ -384,6 +405,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     pending = value;
     lock(value);
     for (const control of root.querySelectorAll('button, form > fieldset')) control.disabled = value;
+    for (const editor of root.querySelectorAll('.rich-editable')) editor.contentEditable = String(!value);
   }
 
   function validateCopy(doc) {
@@ -395,12 +417,15 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       const fields = doc[locale];
       for (const key of required[editing.kind]) {
         const value = fields[key];
-        const empty = Array.isArray(value) ? !value.length : !value?.trim();
+        const empty = Array.isArray(value)
+          ? !value.length || (key === 'sections' && value.some(([heading, body]) => !heading.trim() || !plainText(body).trim()))
+          : !(narratives[editing.kind]?.includes(key) ? plainText(value || '') : value)?.trim();
         if (!empty) continue;
         contentLang = locale;
         render();
         feedback('invalidCms', 'error');
-        const field = key === 'sections' ? root.querySelector('[data-list="sections"] > button') : root.querySelector('[name="' + key + '"]');
+        const field = key === 'sections' ? root.querySelector('[data-list="sections"] > button') :
+          root.querySelector('[data-field="' + key + '"]') || root.querySelector('[name="' + key + '"]');
         if (field) {
           field.focus();
           if (field.setCustomValidity && field.tagName !== 'BUTTON') {

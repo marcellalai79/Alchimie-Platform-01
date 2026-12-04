@@ -1,5 +1,7 @@
 -- Only fictitious addresses, on an isolated migrated database. No network calls.
 begin;
+-- Exercise the explicitly queued replies and campaigns in isolation.
+update alchimie_private.courtesy_templates set active=false,active_since=null where source='Newsletter';
 select set_config('mailtest.admin', gen_random_uuid()::text, true);
 insert into auth.users(id) values(current_setting('mailtest.admin')::uuid);
 insert into alchimie_private.platform_admins(user_id) values(current_setting('mailtest.admin')::uuid);
@@ -16,6 +18,11 @@ insert into alchimie_private.form_submissions(request_id,email,source,lang,conse
 set local role anon;
 do $$
 begin
+  if has_function_privilege('public.admin_mail_subscribers(text,text,integer,integer)', 'execute') then
+    raise exception 'anonymous newsletter directory grant';
+  end if;
+  begin perform * from public.admin_mail_subscribers(); raise exception 'anonymous subscriber read permitted';
+  exception when insufficient_privilege then null; end;
   begin perform public.admin_mail_lists(); raise exception 'anonymous read permitted';
   exception when insufficient_privilege then null; end;
   begin perform alchimie_private.claim_mail(); raise exception 'anonymous worker permitted';
@@ -29,6 +36,7 @@ declare
   operation text;
 begin
   foreach operation in array array[
+    'select * from public.admin_mail_subscribers()',
     'select public.admin_mail_lists()', 'select public.admin_mail_messages(null,0,20)',
     'select public.admin_mail_preview(null)', 'select public.admin_save_mail_list(null,null,null,null,0)',
     'select public.admin_save_mail(null,null,null,null,null,0)', 'select public.admin_queue_mail(null,0,null)',
@@ -41,6 +49,30 @@ end;
 $$;
 
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('mailtest.admin'))::text,true);
+do $$
+declare
+  directory jsonb;
+begin
+  select jsonb_agg(to_jsonb(s) order by s.email) into directory from public.admin_mail_subscribers() s;
+  if directory is distinct from '[
+    {"id":"11000000-0000-4000-8000-000000000002","email":"guest@example.test","lang":"en","revision":1},
+    {"id":"11000000-0000-4000-8000-000000000003","email":"second@example.test","lang":"en","revision":1},
+    {"id":"11000000-0000-4000-8000-000000000004","email":"terzo@example.test","lang":"it","revision":1}
+  ]'::jsonb then raise exception 'directory includes incorrect subscribers, language or private fields'; end if;
+  if (select array_agg(s.email) from public.admin_mail_subscribers('it','  EXAMPLE  ') s)
+    is distinct from array['terzo@example.test'] then raise exception 'latest language filter'; end if;
+  if (select s.email from public.admin_mail_subscribers('en','',1,1) s)
+    is distinct from 'second@example.test' then raise exception 'directory pagination'; end if;
+  if exists(select from public.admin_mail_subscribers('all','%'))
+    or exists(select from public.admin_mail_subscribers('all','',3,1)) then raise exception 'expected empty page'; end if;
+  begin perform * from public.admin_mail_subscribers('de'); raise exception 'invalid language accepted';
+  exception when invalid_parameter_value then null; end;
+  begin perform * from public.admin_mail_subscribers('all',repeat('x',255)); raise exception 'oversize search accepted';
+  exception when invalid_parameter_value then null; end;
+  begin perform * from public.admin_mail_subscribers('all','',0,101); raise exception 'oversize page accepted';
+  exception when invalid_parameter_value then null; end;
+end;
+$$;
 do $$
 declare
   list uuid := gen_random_uuid();
@@ -105,6 +137,10 @@ begin
   -- Reconfigure the list after approval. Removed addresses must drop out;
   -- a later signup must never expand the confirmed audience.
   perform public.admin_save_mail_list(list,'All subscribers','en',null,2);
+  result := public.admin_save_mail_list(gen_random_uuid(),'Italian selection','it',
+    array(select s.email from public.admin_mail_subscribers('it','terzo') s),0);
+  if result->'member_emails' is distinct from '["terzo@example.test"]'::jsonb or result->>'recipient_count' <> '1' then
+    raise exception 'directory selection could not be saved to a list'; end if;
 end;
 $$;
 
@@ -180,6 +216,16 @@ do $$
 begin
   if exists(select from alchimie_private.mail_messages where id = current_setting('mailtest.reply')::uuid) then
     raise exception 'reply retained after form deletion'; end if;
+end;
+$$;
+delete from alchimie_private.form_submissions where source = 'Newsletter' and email = 'terzo@example.test';
+set local role authenticated;
+do $$
+begin
+  if exists(select from public.admin_mail_subscribers('all','terzo')) then raise exception 'withdrawn subscriber listed'; end if;
+  begin perform public.admin_save_mail_list(gen_random_uuid(),'Withdrawn','it',array['terzo@example.test'],0);
+    raise exception 'withdrawn subscriber added after directory lookup';
+  exception when invalid_parameter_value then null; end;
 end;
 $$;
 rollback;

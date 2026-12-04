@@ -2,21 +2,30 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { randomUUID } = require('node:crypto');
-const { execFileSync } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const { promisify } = require('node:util');
 const { query } = require('../services/notifications/notify-founder.cjs');
 const { sendNext, mailStore } = require('../services/mail/send.cjs');
 const { resendClient } = require('../services/mail/resend.cjs');
+const { plainText, serializeRichText } = require('../supabase/functions/_shared/rich-text.mjs');
 
 test('confirmed admin replies and campaigns reach the private worker and preserve provider IDs', async t => {
   const database = process.env.MAIL_TEST_DATABASE;
   assert.ok(database, 'Set MAIL_TEST_DATABASE to an isolated migrated test database');
   const ids = Object.fromEntries(['admin', 'newsletter', 'enquiry', 'list', 'campaign', 'reply'].map(k => [k, randomUUID()]));
-  const sql = command => query(database, command, ids);
+  const body = serializeRichText([
+    { type: 'p', runs: [{ text: 'Practice <one>', bold: true }] },
+    { type: 'image', url: 'https://media.example.test/photo.jpg', caption: 'Arrival' },
+    { type: 'video', url: 'https://media.example.test/return.mp4', caption: 'Watch the practice' },
+    { type: 'audio', url: 'https://media.example.test/return.mp3', caption: 'Listen to the practice' },
+  ]);
+  const sql = command => query(database, command, { ...ids, richBody: body });
   assert.equal(sql('select count(*) from alchimie_private.mail_messages;'), '0');
   t.after(() => sql(`
     delete from alchimie_private.mail_messages where id in (:'campaign'::uuid, :'reply'::uuid);
     delete from alchimie_private.mail_lists where id = :'list'::uuid;
-    delete from alchimie_private.form_submissions where request_id in (:'newsletter'::uuid, :'enquiry'::uuid);
+    delete from alchimie_private.newsletter_subscriptions where subscriber_id=:'newsletter'::uuid;
+    delete from alchimie_private.form_submissions where request_id=:'enquiry'::uuid;
     delete from alchimie_private.platform_admins where user_id = :'admin'::uuid;
     delete from auth.users where id = :'admin'::uuid;
   `));
@@ -24,17 +33,16 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
     insert into auth.users(id) values (:'admin'::uuid);
     insert into alchimie_private.platform_admins(user_id) values (:'admin'::uuid);
     set role anon;
-    select public.submit_enquiry(jsonb_build_object('requestId', :'newsletter', 'source', 'Newsletter',
-      'lang','en','email','mail-worker-newsletter@example.test'));
     select public.submit_enquiry(jsonb_build_object('requestId', :'enquiry', 'source', 'Consultation',
       'lang','it','email','mail-worker-enquiry@example.test','message','A question','consent',true));
     reset role;
     set role authenticated;
     select set_config('request.jwt.claims', jsonb_build_object('sub', :'admin')::text, false);
-    select public.admin_save_mail(:'reply'::uuid, :'enquiry'::uuid, null, 'Your enquiry', 'Reply', 0);
+    select public.admin_save_subscriber(:'newsletter'::uuid,'mail-worker-newsletter@example.test','en',true,0);
+    select public.admin_save_mail(:'reply'::uuid, :'enquiry'::uuid, null, 'Your enquiry', :'richBody', 0);
     select public.admin_queue_mail(:'reply'::uuid, 1, null);
     select public.admin_save_mail_list(:'list'::uuid, 'Fixture', 'all', array['mail-worker-newsletter@example.test'], 0);
-    select public.admin_save_mail(:'campaign'::uuid, null, :'list'::uuid, 'Newsletter', 'Campaign', 0);
+    select public.admin_save_mail(:'campaign'::uuid, null, :'list'::uuid, 'Newsletter', :'richBody', 0);
     select public.admin_queue_mail(:'campaign'::uuid, 1, public.admin_mail_preview(:'list'::uuid)->>'fingerprint');
   `);
   const checkConfig = { ...process.env, SUPABASE_DB_URL: database, RESEND_API_KEY: 'test-placeholder' };
@@ -54,6 +62,14 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
     const route = options.method + ' ' + new URL(target).pathname;
     const body = options.body && JSON.parse(options.body);
     calls.push(route);
+    if (route === 'POST /emails' || route === 'POST /broadcasts') {
+      assert.match(body.html, /<strong>Practice &lt;one&gt;<\/strong>/);
+      assert.match(body.html, /<img src="https:\/\/media\.example\.test\/photo\.jpg" alt="Arrival"/);
+      assert.match(body.html, /<a href="https:\/\/media\.example\.test\/return\.mp4">Watch the practice<\/a>/);
+      assert.match(body.text, /Listen to the practice \(https:\/\/media\.example\.test\/return\.mp3\)/);
+      assert.doesNotMatch(body.html, /<iframe|<audio|<video|<one>/);
+      assert.doesNotMatch(body.html + body.text, /@alchimie\/rich/);
+    }
     if (route === 'POST /emails') {
       assert.deepEqual(body.to, ['mail-worker-enquiry@example.test']);
       return Response.json({ id: message });
@@ -68,6 +84,8 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
     }
     if (route === 'POST /broadcasts') {
       assert.equal(body.segment_id, segment);
+      assert.match(body.text, /{{{RESEND_UNSUBSCRIBE_URL}}}/);
+      assert.match(body.html, /href="{{{RESEND_UNSUBSCRIBE_URL}}}"/);
       return Response.json({ id: broadcast });
     }
     if (route === 'POST /broadcasts/' + broadcast + '/send') {
@@ -84,4 +102,84 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
   assert.equal(sql("select provider_id from alchimie_private.mail_messages where id = :'campaign'::uuid and status = 'accepted';"), broadcast);
   assert.equal(sql("select segment_id from alchimie_private.mail_lists where id = :'list'::uuid;"), segment);
   assert.ok(calls.includes('POST /emails') && calls.includes('POST /broadcasts/' + broadcast + '/send'));
+});
+
+test('new offer enquiries and newsletter registrations send their own bilingual receipt once through transactional mail', async t => {
+  const database = process.env.MAIL_TEST_DATABASE;
+  assert.ok(database, 'Set MAIL_TEST_DATABASE to an isolated migrated test database');
+  const ids = [];
+  t.after(() => query(database, "delete from alchimie_private.form_submissions where request_id = any(:'ids'::uuid[]);", { ids: '{' + ids.join(',') + '}' }));
+  const expected = new Map();
+  const mediaBase = 'https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/';
+  const photos = {
+    Enquiry: {
+      file: 'alchimie-cover.jpg',
+      en: 'A woman walks along the beach with her arms open. Mist hangs over the mountains.',
+      it: 'Una donna cammina sulla spiaggia a braccia aperte. La nebbia avvolge le montagne.',
+    },
+    Newsletter: {
+      file: 'alchimie-hero.jpg',
+      en: 'A person sits on the sand with their head bowed in a patch of sunlight.',
+      it: 'Una persona siede sulla sabbia con il capo chino, in una chiazza di sole.',
+    },
+  };
+  for (const source of ['Enquiry','Newsletter']) {
+    for (const lang of ['en','it']) {
+      const requestId = randomUUID();
+      ids.push(requestId);
+      const email = source.toLowerCase() + '-' + lang + '@example.test';
+      const offer = source === 'Enquiry' ? { offerId:'earth-to-heart', season:'Spring', partySize:'Alone', consent:true } : {};
+      const form = JSON.stringify({ requestId, source, email, lang, ...offer });
+      query(database, "set role anon; select public.submit_enquiry(:'form'::jsonb); select public.submit_enquiry(:'form'::jsonb);", { form });
+      const template = JSON.parse(query(database, "select jsonb_build_object('subject',subject,'body',body) from alchimie_private.courtesy_templates where active and source=:'source' and lang=:'lang';", { source,lang }));
+      expected.set(email, { subject: template.subject, body: plainText(template.body), url: mediaBase + photos[source].file, alt: photos[source][lang] });
+    }
+  }
+  assert.equal(new Set([...expected.values()].map(template => template.subject)).size, 4);
+  const deliveries = [];
+  const reply = resendClient('mock', { spacing:0, send: async (target, options) => {
+    deliveries.push({ target, method: options.method, body: JSON.parse(options.body) });
+    return Response.json({id:randomUUID()});
+  } });
+  const store = mailStore(database);
+  for (let i=0; i<expected.size; i++) assert.deepEqual(await sendNext(store, {reply}), {outcome:'accepted'});
+  assert.equal(await sendNext(store, {reply}), null);
+  assert.equal(deliveries.length, expected.size);
+  for (const { target, method, body: payload } of deliveries) {
+    assert.equal(target, 'https://api.resend.com/emails');
+    assert.equal(method, 'POST');
+    assert.equal(payload.to.length, 1);
+    const email = payload.to[0];
+    assert.ok(expected.has(email), 'Unexpected or repeated recipient: ' + email);
+    const receipt = expected.get(email);
+    assert.equal(payload.subject, receipt.subject);
+    assert.equal(payload.text, receipt.body);
+    assert.ok(payload.html.includes('<img src="' + receipt.url + '" alt="' + receipt.alt + '"'));
+    assert.ok(payload.text.includes(receipt.alt + ' (' + receipt.url + ')'));
+    assert.doesNotMatch(payload.html + payload.text, /@alchimie\/rich/);
+    expected.delete(email);
+  }
+  assert.equal(expected.size, 0);
+  assert.equal(query(database, "select count(*) from alchimie_private.mail_messages where form_id=any(:'ids'::uuid[]) and courtesy and status='accepted' and provider_id is not null;", { ids:'{' + ids.join(',') + '}' }), '4');
+});
+
+test('two overlapping public newsletter registrations for the same address queue one welcome', async t => {
+  const database = process.env.MAIL_TEST_DATABASE;
+  assert.ok(database, 'Set MAIL_TEST_DATABASE to an isolated migrated test database');
+  const ids = [randomUUID(),randomUUID()];
+  const args = { ids:'{' + ids.join(',') + '}' };
+  t.after(() => query(database, "delete from alchimie_private.form_submissions where request_id=any(:'ids'::uuid[]);", args));
+  const register = `
+    const {query} = require('./services/notifications/notify-founder.cjs');
+    query(process.env.MAIL_TEST_DATABASE,
+      "begin; set local role anon; select public.submit_enquiry(:'form'::jsonb); select pg_sleep(0.35); commit;",
+      {form: process.argv[1]});
+  `;
+  const registrations = [
+    {requestId:ids[0],source:'Newsletter',lang:'en',email:' concurrently@example.test '},
+    {requestId:ids[1],source:'Newsletter',lang:'it',email:'CONCURRENTLY@example.test'},
+  ];
+  await Promise.all(registrations.map(form => promisify(execFile)(process.execPath, ['-e',register,JSON.stringify(form)])));
+  assert.equal(query(database, "select count(*) from alchimie_private.form_submissions where request_id=any(:'ids'::uuid[]);", args), '2');
+  assert.equal(query(database, "select count(*) from alchimie_private.mail_messages where courtesy and form_id=any(:'ids'::uuid[]);", args), '1');
 });

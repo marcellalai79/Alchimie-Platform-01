@@ -1,16 +1,24 @@
 import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut } from './api.js';
 import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
-import { createCatalogEditor } from './catalog/editor.js';
-import { submissionRow } from './inbox/submissions.js';
-import { createMail } from './mail/mail.js';
+import { createCatalogEditor } from './cms/catalogue.js';
+import { createSubmissionEditor, submissionRow } from './inbox/submissions.js';
+import { createMarketing } from './marketing/workspace.js';
+import { createReplies } from './inbox/replies.js';
+import { createSignatures } from './mail/signatures.js';
+import { createCourtesy } from './mail/courtesy.js';
 import { byId, element } from './dom.js';
 import { translate } from './i18n.js';
+import { installFieldHelp } from './field-help.js';
 
 const login = byId('login');
 const passwordForm = byId('set-password');
 const recoveryForm = byId('recovery');
 const records = byId('records');
+const inboxFilters = byId('inbox-filters');
+const defaultInboxQuery = { search_text: '', source_filter: 'all', language_filter: 'all', sort_order: 'oldest', unread_only: false };
+let inboxQuery = { ...defaultInboxQuery };
+let reading = new Set(), readInSession = new Set();
 const pageSize = 20;
 let initialLink = readInvite();
 let lang = navigator.language.startsWith('it') ? 'it' : 'en';
@@ -21,6 +29,12 @@ try {
 let authView = 'login';
 let inviteMode = false;
 let section = 'inbox';
+let activeRoute = 'inbox';
+let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adminIndex : 0;
+const marketingRoutes = ['campaigns', 'distribution-lists', 'subscribers'];
+const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', campaigns: 'mailCampaignHistory',
+  'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage' };
+const locationRoute = () => Object.hasOwn(routeTitles, location.hash.slice(1)) ? location.hash.slice(1) : 'inbox';
 let offset = 0;
 let version = 0;
 let rows = [];
@@ -42,7 +56,23 @@ const catalog = createCatalogEditor({
   loadPage, feedback, handleError, lock
 });
 const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
-const mail = createMail(byId('mail'), { t, dateText, feedback, handleError, renderShell: render });
+const marketing = createMarketing(byId('marketing-workspace'), { t, dateText, feedback, handleError });
+const replies = createReplies(byId('inbox-replies'), { t, dateText, feedback, handleError, renderShell: render });
+const signatures = createSignatures(byId('signatures'), {t,feedback,handleError});
+const courtesy = createCourtesy(byId('courtesy'), {t,feedback,handleError});
+const templateManagers = {signatures,courtesy};
+const inboxEditor = createSubmissionEditor(byId('submission-editor'), {
+  t, dateText, feedback, handleError, lock, renderShell: render,
+  async returnToInbox(id, notice) {
+    await loadPage(notice);
+    if (section !== 'inbox' || authView !== 'ready' || inboxEditor.isOpen || replies.isReply || loading) return;
+    const record = records.querySelector('[data-key="' + CSS.escape(id) + '"]');
+    if (record) {
+      record.open = true;
+      record.querySelector('[data-edit-submission]').focus();
+    } else byId('page-title').focus();
+  }
+});
 
 function feedback(key = '', kind = '') {
   notice = { key, kind };
@@ -56,6 +86,29 @@ function dateText(value) {
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+async function markSubmissionRead(row) {
+  const id = row.request_id;
+  if (!row.is_new || reading.has(id)) return;
+  const active = reading;
+  active.add(id);
+  try {
+    await rpc('admin_mark_submission_read', { submission_id: id });
+    if (active !== reading) return;
+    readInSession.add(id);
+    row.is_new = false;
+    if (section !== 'inbox') return;
+    const displayed = rows.find(item => item.request_id === id);
+    if (displayed) displayed.is_new = false;
+    const record = records.querySelector('[data-key="' + CSS.escape(id) + '"]');
+    record?.removeAttribute('data-new');
+    record?.querySelector('.submission-new')?.remove();
+  } catch (error) {
+    if (active === reading) handleError(error, 'markReadFailed');
+  } finally {
+    active.delete(id);
+  }
+}
+
 function renderRows() {
   const opened = new Set([...records.querySelectorAll('details[open]')].map(node => node.dataset.key));
   records.replaceChildren();
@@ -66,16 +119,25 @@ function renderRows() {
   if (loading) {
     records.append(element('p', t('loading'), 'empty'));
   } else if (loaded && !rows.length) {
-    records.append(element('p', t(section === 'inbox' ? 'noSubmissions' : 'noPlaces'), 'empty'));
+    const filtered = inboxQuery.search_text || inboxQuery.source_filter !== 'all' || inboxQuery.language_filter !== 'all' || inboxQuery.unread_only;
+    const message = section === 'inbox' ? (filtered ? 'noSubmissionMatches' : 'noSubmissions') : 'noPlaces';
+    records.append(element('p', t(message), 'empty'));
   } else {
     for (const row of rows) {
       const node = section === 'inbox' ? submissionRow(row, t, dateText) : catalog.catalogueRow(row);
       if (section === 'inbox') {
+        node.querySelector('summary').addEventListener('click', () => { if (!node.open) void markSubmissionRead(row); });
         const reply = element('button', t('replyHistory'), 'secondary brand-button brand-button--secondary');
         reply.type = 'button';
         reply.dataset.reply = row.request_id;
-        reply.addEventListener('click', () => mail.openReply(row));
-        node.append(reply);
+        reply.addEventListener('click', () => { void markSubmissionRead(row); void replies.openReply(row); });
+        const edit = element('button', t('editSubmission'), 'secondary brand-button brand-button--secondary');
+        edit.type = 'button';
+        edit.dataset.editSubmission = row.request_id;
+        edit.addEventListener('click', () => { void markSubmissionRead(row); inboxEditor.open(row); });
+        const actions = element('div', undefined, 'actions submission-actions');
+        actions.append(reply, edit);
+        node.append(actions);
       }
       if (opened.has(row.request_id) && section === 'inbox') node.open = true;
       records.append(node);
@@ -85,17 +147,20 @@ function renderRows() {
 
 function render() {
   document.documentElement.lang = lang;
-  document.title = 'Alchimie · ' + t('administration');
+  document.title = (authView === 'ready' ? t(routeTitles[activeRoute]) + ' · ' : '') + 'Alchimie · ' + t('administration');
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t(node.dataset.text);
   for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', t(node.dataset.label));
   for (const button of document.querySelectorAll('[data-lang]')) button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
-  for (const button of document.querySelectorAll('[data-section]')) {
-    if (button.dataset.section === section) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-    button.disabled = busy;
+  for (const link of document.querySelectorAll('[data-section]')) {
+    if (link.dataset.section === activeRoute) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+    if (busy) link.setAttribute('aria-disabled', 'true');
+    else link.removeAttribute('aria-disabled');
   }
   byId('gate').hidden = authView === 'ready';
   byId('workspace').hidden = authView !== 'ready';
+  const noticeHost = authView === 'ready' ? byId('workspace-notice') : byId('main');
+  if (byId('feedback').parentNode !== noticeHost) noticeHost.append(byId('feedback'));
   login.hidden = authView !== 'login';
   passwordForm.hidden = authView !== 'password';
   recoveryForm.hidden = authView !== 'recovery';
@@ -103,10 +168,19 @@ function render() {
   byId('logout').hidden = ['login', 'recovery'].includes(authView);
   const intro = { password: 'passwordIntro', recovery: 'recoveryIntro' }[authView] || 'signInIntro';
   byId('gate').querySelector('.intro').textContent = t(intro);
-  byId('overview').hidden = catalog.isOpen || section === 'cms' || section === 'campaigns' || mail.isReply;
+  byId('overview').hidden = catalog.isOpen || inboxEditor.isOpen || !['inbox','catalogue'].includes(section) || replies.isReply;
+  inboxFilters.hidden = section !== 'inbox' || replies.isReply || inboxEditor.isOpen;
+  inboxEditor.render();
   byId('cms').hidden = section !== 'cms';
-  byId('mail').hidden = section !== 'campaigns' && !mail.isReply;
-  if (!byId('mail').hidden) mail.render();
+  for (const [name, manager] of Object.entries(templateManagers)) {
+    byId(name).hidden = section !== name;
+    if (section === name) manager.render();
+  }
+  byId('mail').hidden = section !== 'marketing' && !replies.isReply;
+  byId('marketing-workspace').hidden = section !== 'marketing';
+  byId('inbox-replies').hidden = !replies.isReply;
+  if (section === 'marketing') marketing.render();
+  if (replies.isReply) replies.render();
   byId('create').hidden = section !== 'catalogue';
   byId('page-title').textContent = t(section);
   catalog.render(busy);
@@ -125,11 +199,21 @@ function lock(value) {
 
 function resetAccess(key = '') {
   version++;
+  signatures.reset();
+  courtesy.reset();
   cms.reset();
-  mail.reset();
+  replies.reset();
+  marketing.reset();
+  inboxEditor.reset();
+  inboxFilters.reset();
+  inboxQuery = { ...defaultInboxQuery };
+  reading = new Set();
+  readInSession.clear();
   authView = 'login';
   inviteMode = false;
   section = 'inbox';
+  activeRoute = 'inbox';
+  byId('nav-toggle').setAttribute('aria-expanded', 'false');
   offset = 0;
   loaded = loading = busy = false;
   rows = [];
@@ -177,8 +261,7 @@ async function checkAccess() {
     lock(false);
   }
   if (authView === 'ready') {
-    byId('page-title').focus();
-    await loadPage();
+    await openInitialPage();
   } else if (authView === 'password') passwordForm.elements.password.focus();
 }
 
@@ -258,8 +341,7 @@ passwordForm.addEventListener('submit', async event => {
     lock(false);
   }
   if (authView === 'ready') {
-    byId('page-title').focus();
-    await loadPage('passwordSaved');
+    await openInitialPage('passwordSaved');
   }
 });
 
@@ -271,8 +353,8 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
   rows = [];
   feedback(successMessage);
   render();
-  if (section === 'campaigns') {
-    await mail.load();
+  if (section === 'marketing') {
+    await marketing.load();
     if (current === version) loading = false;
     return;
   }
@@ -281,16 +363,24 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
     if (current === version) loading = false;
     return;
   }
-  const rpcName = section === 'inbox' ? 'admin_list_submissions' : 'admin_list_catalogue';
+  if (Object.hasOwn(templateManagers,section)) {
+    await templateManagers[section].load();
+    if (current === version) loading = false;
+    return;
+  }
+  const inbox = section === 'inbox';
+  const query = { page_offset: offset, page_size: pageSize + 1 };
+  if (inbox) Object.assign(query, inboxQuery);
   try {
-    const result = await rpc(rpcName, { page_offset: offset, page_size: pageSize + 1 });
+    const result = await rpc(inbox ? 'admin_search_submissions' : 'admin_list_catalogue', query);
     if (current !== version) return;
     if (!Array.isArray(result)) throw new ApiError('requestFailed');
     if (!result.length && offset > 0) {
       offset = Math.max(0, offset - pageSize);
-      return loadPage(successMessage);
+      return await loadPage(successMessage);
     }
     rows = result.slice(0, pageSize);
+    if (inbox) for (const row of rows) if (readInSession.has(row.request_id)) row.is_new = false;
     hasNext = result.length > pageSize;
     loaded = true;
   } catch (error) {
@@ -303,16 +393,78 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
   }
 }
 
-for (const node of document.querySelectorAll('[data-section]')) {
-  node.addEventListener('click', async () => {
-    if (busy || !mail.canLeave() || !cms.canLeave() || !catalog.close()) return;
-    mail.reset();
-    cms.reset();
-    section = node.dataset.section;
-    offset = 0;
-    await loadPage();
-  });
+function openPage(route, success = '') {
+  const nextSection = marketingRoutes.includes(route) ? 'marketing' : route;
+  replies.reset();
+  if (nextSection !== 'marketing' || section !== 'marketing') marketing.reset();
+  cms.reset();
+  signatures.reset();
+  courtesy.reset();
+  inboxEditor.reset();
+  activeRoute = route;
+  section = nextSection;
+  offset = 0;
+  byId('nav-toggle').setAttribute('aria-expanded', 'false');
+  if (section === 'marketing') marketing.setPage(route);
+  const work = loadPage(success);
+  const heading = document.querySelector('.workspace-content section:not([hidden]) h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  window.scrollTo(0, 0);
+  return work;
 }
+
+function openInitialPage(success = '') {
+  const route = locationRoute();
+  history.replaceState({ adminIndex: routeIndex }, '', '#' + route);
+  return openPage(route, success);
+}
+
+const mayNavigate = () => !busy && inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() &&
+  signatures.canLeave() && courtesy.canLeave() && catalog.close();
+
+document.addEventListener('click', event => {
+  if (authView !== 'ready' || event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const route = link.hash.slice(1);
+  if (!Object.hasOwn(routeTitles, route)) return;
+  event.preventDefault();
+  if (!mayNavigate()) return;
+  if (location.hash !== link.hash) history.pushState({ adminIndex: ++routeIndex }, '', link.hash);
+  void openPage(route);
+});
+
+window.addEventListener('hashchange', () => {
+  if (authView !== 'ready') return;
+  const route = locationRoute();
+  const index = history.state?.adminIndex;
+  if (route === activeRoute) return;
+  if (!mayNavigate()) {
+    if (Number.isInteger(index) && index !== routeIndex) history.go(routeIndex - index);
+    else history.replaceState({ adminIndex: routeIndex }, '', '#' + activeRoute);
+    return;
+  }
+  routeIndex = Number.isInteger(index) ? index : routeIndex + 1;
+  history.replaceState({ adminIndex: routeIndex }, '', '#' + route);
+  void openPage(route);
+});
+
+const navToggle = byId('nav-toggle');
+navToggle.addEventListener('click', () => {
+  navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') !== 'true'));
+});
+document.querySelector('.workspace-sidebar').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+    navToggle.setAttribute('aria-expanded','false');
+    navToggle.focus();
+  }
+});
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  const target = byId('workspace').hidden ? byId('main') : document.querySelector('.workspace-content section:not([hidden]) h1');
+  if (target) { target.tabIndex = -1; target.focus(); }
+});
 
 function clearError(event) {
   event.target.setCustomValidity?.('');
@@ -339,10 +491,25 @@ for (const node of document.querySelectorAll('[data-lang]')) {
 }
 
 byId('previous').addEventListener('click', () => { offset = Math.max(0, offset - pageSize); void loadPage(); });
-byId('next').addEventListener('click', () => { offset += pageSize; void loadPage(); });
+byId('next').addEventListener('click', () => {
+  offset += section === 'inbox' && inboxQuery.unread_only ? rows.filter(row => row.is_new).length : pageSize;
+  void loadPage();
+});
 byId('refresh').addEventListener('click', () => { void loadPage(); });
+function applyInboxFilters() {
+  const { read_filter, search_text, ...rest } = Object.fromEntries(new FormData(inboxFilters));
+  inboxQuery = { ...rest, search_text: search_text.trim(), unread_only: read_filter === 'new' };
+  void loadPage('', { firstPage: true });
+}
+inboxFilters.addEventListener('submit', event => { event.preventDefault(); applyInboxFilters(); });
+inboxFilters.addEventListener('change', event => { if (event.target.tagName === 'SELECT') applyInboxFilters(); });
+byId('reset-inbox').addEventListener('click', event => {
+  event.preventDefault();
+  inboxFilters.reset();
+  applyInboxFilters();
+});
 byId('logout').addEventListener('click', () => {
-  if (mail.canLeave() && cms.canLeave() && catalog.canLeave()) resetAccess();
+  if (inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() && signatures.canLeave() && courtesy.canLeave() && catalog.canLeave()) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
 window.addEventListener('pageshow', event => { if (event.persisted) resetAccess(); });
@@ -369,3 +536,4 @@ async function init() {
   }
 }
 void init();
+installFieldHelp(byId('main'));

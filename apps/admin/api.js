@@ -106,7 +106,7 @@ export function rpc(name, body = {}) {
 
 export const publicMedia = 'https://alchimiejourney.com/media/';
 
-export async function uploadPhoto(file, uploadId, retry = false) {
+async function uploadPhotoObject(file, uploadId, retry) {
   if (!file.size || file.size > 5 * 1024 * 1024) throw new ApiError('photoSize');
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const startsWith = bytes => bytes.every((byte, i) => head[i] === byte);
@@ -128,7 +128,16 @@ export async function uploadPhoto(file, uploadId, retry = false) {
     // A previous attempt with this same file and UUID may already have reached Storage.
     if (!retry || !['Duplicate', 'KeyAlreadyExists', 'ResourceAlreadyExists'].includes(error.code)) throw error;
   }
-  return publicMedia + filename;
+  return filename;
+}
+
+export async function uploadPhoto(file, uploadId, retry = false) {
+  return publicMedia + await uploadPhotoObject(file, uploadId, retry);
+}
+
+export async function uploadMailPhoto(file, uploadId, retry = false) {
+  const filename = await uploadPhotoObject(file, uploadId, retry);
+  return settings().origin + '/storage/v1/object/public/web-media/' + encodeURIComponent(filename);
 }
 
 export function setPassword(password) {

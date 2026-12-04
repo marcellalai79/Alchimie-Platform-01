@@ -1,5 +1,7 @@
 -- Isolated, empty project. Role grants and durable campaign progress survive HTTP retries.
 begin;
+-- This worker test claims only the campaign it creates below.
+update alchimie_private.courtesy_templates set active=false,active_since=null where source='Newsletter';
 
 do $$
 declare

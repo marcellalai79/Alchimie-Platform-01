@@ -1,9 +1,11 @@
 import { publicMedia, rpc, uploadPhoto } from '../api.js';
 import { byId, element } from '../dom.js';
+import { richField } from '../rich-editor.js';
 
 export function createCatalogEditor({ t, language, dateText, canEdit, showEditor, loadPage, feedback, handleError, lock }) {
   const form = byId('place');
   const photoField = byId('photo-file');
+  const formatted = new Map();
   let editing = null;
   let dirty = false;
   let pendingPhoto = null;
@@ -43,13 +45,20 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
       legend.dataset.text = language;
       group.append(legend);
       for (const [name, key] of [['location', 'location'], ['description', 'description'], ['founder_note', 'founderNote']]) {
+        if (name !== 'location') {
+          const field = richField({ name:name + '_' + suffix, label:t(key), lang:suffix, t, maxLength:4000,
+            onInput() { dirty = true; } });
+          formatted.set(field.storage, { field, key });
+          group.append(field.root);
+          continue;
+        }
         const label = element('label');
         const span = element('span');
         span.dataset.text = key;
-        const field = document.createElement(name === 'location' ? 'input' : 'textarea');
+        const field = document.createElement('input');
         field.name = name + '_' + suffix;
         field.lang = suffix;
-        field.maxLength = name === 'location' ? 200 : 4000;
+        field.maxLength = 200;
         label.append(span, field);
         group.append(label);
       }
@@ -62,6 +71,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     for (const field of form.querySelectorAll('.copy-group input, .copy-group textarea, [name="affiliate_url"], [name="partner_agreement"]')) {
       field.required = published;
     }
+    for (const { field, key } of formatted.values()) field.refresh(t(key));
   }
 
   function openEditor(row) {
@@ -90,6 +100,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     dirty = false;
     form.reset();
     clearPhoto();
+    for (const { field, key } of formatted.values()) field.refresh(t(key));
     return true;
   }
 
@@ -156,6 +167,11 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
 
   function validatePlace() {
     for (const field of form.querySelectorAll('input[name], textarea')) {
+      if (formatted.has(field)) {
+        const entry = formatted.get(field);
+        entry.field.refresh(t(entry.key));
+        continue;
+      }
       field.setCustomValidity('');
       if (field.type === 'checkbox') continue;
       field.value = field.value.trim();
@@ -233,6 +249,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     byId('edit-title').textContent = t(editing?.revision ? 'editPlace' : 'create');
     byId('delete').hidden = !editing?.revision;
     for (const id of ['delete', 'save', 'cancel', 'edit-fields']) byId(id).disabled = busy;
+    for (const { field, key } of formatted.values()) field.refresh(t(key), busy);
   }
 
   createTranslationFields();

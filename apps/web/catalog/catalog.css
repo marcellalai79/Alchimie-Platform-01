@@ -47,10 +47,13 @@ article {
 .place-copy { flex: 1 1 45%; min-width: min(100%, 19rem); max-width: 64ch; overflow-wrap: anywhere; }
 .location { margin: 0 0 .75rem; color: var(--accent); font: 500 .81rem/1.45 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
 h2 { margin-bottom: 1rem; font-size: var(--heading-section); }
-.description, .note p { white-space: pre-line; }
+.description p, .founder-note p { white-space: pre-line; }
+.description :first-child { margin-block-start: 0; }
+.description :last-child { margin-block-end: 0; }
 .note { margin-block: 1.5rem; }
 .note h3 { margin: 0; font: 500 1rem/1.45 var(--font-ui); }
-.note p { margin: .4rem 0 0; font: italic 1.1rem/1.65 var(--font-reading); }
+.founder-note { margin: .4rem 0 0; font: italic 1.1rem/1.65 var(--font-reading); }
+.founder-note > * { margin-block: 0 .4rem; }
 #status { max-width: 60ch; color: var(--muted); }
 #status:empty { margin: 0; }
 main > footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-block: 1.5rem 3rem; }

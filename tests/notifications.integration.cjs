@@ -7,14 +7,21 @@ const { notifyNext, query } = require('../services/notifications/notify-founder.
 const database = process.env.NOTIFICATION_TEST_DATABASE;
 const sql = (input, variables) => query(database, input, variables);
 
-test('notification retries, independent actions and reconciliation cutoff', async () => {
+test('notification retries, independent actions and reconciliation cutoff', async t => {
   assert.ok(database, 'Set NOTIFICATION_TEST_DATABASE to an empty, migrated test database');
   assert.equal(sql('select count(*) from alchimie_private.form_notifications;'), '0');
   const first = randomUUID();
   const second = randomUUID();
-  const register = (id, fields = {}) => sql("set role anon; select public.submit_enquiry(:'form'::jsonb);", {
-    form: JSON.stringify({ requestId: id, email: 'test@example.test', lang: 'it', source: 'Newsletter', ...fields }),
+  const registered = new Set();
+  t.after(() => {
+    for (const id of registered) sql("delete from alchimie_private.form_submissions where request_id=:'id'::uuid;", { id });
   });
+  const register = (id, fields = {}) => {
+    registered.add(id);
+    sql("set role anon; select public.submit_enquiry(:'form'::jsonb);", {
+      form: JSON.stringify({ requestId: id, email: 'test@example.test', lang: 'it', source: 'Newsletter', ...fields }),
+    });
+  };
   register(first);
   register(first);
   assert.equal(sql('select count(*) from alchimie_private.form_notifications;'), '1');

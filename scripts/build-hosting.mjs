@@ -154,7 +154,7 @@ async function buildPublic(staging, config) {
     }
   }
   await checkEditorialMedia(staging, entries);
-  await buildCmsPages(staging, entries);
+  await buildCmsPages(staging, entries, config.bookAmazonUrl);
   await buildJournal(staging, entries);
   await buildLegal(staging);
   await buildNavigation(staging);
@@ -175,13 +175,17 @@ async function buildPublic(staging, config) {
 
 async function buildAdmin(staging) {
   const modules = [
-    'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js',
-    'auth/password-manager.js', 'catalog/editor.js', 'inbox/submissions.js', 'cms/cms.js', 'cms/cms-fields.js',
-    'mail/mail.js',
+    'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'rich-editor.js',
+    'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
+    'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
+    'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',
+    'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
+    'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
+  await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');
   await copyAsset(staging, 'brand.css', 'shared/styles/brand.css');
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }
@@ -199,6 +203,7 @@ for (const [site, build, siteConfig] of [
     for (const asset of sharedAssets) {
       await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
     }
+    await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
     await build(staging, siteConfig);
     await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(siteConfig) + ';\n');
     const destination = join(dist, site);

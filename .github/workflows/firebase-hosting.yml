@@ -96,7 +96,7 @@ jobs:
             'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
             'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
             site-nav.css site-nav.js legacy-route.js sw.js
-            catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json
+            catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json rich-text.mjs
           )
           # Every rendered translation in this release must be served, even when
           # the initial article has been withdrawn or the Journal is empty.
@@ -107,7 +107,10 @@ jobs:
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"
           done
           if [[ "$HOSTING_TARGET" == hosting ]]; then
-            for file in index.html app.js api.js dom.js auth/password-manager.js catalog/editor.js inbox/submissions.js cms/cms.js cms/cms-fields.js mail/mail.js i18n.js styles.css brand.css "${shared_styles[@]}" alchimie-config.js; do
+            while IFS= read -r -d '' module; do
+              check_file https://alchimie-platform-back.web.app dist/admin "${module#dist/admin/}"
+            done < <(find dist/admin -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+            for file in index.html styles.css brand.css "${shared_styles[@]}"; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

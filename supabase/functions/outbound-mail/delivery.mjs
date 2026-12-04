@@ -1,4 +1,5 @@
 import { MailIssue, mailbox, providerId, findOrCreate, syncSegment, verifySegment, draftPayload } from './resend.mjs';
+import { parseRichText, plainText, richHtml } from '../_shared/rich-text.mjs';
 
 async function reply(job, client) {
   // Resend's idempotency window is 24h. Allow an hour of clock/worker margin.
@@ -6,8 +7,10 @@ async function reply(job, client) {
   if (!Number.isFinite(since) || Date.now() - since >= 23 * 3600000) {
     throw new MailIssue('review', 'reply_idempotency_expired');
   }
+  // Keep the original payload for retries of plain-text replies already in flight.
+  const content = parseRichText(job.body) ? { text: plainText(job.body), html: richHtml(job.body) } : { text: job.body };
   const result = await client.request('POST', '/emails', {
-    from: mailbox, reply_to: mailbox, to: [job.email], subject: job.subject, text: job.body,
+    from: mailbox, reply_to: mailbox, to: [job.email], subject: job.subject, ...content,
   }, { 'Idempotency-Key': 'alchimie-reply/' + job.id });
   return providerId(result);
 }

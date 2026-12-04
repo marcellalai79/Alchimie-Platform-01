@@ -1,24 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { html, photo } from '../../../scripts/hosting/cms-pages.mjs';
+import { editorialText, html, photo } from '../../../scripts/hosting/cms-pages.mjs';
+
+import { richHtml } from '../../../supabase/functions/_shared/rich-text.mjs';
+import { renderJournalClosing } from '../../../supabase/functions/_shared/journal-closing.mjs';
 
 const origin = 'https://alchimiejourney.com';
 const languages = ['en', 'it'];
-
-// The CMS accepts plain text. Only Markdown links with a root-relative internal
-// destination become anchors. Unknown markup remains readable, escaped text.
-function closingLinks(copy) {
-  let output = '';
-  let end = 0;
-  for (const match of copy.matchAll(/\[([^\[\]\n]+)\]\((\/[^)\n]+)\)/g)) {
-    const [source, label, href] = match;
-    output += html(copy.slice(end, match.index));
-    const internal = !href.startsWith('//') && !/[\s\\\x00-\x1f\x7f]/.test(href);
-    output += internal ? `<a href="${html(href)}">${html(label)}</a>` : html(source);
-    end = match.index + source.length;
-  }
-  return output + html(copy.slice(end));
-}
 
 function validateArticle(article, lang, paths) {
   const pattern = new RegExp('^/journal/' + lang + '/[a-z0-9]+(?:-[a-z0-9]+)*/$');
@@ -42,14 +30,14 @@ function articlePage(lang, document, image) {
   const alternate = languages.map(code =>
     `<link rel="alternate" hreflang="${code}" href="${origin}${document[code].path}">`).join('\n');
   const sections = article.sections.map(([title, body]) =>
-    `<section><h2>${html(title)}</h2><p>${html(body)}</p></section>`).join('\n');
+    `<section><h2>${html(editorialText(title))}</h2><div class="cms-prose">${richHtml(body, { media: false })}</div></section>`).join('\n');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${html(article.title)} · Alchimie</title>
-<meta name="description" content="${html(article.description)}">
+<title>${html(editorialText(article.title))} · Alchimie</title>
+<meta name="description" content="${html(editorialText(article.description))}">
 <link rel="canonical" href="${origin}${article.path}">
 ${alternate}
 <link rel="icon" href="/assets/icon-192.png">
@@ -80,10 +68,10 @@ h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; 
 <body>
 <!-- alchimie-site-nav:article -->
 <main><article>
-<div class="lead${image.src ? '' : ' without-photo'}"><div><h1>${html(article.title)}</h1><p>${html(article.description)}</p></div>${image.src ? `<img src="${html(image.src)}" alt="${html(article.photo)}">` : ''}</div>
-<div class="prose"><p>${html(article.opening)}</p>
+<div class="lead${image.src ? '' : ' without-photo'}"><div><h1>${html(editorialText(article.title))}</h1><p>${html(editorialText(article.description))}</p></div>${image.src ? `<img src="${html(image.src)}" alt="${html(editorialText(article.photo))}">` : ''}</div>
+<div class="prose"><div class="cms-prose">${richHtml(article.opening, { media: false })}</div>
 ${sections}
-<footer><p>${closingLinks(article.closing)}</p><a href="${journal}">${lang === 'it' ? 'Torna al Journal' : 'Back to the Journal'}</a></footer>
+<footer><div class="cms-prose">${renderJournalClosing(article.closing)}</div><a href="${journal}">${lang === 'it' ? 'Torna al Journal' : 'Back to the Journal'}</a></footer>
 </div></article></main>
 </body></html>
 `;

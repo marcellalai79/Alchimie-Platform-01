@@ -33,7 +33,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
 .offers-intro{display:flex;flex-wrap:wrap;gap:.65rem clamp(2rem,6vw,5rem);align-items:end;margin-bottom:clamp(1.4rem,3vw,2.4rem)}
 .offers-intro h1,.offer-card h2{margin:0;font:500 var(--heading-page)/1.06 var(--font-display);letter-spacing:-.03em;text-wrap:balance;font-variation-settings:'opsz' 15}
 .offers-intro h1{flex:1 1 32rem}
-.offers-intro p{flex:1 1 23rem;max-width:48ch;margin:0;color:var(--muted)}
+.offers-intro > .offers-dek{flex:1 1 23rem;max-width:48ch;margin:0;color:var(--muted)}
 .offers-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(1.75rem,5vw,4rem)}
 .offer-card{min-width:0;scroll-margin-block-start:1rem}
 .offer-photo{display:block;width:100%;aspect-ratio:2.4;object-fit:cover;margin-bottom:1.15rem}
@@ -82,9 +82,9 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
     </div>
     <div style="display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vw,100px)">
       <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 24px">{{ t.founderLabel }}</p>
-      <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty">{{ t.quote }}</p>
+      <div class="cms-prose" style="font-family:var(--font-reading);font-style:italic;font-size:clamp(20px,2.6vw,32px);line-height:1.42;margin:0 0 26px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.quote }}"></div>
       <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);margin:0 0 30px">{{ t.quoteAttr }}</p>
-      <p style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0;max-width:48ch;text-wrap:pretty">{{ t.founderBody }}</p>
+      <div class="cms-prose" style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0;max-width:48ch;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.founderBody }}"></div>
       <div class="founder-links">
         <a class="brand-link" href="{{ bookUrl }}">{{ t.bookLink }}</a>
         <a class="brand-link" href="{{ consultationUrl }}">{{ t.consultLink }}</a>
@@ -96,7 +96,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
     <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);margin:0 0 18px">{{ t.closeLabel }}</p>
     <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.08;margin:0 0 26px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.closeTitleA }}{{ t.closeTitleB }}</h2>
     <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 26px"></div>
-    <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty">{{ t.closeDek }}</p>
+    <div class="cms-prose" style="font-family:var(--font-reading);font-style:italic;font-size:clamp(15px,1.6vw,18px);line-height:1.6;opacity:.78;margin:0 auto 36px;max-width:40ch;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.closeDek }}"></div>
     <sc-if value="{{ canEnquire }}"><button class="brand-button" onClick="{{ openGeneral }}">{{ t.closeCta }}</button></sc-if>
   </section>
 
@@ -109,7 +109,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
         </div>
         <div style="flex:0 1 340px;min-width:min(100%,260px)">
           <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
-          <p style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
+          <div class="cms-prose" style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.letterBody }}"></div>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
             <form class="alc-newsletter" noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
               <label sc-camel-html-for="newsletter-email">{{ t.fieldEmail }}</label>
@@ -154,7 +154,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
                     <sc-if value="{{ showBooking }}"><button type="button" aria-pressed="{{ enqIsEnquire }}" onClick="{{ setEnqMode }}" style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;min-height:var(--control-height);padding:10px 8px;border:none;cursor:pointer;background:{{ enqTabBg }};color:{{ enqTabFg }}">{{ t.enquire }}</button></sc-if>
                     <sc-if value="{{ showWait }}"><button type="button" aria-pressed="{{ enqIsWait }}" onClick="{{ setWaitMode }}" style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;min-height:var(--control-height);padding:10px 8px;border:none;cursor:pointer;background:{{ waitTabBg }};color:{{ waitTabFg }}">{{ t.waitlist }}</button></sc-if>
                   </div>
-                  <p style="font-family:var(--font-reading);font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty">{{ enqIntro }}</p>
+                  <div class="cms-prose" style="font-family:var(--font-reading);font-size:14px;line-height:1.55;opacity:.75;margin:0 0 22px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ enqIntro }}"></div>
                   <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
                     <label class="enquiry-field">
                       <span class="enquiry-label">{{ t.fieldName }}</span>
@@ -205,7 +205,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
                   </div>
                   <button class="brand-button enquiry-submit" type="submit">{{ enqCta }}</button>
                   <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;text-align:center;color:var(--accent);margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
-                  <p style="font-family:var(--font-ui);font-size:.875rem;text-align:center;color:var(--muted);margin:14px 0 0">{{ t.note }}</p>
+                  <div class="cms-prose" style="font-family:var(--font-ui);font-size:.875rem;text-align:center;color:var(--muted);margin:14px 0 0" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.note }}"></div>
               </fieldset>
           </form>
         </sc-if>
@@ -215,7 +215,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
             <h3 style="font-family:var(--font-display);font-weight:560;font-size:clamp(26px,4vw,32px);line-height:1.1;margin:0 0 8px;font-variation-settings:'opsz' 15">{{ enqOffer.title }}</h3>
             <div style="width:48px;height:1px;background:#BD868A;margin:22px auto"></div>
             <h4 style="font-family:var(--font-display);font-weight:560;font-style:italic;font-size:26px;margin:0 0 14px;font-variation-settings:'opsz' 15">{{ enqDoneTitle }}</h4>
-            <p style="font-family:var(--font-reading);font-size:15px;line-height:1.6;opacity:.75;margin:0 auto 26px;max-width:34ch;text-wrap:pretty">{{ enqDoneBody }}</p>
+            <div class="cms-prose" style="font-family:var(--font-reading);font-size:15px;line-height:1.6;opacity:.75;margin:0 auto 26px;max-width:34ch;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ enqDoneBody }}"></div>
             <button class="brand-button brand-button--secondary" onClick="{{ closeEnq }}">{{ t.close }}</button>
           </div>
         </sc-if>
@@ -386,11 +386,11 @@ class Component extends DCLogic {
       enqIsEnquire: !wait, enqIsWait: wait,
       enqTabBg: !wait ? '#342A2B' : 'transparent', enqTabFg: !wait ? '#FBFDFD' : '#342A2B',
       waitTabBg: wait ? '#342A2B' : 'transparent', waitTabFg: wait ? '#FBFDFD' : '#342A2B',
-      enqIntro: wait ? t.introWait : t.introEnquire,
+      enqIntro: wait ? t.prose.introWait : t.prose.introEnquire,
       enqMsgPh: wait ? t.msgWait : t.msgEnquire,
       enqCta: this.state.formSending ? t.sending : (wait ? t.ctaWait : t.ctaEnquire),
       enqDoneTitle: wait ? t.doneWait : t.doneEnquire,
-      enqDoneBody: wait ? t.bodyWait : t.bodyEnquire,
+      enqDoneBody: wait ? t.prose.bodyWait : t.prose.bodyEnquire,
       setEnqMode: () => this.setState({ enqMode:'enquire' }),
       setWaitMode: () => this.setState({ enqMode:'wait' }),
       draft: this.state.draft, formSending: this.state.formSending,

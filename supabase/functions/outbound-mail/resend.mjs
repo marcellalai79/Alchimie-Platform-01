@@ -1,3 +1,5 @@
+import { plainText, richHtml } from '../_shared/rich-text.mjs';
+
 const mailbox = 'info@alchimiejourney.com';
 const unsubscribe = '{{{RESEND_UNSUBSCRIBE_URL}}}';
 const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -147,12 +149,11 @@ async function verifySegment(client, segmentId, eligible, suppressed) {
 
 function draftPayload(job, segmentId) {
   const label = 'Unsubscribe / Annulla iscrizione';
-  const safeBody = job.body.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   return {
     segment_id: segmentId, name: 'Alchimie campaign ' + job.id,
     from: mailbox, reply_to: mailbox, subject: job.subject,
-    text: job.body + '\n\n' + label + ': ' + unsubscribe,
-    html: '<p>' + safeBody.replace(/\r?\n/g, '<br>') + '</p><p><a href="' + unsubscribe + '">' + label + '</a></p>',
+    text: plainText(job.body) + '\n\n' + label + ': ' + unsubscribe,
+    html: richHtml(job.body) + '<p><a href="' + unsubscribe + '">' + label + '</a></p>',
   };
 }
 

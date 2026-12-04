@@ -64,6 +64,7 @@
   .alc-platform,.alc-entry{font-family:var(--font-ui);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:clip}
   .alc-it,html[lang=it] .alc-en,.alc-entry[hidden],html[data-entry-away] .alc-entry .alc-cover{display:none}
   html[lang=it] .alc-it{display:inline}
+  html[lang=it] .cms-prose.alc-it{display:block}
   @media (max-width:900px){
     .alc-hero{min-height:auto !important}
     .alc-featured{flex:1 1 100% !important}
@@ -135,7 +136,7 @@
         <div class="alc-cover-bottom">
           <div class="alc-cover-story">
             <h1 class="alc-cover-heading"><!--cms:heading--></h1>
-            <p class="alc-cover-dek"><!--cms:heroDek--></p>
+            <div class="alc-cover-dek"><!--cms:heroDek--></div>
             <div class="alc-cover-actions">
               <a data-entry-action="hero-offers" href="/offers/" class="brand-button brand-button--inverse"><!--cms:ctaOffers--></a>
               <a data-entry-action="hero-journal" href="/journal/" class="brand-button brand-button--secondary brand-button--inverse"><!--cms:ctaJournal--></a>
@@ -192,7 +193,7 @@
         <div class="alc-cover-bottom">
           <div class="alc-cover-story">
             <h1 class="alc-cover-heading">{{ t.h1a }}{{ t.h1b }}</h1>
-            <p class="alc-cover-dek">{{ t.heroDek }}</p>
+            <div class="cms-prose alc-cover-dek" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.heroDek }}"></div>
             <div class="alc-cover-actions">
               <a href="{{ offersUrl }}" data-entry-action="hero-offers" class="brand-button brand-button--inverse">{{ t.ctaOffers }}</a>
               <a href="{{ journalUrl }}" data-entry-action="hero-journal" class="brand-button brand-button--secondary brand-button--inverse">{{ t.ctaJournal }}</a>
@@ -214,14 +215,14 @@
     <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
       <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 34px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.founderTitle }}</h2>
       <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 34px"></div>
-      <p style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty">{{ t.founderBody }}</p>
+      <div class="cms-prose" style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.founderBody }}"></div>
       <a class="brand-link" style="display:inline-block;margin-top:24px" href="{{ bookUrl }}">{{ t.bookLink }}</a>
     </section>
     <section style="border-top:1px solid rgba(52,42,43,.14)">
       <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) var(--gutter)">
         <div style="text-align:center;margin-bottom:clamp(46px,6vw,80px)">
           <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.offeringsTitleA }}<span>{{ t.offeringsTitleB }}</span></h2>
-          <p style="font-family:var(--font-reading);font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:32ch;margin:0 auto;text-wrap:pretty;line-height:1.5">{{ t.offeringsDek }}</p>
+          <div class="cms-prose" style="font-family:var(--font-reading);font-style:italic;font-size:clamp(16px,1.7vw,19px);opacity:.75;max-width:32ch;margin:0 auto;text-wrap:pretty;line-height:1.5" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.offeringsDek }}"></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(26px,3vw,44px)">
           <sc-for list="{{ offerings }}" as="o" hint-placeholder-count="2">
@@ -229,7 +230,7 @@
               <div class="alc-media" style="aspect-ratio:3/4;margin-bottom:22px"><img loading="lazy" sc-camel-src="{{ o.image }}" sc-camel-src-set="{{ o.imageSet }}" sizes="(max-width: 600px) 100vw, (max-width: 1280px) 45vw, 560px" alt="{{ o.title }}" style="filter:{{ o.filter }}"><div class="alc-tint"></div><div class="alc-tint2"></div></div>
               <p style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 10px">{{ o.sub }}</p>
               <h3 style="font-family:var(--font-display);font-weight:560;font-size:clamp(23px,2.6vw,31px);margin:0 0 12px;font-variation-settings:'opsz' 15">{{ o.title }}</h3>
-              <p style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0 0 14px;text-wrap:pretty">{{ o.desc }}</p>
+              <div class="cms-prose" style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0 0 14px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ o.prose.desc }}"></div>
               <p style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 20px">{{ o.price }}</p>
               <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
                   <a class="brand-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
@@ -243,7 +244,7 @@
     </section>
     <section id="conversation" class="alc-consult">
       <h2>{{ consultTitle }}</h2>
-      <p>{{ t.consultSummary }}</p>
+      <div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.consultSummary }}"></div>
       <sc-if value="{{ consultOpen }}" hint-placeholder-val="{{ true }}">
         <form noValidate="{{ true }}" onSubmit="{{ submitConsultation }}">
           <label>{{ t.fieldName }}<input class="brand-field" type="text" name="name" autoComplete="name" maxLength="160" value="{{ draft.name }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"></label>
@@ -294,7 +295,7 @@
         </div>
         <div style="flex:0 1 340px;min-width:min(100%,260px)">
           <p style="font-family:var(--font-ui);font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 16px">{{ t.letterLabel }}</p>
-          <p style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty">{{ t.letterBody }}</p>
+          <div class="cms-prose" style="font-family:var(--font-reading);font-style:italic;font-size:15px;line-height:1.55;opacity:.74;margin:0 0 18px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.letterBody }}"></div>
           <sc-if value="{{ footOpen }}" hint-placeholder-val="{{ true }}">
             <form class="alc-newsletter" noValidate="{{ true }}" onSubmit="{{ submitFoot }}">
               <label sc-camel-html-for="newsletter-email">{{ t.fieldEmail }}</label>
