@@ -15,6 +15,8 @@ El proceso de envío se ejecuta en Supabase. Para actualizarlo desde GitHub, con
 
 Verifica el dominio remitente en **Resend → Domains**. La recepción de respuestas sigue a cargo de los registros MX actuales de GoDaddy. El navegador recibe únicamente la configuración pública de Supabase. [Claves y permisos de Resend](https://resend.com/docs/dashboard/api-keys/introduction)
 
+Mantén el esquema `net` fuera de los esquemas expuestos en **Supabase → Data API**. La cola de `pg_net` conserva la cabecera de autorización mientras la petición HTTP espera su envío. El despliegue comprueba que los roles `anon` y `authenticated` tengan deshabilitado el acceso SQL directo (`NOLOGIN`). [Permisos de pg_net en Supabase](https://supabase.com/kb/troubleshooting/revoking-access-to-pg_net-objects-has-no-effect-0bbc16)
+
 ## Envío y seguimiento
 
 Al confirmar un mensaje, Supabase solicita por HTTP una ejecución de `outbound-mail` después de que la transacción quede guardada. PostgreSQL revisa cada tres minutos si hay trabajo disponible mediante el job `alchimie-outbound-mail` (`*/3 * * * *`). Con la cola vacía la comprobación termina en la base de datos. El job también recupera reintentos y campañas que deben continuar en otro lote.
