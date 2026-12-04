@@ -1,12 +1,13 @@
 import { rpc } from '../api.js';
 import { element as el } from '../dom.js';
-import { emailField, fillEmailContent } from './email-editor.js';
+import { emailField, fillEmailContent, mailImageHint } from './email-editor.js';
 import { mediaControls } from './media.js';
 import { signaturePicker } from './signatures.js';
 import { button, field, header, input, select } from './controls.js';
 
 function deliveryHint(message) {
   const reason = message.last_error || '';
+  if (reason === 'media_pending') return 'mailMediaPending';
   if (/^(broadcast|provider)_http_(401|403)$/.test(reason)) return 'mailPermission';
   if (/^(broadcast|provider)_http_429$/.test(reason)) return 'mailQuota';
   if (reason === 'submission_expired') return 'mailSubmissionExpired';
@@ -185,6 +186,8 @@ export function createComposer(root, {
     const body = el('div', undefined, 'mail-body');
     fillEmailContent(body, draft.body);
     box.append(el('p', audience, 'meta'), el('h2', titleOf(draft)), body);
+    const imageHint = mailImageHint(t, draft.body);
+    if (imageHint) box.append(el('p', imageHint, 'hint'));
     if (!submission) box.append(el('p', t(preview.recipient_count ? 'campaignFooter' : 'noMailRecipients'), 'hint'));
     const actions = el('div', undefined, 'editor-actions');
     const send = button(t(submission ? 'confirmReply' : 'confirmCampaign'), queue, 'primary brand-button');

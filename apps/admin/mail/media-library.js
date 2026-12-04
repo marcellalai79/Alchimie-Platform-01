@@ -1,4 +1,4 @@
-import { rpc, publicMedia, storagePhotoUrl } from '../api.js';
+import { rpc, publicMedia, publicPhotoUrl, storagePhotoUrl } from '../api.js';
 import { element as el } from '../dom.js';
 import { safeMediaUrl } from '../rich-text.mjs';
 import { button, field, select } from './controls.js';
@@ -7,7 +7,7 @@ const pageSize = 12;
 
 function photoUrl(item) {
   if (typeof item?.path !== 'string') return null;
-  if (item.kind === 'storage') return storagePhotoUrl(item.path);
+  if (item.kind === 'storage') return publicPhotoUrl(item.path);
   if (item.kind === 'site' && /^\/(?:assets|media)\//.test(item.path)) {
     const url = new URL(item.path, publicMedia);
     if (url.origin === new URL(publicMedia).origin && /^\/(?:assets|media)\//.test(url.pathname)) return url.href;
@@ -67,7 +67,7 @@ export function createMediaLibrary({ t, choose, language }) {
           img.loading = 'lazy';
           img.decoding = 'async';
           img.referrerPolicy = 'no-referrer';
-          img.src = url;
+          img.src = item.kind === 'storage' ? storagePhotoUrl(item.path) : url;
           const title = item.title || item.name;
           tile.append(img, el('span', title));
           if (item.name && item.name !== title) tile.append(el('small', item.name));

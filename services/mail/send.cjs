@@ -17,8 +17,11 @@ function mailStore(connection) {
         to_regprocedure('alchimie_private.claim_mail()'), 'EXECUTE'), false);`) === 't';
     },
     claim() {
-      const row = run('select alchimie_private.claim_mail();');
+      const row = run('select public.mail_worker_claim(true);');
       return row ? JSON.parse(row) : null;
+    },
+    beginReply(job) {
+      return run('select public.mail_worker_begin_reply(' + jobArgs + ');', params(job));
     },
     recipients(job) {
       return JSON.parse(run('select public.mail_worker_recipients(' + jobArgs + ');', params(job)));
@@ -40,7 +43,7 @@ function mailStore(connection) {
         ", convert_from(decode('" + encoded + "','base64'),'UTF8')::jsonb);", params(job)) === 't';
     },
     finish(job, outcome, detail = '', provider = '') {
-      run("select alchimie_private.finish_mail(" + jobArgs + ", :'outcome', nullif(:'detail',''), nullif(:'provider',''));",
+      run("select public.mail_worker_finish(" + jobArgs + ", :'outcome', nullif(:'detail',''), nullif(:'provider',''));",
         { ...params(job), outcome, detail, provider });
     },
   };

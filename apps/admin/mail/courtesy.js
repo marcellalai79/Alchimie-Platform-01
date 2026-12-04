@@ -1,6 +1,6 @@
 import { rpc } from '../api.js';
 import { element as el } from '../dom.js';
-import { emailField, fillEmailContent } from './email-editor.js';
+import { emailField, fillEmailContent, mailImageHint } from './email-editor.js';
 import { mediaControls } from './media.js';
 import { signaturePicker } from './signatures.js';
 
@@ -214,6 +214,8 @@ export function createCourtesy(root, { t, feedback, handleError }) {
     const body = el('div', undefined, 'mail-body');
     fillEmailContent(body, draft.body);
     previewCard.append(el('h2', draft.subject), body);
+    const imageHint = mailImageHint(t, draft.body);
+    if (imageHint) previewCard.append(el('p', imageHint, 'hint'));
     const actions = el('div', undefined, 'editor-actions');
     actions.append(button(t('resumeEditing'), () => {
       preview = false;

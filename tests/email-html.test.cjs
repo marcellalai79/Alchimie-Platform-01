@@ -95,3 +95,44 @@ test('the same HTML and text reach transactional mail and campaigns with the cam
     assert.ok(!part.includes(signatureId));
   }
 });
+
+test('a reply waits for its own published photo, starts its delivery clock and retries the same hosted payload', async () => {
+  const uploaded = 'https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/cover.jpg';
+  const published = 'https://alchimiejourney.com/media/cover.jpg';
+  const body = encodeEmailTree([...template, ['img', {src:uploaded,alt:'Arrival'}]]);
+  const job = {id:randomUUID(), hosted_images:true, first_attempt_at:new Date(Date.now()-25*3600000).toISOString(),
+    kind:'reply', body, email:'visitor@example.test', subject:'Your enquiry'};
+  const store = {
+    claim:() => ({...job}),
+    finish() {},
+    beginReply() { assert.ok(!job.send_started_at); return job.send_started_at = new Date().toISOString(); }
+  };
+  const fetched = [], provider = [];
+  let publishedType = 'text/html';
+  function hosting(url, options) {
+    fetched.push(url);
+    assert.equal(options.method, 'HEAD');
+    assert.equal(options.redirect, 'error');
+    return new Response(null, {headers:{'Content-Type':publishedType}});
+  }
+  const clients = {reply:{ request:async (...args) => {
+    provider.push(args);
+    if (provider.length === 1) throw new MailIssue('queued','provider_unavailable');
+    return {id:randomUUID()};
+  }}};
+  assert.deepEqual(await sendNext(store,clients,hosting), {outcome:'queued',code:'media_pending'});
+  assert.equal(job.send_started_at,undefined);
+  assert.equal(provider.length,0);
+  publishedType = 'image/jpeg';
+  assert.deepEqual(await sendNext(store,clients,hosting), {outcome:'queued',code:'provider_unavailable'});
+  publishedType = 'text/html';
+  assert.deepEqual(await sendNext(store,clients,hosting), {outcome:'accepted'});
+  assert.deepEqual(fetched,[published,published]);
+  assert.deepEqual(provider[0],provider[1]);
+  assert.equal(provider[0][3]['Idempotency-Key'],'alchimie-reply/'+job.id);
+  for (const part of [provider[0][2].html,provider[0][2].text]) {
+    assert.ok(part.includes(published) && part.includes(photo));
+    assert.ok(!part.includes(uploaded));
+  }
+  assert.equal(job.body,body);
+});

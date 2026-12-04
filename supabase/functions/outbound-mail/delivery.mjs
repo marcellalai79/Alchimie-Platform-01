@@ -1,10 +1,30 @@
 import { MailIssue, mailbox, providerId, findOrCreate, syncSegment, verifySegment, draftPayload } from './resend.mjs';
 import { parseRichText } from '../_shared/rich-text.mjs';
 import { emailHtml, emailText, isEmailDocument } from '../_shared/email-html.mjs';
+import { prepareMailImages } from '../_shared/mail-images.mjs';
 
-async function reply(job, client) {
+async function checkPublishedImages(urls, send) {
+  // Only Hosting's editorial directory can be probed, without credentials or
+  // redirects. A missing file may be served as an HTML error page with HTTP 200.
+  const signal = AbortSignal.timeout(20000);
+  for (let i = 0; i < urls.length; i += 4) {
+    const ready = await Promise.all(urls.slice(i,i+4).map(async url => {
+      try {
+        const target = new URL(url);
+        if (target.origin !== 'https://alchimiejourney.com' || target.username || target.password || !target.pathname.startsWith('/media/')) return false;
+        const response = await send(target.href, { method:'HEAD', redirect:'error', credentials:'omit', signal });
+        const type = response.headers.get('content-type')?.split(';')[0].trim();
+        return response.ok && /^image\/(?:jpeg|png|webp)$/i.test(type);
+      } catch { return false; }
+    }));
+    if (ready.includes(false)) throw new MailIssue('queued','media_pending');
+  }
+}
+
+async function reply(job, store, client) {
   // Resend's idempotency window is 24h. Allow an hour of clock/worker margin.
-  const since = Date.parse(job.first_attempt_at);
+  const attempt = job.hosted_images ? (job.send_started_at || await store.beginReply(job)) : job.first_attempt_at;
+  const since = Date.parse(attempt);
   if (!Number.isFinite(since) || Date.now() - since >= 23 * 3600000) {
     throw new MailIssue('review', 'reply_idempotency_expired');
   }
@@ -86,12 +106,19 @@ async function campaign(job, store, client) {
   return broadcast;
 }
 
-export async function sendNext(store, clients) {
-  const job = await store.claim();
+export async function sendNext(store, clients, fetchImage = fetch) {
+  let job = await store.claim();
   if (!job) return null;
   try {
+    if (job.hosted_images) {
+      const {body,checkUrls} = prepareMailImages(job.body);
+      // Reconcile an ambiguous POST with the exact same payload even if a
+      // photo becomes temporarily unavailable after the original request.
+      if (!job.send_started_at && checkUrls.length) await checkPublishedImages(checkUrls, fetchImage);
+      job = { ...job, body };
+    }
     let id;
-    if (job.kind === 'reply') id = await reply(job, clients.reply);
+    if (job.kind === 'reply') id = await reply(job, store, clients.reply);
     else if (job.kind === 'campaign') id = await campaign(job, store, clients.campaign);
     else throw new MailIssue('review', 'unknown_mail_kind');
     await store.finish(job, 'accepted', '', id);

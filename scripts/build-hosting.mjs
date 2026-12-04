@@ -188,6 +188,7 @@ async function buildAdmin(staging) {
   }
   await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');
   await copyAsset(staging, 'email-html.mjs', 'supabase/functions/_shared/email-html.mjs');
+  await copyAsset(staging, 'mail-images.mjs', 'supabase/functions/_shared/mail-images.mjs');
   await copyAsset(staging, 'brand.css', 'shared/styles/brand.css');
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }

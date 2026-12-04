@@ -1,5 +1,5 @@
 import { element as el } from '../dom.js';
-import { uploadMailPhoto } from '../api.js';
+import { uploadPhoto } from '../api.js';
 import { safeMediaUrl } from '../rich-text.mjs';
 import { createMediaLibrary } from './media-library.js';
 
@@ -131,7 +131,7 @@ export function mediaControls({ t, insert, disabled }) {
         for (const action of actions) action.disabled = true;
         status.textContent = t('uploadingPhoto');
         uploadId ||= crypto.randomUUID();
-        url = await uploadMailPhoto(photo.files[0], uploadId, retried);
+        url = await uploadPhoto(photo.files[0], uploadId, retried);
         retried = true;
         if (!panel.isConnected || disabled()) return;
       }

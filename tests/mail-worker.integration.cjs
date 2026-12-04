@@ -9,6 +9,16 @@ const { sendNext, mailStore } = require('../services/mail/send.cjs');
 const { resendClient } = require('../services/mail/resend.cjs');
 const { plainText, serializeRichText } = require('../supabase/functions/_shared/rich-text.mjs');
 const { encodeEmailTree } = require('../supabase/functions/_shared/email-html.mjs');
+const storageMedia = 'https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/';
+const publishedMedia = 'https://alchimiejourney.com/media/';
+
+function hostedImage(url, options) {
+  assert.ok(url.startsWith(publishedMedia));
+  assert.equal(options.method, 'HEAD');
+  assert.equal(options.redirect, 'error');
+  assert.equal(options.headers, undefined);
+  return new Response(null, {headers:{'Content-Type':'image/jpeg'}});
+}
 
 test('confirmed admin replies and campaigns reach the private worker and preserve provider IDs', async t => {
   const database = process.env.MAIL_TEST_DATABASE;
@@ -16,7 +26,7 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
   const ids = Object.fromEntries(['admin', 'newsletter', 'enquiry', 'list', 'campaign', 'reply'].map(k => [k, randomUUID()]));
   const body = serializeRichText([
     { type: 'p', runs: [{ text: 'Practice <one>', bold: true }] },
-    { type: 'image', url: 'https://media.example.test/photo.jpg', caption: 'Arrival' },
+    { type: 'image', url: storageMedia + 'photo.jpg', caption: 'Arrival' },
     { type: 'video', url: 'https://media.example.test/return.mp4', caption: 'Watch the practice' },
     { type: 'audio', url: 'https://media.example.test/return.mp3', caption: 'Listen to the practice' },
   ]);
@@ -65,7 +75,9 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
     calls.push(route);
     if (route === 'POST /emails' || route === 'POST /broadcasts') {
       assert.match(body.html, /<strong>Practice &lt;one&gt;<\/strong>/);
-      assert.match(body.html, /<img src="https:\/\/media\.example\.test\/photo\.jpg" alt="Arrival"/);
+      assert.ok(body.html.includes('<img src="' + publishedMedia + 'photo.jpg" alt="Arrival"'));
+      assert.ok(body.text.includes(publishedMedia + 'photo.jpg'));
+      assert.ok(!(body.html + body.text).includes(storageMedia));
       assert.match(body.html, /<a href="https:\/\/media\.example\.test\/return\.mp4">Watch the practice<\/a>/);
       assert.match(body.text, /Listen to the practice \(https:\/\/media\.example\.test\/return\.mp3\)/);
       assert.doesNotMatch(body.html, /<iframe|<audio|<video|<one>/);
@@ -96,8 +108,8 @@ test('confirmed admin replies and campaigns reach the private worker and preserv
     throw new Error('Unexpected mocked route ' + route);
   } });
   const store = mailStore(database), clients = { reply: client, campaign: client };
-  assert.deepEqual(await sendNext(store, clients), { outcome: 'accepted' });
-  assert.deepEqual(await sendNext(store, clients), { outcome: 'accepted' });
+  assert.deepEqual(await sendNext(store, clients, hostedImage), { outcome: 'accepted' });
+  assert.deepEqual(await sendNext(store, clients, hostedImage), { outcome: 'accepted' });
   assert.equal(await sendNext(store, clients), null);
   assert.equal(sql("select provider_id from alchimie_private.mail_messages where id = :'reply'::uuid and status = 'accepted';"), message);
   assert.equal(sql("select provider_id from alchimie_private.mail_messages where id = :'campaign'::uuid and status = 'accepted';"), broadcast);
@@ -111,7 +123,6 @@ test('new offer enquiries and newsletter registrations send their own bilingual 
   const ids = [];
   t.after(() => query(database, "delete from alchimie_private.form_submissions where request_id = any(:'ids'::uuid[]);", { ids: '{' + ids.join(',') + '}' }));
   const expected = new Map();
-  const mediaBase = 'https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/';
   const photos = {
     Enquiry: {
       file: 'alchimie-cover.jpg',
@@ -133,7 +144,7 @@ test('new offer enquiries and newsletter registrations send their own bilingual 
       const form = JSON.stringify({ requestId, source, email, lang, ...offer });
       query(database, "set role anon; select public.submit_enquiry(:'form'::jsonb); select public.submit_enquiry(:'form'::jsonb);", { form });
       const template = JSON.parse(query(database, "select jsonb_build_object('subject',subject,'body',body) from alchimie_private.courtesy_templates where active and source=:'source' and lang=:'lang';", { source,lang }));
-      expected.set(email, { subject: template.subject, body: plainText(template.body), url: mediaBase + photos[source].file, alt: photos[source][lang] });
+      expected.set(email, { subject: template.subject, body: plainText(template.body).replace(storageMedia,publishedMedia), url: publishedMedia + photos[source].file, alt: photos[source][lang] });
     }
   }
   assert.equal(new Set([...expected.values()].map(template => template.subject)).size, 4);
@@ -143,7 +154,7 @@ test('new offer enquiries and newsletter registrations send their own bilingual 
     return Response.json({id:randomUUID()});
   } });
   const store = mailStore(database);
-  for (let i=0; i<expected.size; i++) assert.deepEqual(await sendNext(store, {reply}), {outcome:'accepted'});
+  for (let i=0; i<expected.size; i++) assert.deepEqual(await sendNext(store, {reply}, hostedImage), {outcome:'accepted'});
   assert.equal(await sendNext(store, {reply}), null);
   assert.equal(deliveries.length, expected.size);
   for (const { target, method, body: payload } of deliveries) {

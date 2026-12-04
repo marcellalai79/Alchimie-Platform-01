@@ -42,19 +42,32 @@ test('cron authorization, valid input and health guard the queue', async () => {
 test('Edge delivers a leased reply through Resend with its original idempotency key', async () => {
   const job = {
     id: randomUUID(), lease_id: randomUUID(), first_attempt_at: new Date().toISOString(),
-    kind: 'reply', email: 'reader@example.test', subject: 'Reply', body: 'Thank you',
+    kind: 'reply', email: 'reader@example.test', subject: 'Reply', hosted_images:true,
+    body:'@alchimie/rich:1:[["image","https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/cover.jpg","A portrait"]]',
   };
   const id = randomUUID();
   const calls = [];
   const legacy = name => ({ ...config, SUPABASE_SECRET_KEYS: '', SUPABASE_SERVICE_ROLE_KEY: 'legacy-test-jwt' })[name];
   const result = await handleMail(request({}), legacy, (target, options) => {
     const url = new URL(target);
-    const body = JSON.parse(options.body);
     calls.push(url.pathname);
+    if (url.origin === 'https://alchimiejourney.com') {
+      assert.equal(options.method, 'HEAD');
+      assert.equal(options.headers, undefined);
+      return new Response(null, {headers:{'Content-Type':'image/jpeg'}});
+    }
+    const body = JSON.parse(options.body);
     if (url.origin === config.SUPABASE_URL) {
       assert.equal(options.headers.Authorization, 'Bearer legacy-test-jwt');
       assert.equal(options.headers.apikey, 'legacy-test-jwt');
-      if (url.pathname === rpcPath + 'claim') return Response.json(calls.length === 1 ? job : null);
+      if (url.pathname === rpcPath + 'claim') {
+        assert.deepEqual(body,{use_hosted_images:true});
+        return Response.json(calls.length === 1 ? job : null);
+      }
+      if (url.pathname === rpcPath + 'begin_reply') {
+        assert.deepEqual(body,{message_id:job.id,lease_id:job.lease_id});
+        return Response.json(new Date().toISOString());
+      }
       assert.equal(url.pathname, rpcPath + 'finish');
       assert.deepEqual(body, { message_id: job.id, lease_id: job.lease_id, outcome: 'accepted', detail: null, provider_id: id });
       return new Response(null, { status: 204 });
@@ -63,10 +76,12 @@ test('Edge delivers a leased reply through Resend with its original idempotency 
     assert.equal(options.headers.Authorization, 'Bearer test-reply');
     assert.equal(options.headers['Idempotency-Key'], 'alchimie-reply/' + job.id);
     assert.deepEqual(body.to, [job.email]);
+    assert.ok(body.html.includes('src="https://alchimiejourney.com/media/cover.jpg"'));
+    assert.ok(body.text.includes('https://alchimiejourney.com/media/cover.jpg'));
     return Response.json({ id });
   });
   assert.deepEqual(await result.json(), { ok: true, outcomes: { accepted: 1 } });
-  assert.deepEqual(calls, [rpcPath + 'claim', '/emails', rpcPath + 'finish', rpcPath + 'claim']);
+  assert.deepEqual(calls, [rpcPath + 'claim', '/media/cover.jpg', rpcPath + 'begin_reply', '/emails', rpcPath + 'finish', rpcPath + 'claim']);
 });
 
 test('scheduled invocations resume large campaigns after a time slice, including absent opted-out contacts', async t => {

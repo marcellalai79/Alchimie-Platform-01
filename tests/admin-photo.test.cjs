@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('a gallery photo has an encoded sending-domain URL and an independent Storage preview', async t => {
+  const { publicPhotoUrl, storagePhotoUrl } = await import('../apps/admin/api.js');
+  global.window = {AlchimieConfig:{supabaseUrl:'https://test-project.example', supabaseKey:'fixture-key'}};
+  t.after(() => { delete global.window; });
+  const filename = 'Sardegna/Sole d’estate #2.jpg';
+  const encoded = 'Sardegna/Sole%20d%E2%80%99estate%20%232.jpg';
+  assert.equal(publicPhotoUrl(filename), 'https://alchimiejourney.com/media/' + encoded);
+  assert.equal(storagePhotoUrl(filename), 'https://test-project.example/storage/v1/object/public/web-media/' + encoded);
+  assert.throws(() => publicPhotoUrl('../other/image.jpg'), /photoType/);
+});
+
 test('catalogue uploads use authenticated binary Storage requests and survive a lost response', async t => {
   const { signIn, signOut, uploadPhoto } = await import('../apps/admin/api.js');
   global.window = { AlchimieConfig: { supabaseUrl: 'https://storage.example.invalid', supabaseKey: 'fixture-key' } };

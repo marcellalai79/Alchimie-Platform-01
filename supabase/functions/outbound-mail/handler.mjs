@@ -39,7 +39,8 @@ function mailStore(url, key, send) {
   const lease = job => ({ message_id: job.id, lease_id: job.lease_id });
   return {
     check: () => rpc('check'),
-    claim: () => rpc('claim'),
+    claim: () => rpc('claim', { use_hosted_images: true }),
+    beginReply: job => rpc('begin_reply', lease(job)),
     recipients: job => rpc('recipients', lease(job)),
     checkpoint: (job, segment = null, broadcast = null) =>
       rpc('checkpoint', { ...lease(job), segment_id: segment, broadcast_id: broadcast }),
@@ -90,7 +91,7 @@ export async function handleMail(request, env, send = fetch) {
     const outcomes = {};
     let providerError = false;
     for (let i = 0; i < maxJobs && Date.now() < deadline; i++) {
-      const job = await sendNext(store, clients);
+      const job = await sendNext(store, clients, send);
       if (!job) break;
       const label = job.code || job.outcome;
       outcomes[label] = (outcomes[label] || 0) + 1;

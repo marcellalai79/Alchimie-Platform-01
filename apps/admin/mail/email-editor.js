@@ -1,5 +1,7 @@
 import { element as el } from '../dom.js';
 import { emailHtml, emailText, encodeEmailTree, safeEmailHref } from '../email-html.mjs';
+import { canonicalMailImage, prepareMailImages } from '../mail-images.mjs';
+import { publicMedia, storagePhotoUrl } from '../api.js';
 import { editorText as tr } from './editor-i18n.js';
 
 function documentTree(parent) {
@@ -12,6 +14,7 @@ function documentTree(parent) {
       if (child.nodeType === Node.TEXT_NODE) children.push(child.data);
       else if (child.nodeType === Node.ELEMENT_NODE) {
         const attrs = Object.fromEntries([...child.attributes].map(attr => [attr.name, attr.value]));
+        if (child.localName === 'img' && attrs.src) attrs.src = canonicalMailImage(attrs.src) || attrs.src;
         children.push([child.localName, attrs, ...nodes(child, depth + 1)]);
       }
     }
@@ -38,8 +41,30 @@ function importHtml(source, maxLength) {
 // style properties through CSSOM, compatible with the panel's inline-style CSP.
 function storedMarkup(stored, options) {
   const template = document.createElement('template');
-  template.innerHTML = emailHtml(stored, options);
+  template.innerHTML = emailHtml(prepareMailImages(stored).body, options);
   return template.content;
+}
+
+// A just-uploaded object can be visible in Storage before its public website
+// copy appears. src remains the delivery URL. srcset is preview-only and is
+// discarded by the email format when the user edits the surrounding text.
+function previewFromStorage(image) {
+  const url = canonicalMailImage(image.getAttribute('src'));
+  if (!url?.startsWith(publicMedia)) return;
+  image.addEventListener('error', () => {
+    try {
+      const path = new URL(url).pathname.slice('/media/'.length);
+      image.srcset = storagePhotoUrl(decodeURIComponent(path));
+    } catch { /* An offline preview can still show the image description. */ }
+  }, {once:true});
+}
+
+export function mailImageHint(t, stored) {
+  const {checkUrls, external} = prepareMailImages(stored);
+  const hints = [];
+  if (checkUrls.length) hints.push(t('mediaWebsitePublication'));
+  if (external) hints.push(t('mediaExternalPhoto'));
+  return hints.join(' ');
 }
 
 function emailFragment(stored, options) {
@@ -58,6 +83,7 @@ function emailFragment(stored, options) {
         if (colon > 0) target.style.setProperty(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
       }
     }
+    if (target.localName === 'img') previewFromStorage(target);
     for (const child of node.childNodes) target.append(copy(child));
     return target;
   }
@@ -108,6 +134,9 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
   error.setAttribute('aria-live', 'polite');
   const notice = el('p', '', 'hint');
   notice.setAttribute('role', 'status');
+  const imageHint = el('p', '', 'hint');
+  imageHint.setAttribute('role', 'status');
+  let lastImageBody;
   const cleanup = el('div', undefined, 'email-cleanup');
   const cleanMessage = el('span');
   cleanMessage.setAttribute('role','status');
@@ -520,6 +549,11 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     for (const toggle of previewTools.children) toggle.setAttribute('aria-pressed', String(toggle.dataset.width === width));
   }
   function validate({ allowEmpty = false, report = false } = {}) {
+    if (lastImageBody !== storage.value) {
+      lastImageBody = storage.value;
+      const hint = mailImageHint(t, lastImageBody);
+      if (hint !== imageHint.textContent) imageHint.textContent = hint;
+    }
     const message = state.issue ? tr(state.issue) : !allowEmpty && required && !messageText().trim() ? t('required') :
       maxLength && Array.from(storage.value).length > maxLength ? t('richLength', {count:maxLength}) : '';
     storage.setCustomValidity(message);
@@ -546,7 +580,7 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
       triggers[key].setAttribute('aria-selected', String(active));
       triggers[key].tabIndex = active ? 0 : -1;
     }
-    if (state.mode === 'source') source.value = state.raw ?? (storage.value ? emailHtml(storage.value, editing) : '');
+    if (state.mode === 'source') source.value = state.raw ?? (storage.value ? emailHtml(prepareMailImages(storage.value).body, editing) : '');
     if (state.mode === 'preview') {
       fillEmailContent(paper, storage.value);
       if (!emailText(storage.value).trim()) paper.replaceChildren(el('p', tr('emptyPreview'), 'hint'));
@@ -629,7 +663,7 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     updateHistoryButtons();
     validate();
   }
-  root.append(caption, tabs, panels.design, panels.source, panels.preview, cleanup, notice, storage, error);
+  root.append(caption, tabs, panels.design, panels.source, panels.preview, cleanup, notice, imageHint, storage, error);
   fillEmailContent(editor, value, editing);
   state.mode ||= 'design';
   display();
