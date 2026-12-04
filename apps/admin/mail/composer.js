@@ -1,6 +1,6 @@
 import { rpc } from '../api.js';
 import { element as el } from '../dom.js';
-import { formattedCopy, richField } from '../rich-editor.js';
+import { emailField, fillEmailContent } from './email-editor.js';
 import { mediaControls } from './media.js';
 import { signaturePicker } from './signatures.js';
 import { button, field, header, input, select } from './controls.js';
@@ -23,11 +23,13 @@ export function createComposer(root, {
   getSubmission = () => null, getLists = () => [], previewAudience, queueMessage, onCommit, afterQueue
 }) {
   let draft = null, preview = null, dirty = false;
+  let editorState = {}, signatureState = {};
+  let initialLanguage;
   const countText = count => t(count === 1 ? 'oneRecipient' : 'recipients', { count });
   const titleOf = message => message.subject || t('mailUntitled');
 
   function focusTitle() { root.querySelector('h1')?.focus(); }
-  function reset() { draft = preview = null; dirty = false; }
+  function reset() { draft = preview = null; dirty = false; editorState = {}; signatureState = {}; }
 
   function editMessage(message = null) {
     const submission = getSubmission(), lists = getLists();
@@ -38,6 +40,9 @@ export function createComposer(root, {
     };
     dirty = false;
     preview = null;
+    editorState = {};
+    signatureState = {};
+    initialLanguage = document.documentElement.lang === 'it' ? 'it' : 'en';
     feedback();
     render();
     focusTitle();
@@ -106,13 +111,21 @@ export function createComposer(root, {
     const problem = deliveryHint(message);
     if (problem) row.append(el('p', t(problem), 'hint'));
     if (!submission) row.append(el('p', lists.find(item => item.id === message.list_id)?.name || message.list_name, 'meta'));
-    row.append(formattedCopy(message.body, 'mail-body', true));
+    const body = el('div', undefined, 'mail-body');
+    row.append(body);
+    row.addEventListener('toggle', () => {
+      if (row.open && !body.hasChildNodes()) fillEmailContent(body, message.body);
+    });
     if (message.status === 'draft') row.append(button(t('editMessage'), () => editMessage(message)));
     return row;
   }
 
   function renderComposer() {
     const submission = getSubmission(), lists = getLists();
+    function language() {
+      const code = submission?.lang || lists.find(list => list.id === draft.list_id)?.lang;
+      return code === 'it' || code === 'en' ? code : initialLanguage;
+    }
     root.append(header(t, submission ? 'newReply' : 'newCampaign', [button(t(submission ? 'backReplies' : 'backCampaigns'), back)]));
     const form = el('form', undefined, 'mail-form');
     form.id = 'mail-compose';
@@ -126,31 +139,38 @@ export function createComposer(root, {
       const options = [['', t('chooseMailList')], ...lists.map(item => [item.id, item.name])];
       const list = select('list_id', draft.list_id || '', options);
       list.required = true;
-      list.addEventListener('input', () => { draft.list_id = list.value; dirty = true; });
+      list.addEventListener('input', () => {
+        draft.list_id = list.value;
+        dirty = true;
+        subject.lang = body.editor.lang = language();
+        signatures.setLanguage(language());
+      });
       form.append(field(t('mailList'), list));
     }
     const subject = input('subject', draft.subject, 240);
-    subject.addEventListener('input', () => { draft.subject = subject.value; dirty = true; });
-    const body = richField({ name:'body', label:t('mailBody'), value:draft.body, required:true, maxLength:20000, t, mediaControls,
-      onInput(value) { draft.body = value; dirty = true; } });
+    subject.lang = language();
+    subject.addEventListener('input', () => { draft.subject = subject.value; subject.setCustomValidity(''); dirty = true; });
+    const body = emailField({ name:'body', label:t('mailBody'), lang:language(), value:draft.body, required:true, maxLength:20000, t, mediaControls, editorState,
+      beforePreview:() => signatures.prepare(),
+      onInput(value, automatic) { draft.body = value; if (!automatic) dirty = true; } });
+    const signatures = signaturePicker({ t, body, state:signatureState, language:language(), isNew:!draft.revision, handleError });
     const actions = el('div', undefined, 'editor-actions');
     const reviewButton = el('button', t('reviewMail'), 'primary brand-button');
     reviewButton.type = 'submit';
-    const save = button(t('saveDraft'), () => {
+    const save = button(t('saveDraft'), async () => {
       if (form.elements.list_id && !form.elements.list_id.reportValidity()) return;
-      if (body.storage.validity.customError && body.storage.value && !body.storage.reportValidity()) return;
+      if (!body.validate({ allowEmpty:true }) || !await signatures.prepare() || !body.validate({ allowEmpty:true })) return;
       void run(async current => {
         await saveDraft(current);
         if (current()) feedback('savedDraft');
       });
     });
     actions.append(reviewButton, save);
-    form.append(field(t('mailSubject'), subject), body.root,
-      signaturePicker({ t, append:value => body.append(value), handleError }), actions);
-    form.addEventListener('submit', event => {
+    form.append(field(t('mailSubject'), subject), body.root, signatures.root, actions);
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       if (!subject.value.trim()) subject.setCustomValidity(t('required'));
-      if (form.reportValidity()) void review();
+      if (body.validate() && form.reportValidity() && await signatures.prepare() && body.validate()) void review();
     });
     root.append(form);
   }
@@ -160,7 +180,9 @@ export function createComposer(root, {
     root.append(header(t, 'mailPreview', []));
     const box = el('article', undefined, 'mail-preview');
     const audience = submission ? submission.email : [lists.find(item => item.id === draft.list_id)?.name, countText(preview.recipient_count)].join(' · ');
-    box.append(el('p', audience, 'meta'), el('h2', titleOf(draft)), formattedCopy(draft.body, 'mail-body', true));
+    const body = el('div', undefined, 'mail-body');
+    fillEmailContent(body, draft.body);
+    box.append(el('p', audience, 'meta'), el('h2', titleOf(draft)), body);
     if (!submission) box.append(el('p', t(preview.recipient_count ? 'campaignFooter' : 'noMailRecipients'), 'hint'));
     const actions = el('div', undefined, 'editor-actions');
     const send = button(t(submission ? 'confirmReply' : 'confirmCampaign'), queue, 'primary brand-button');

@@ -106,6 +106,12 @@ export function rpc(name, body = {}) {
 
 export const publicMedia = 'https://alchimiejourney.com/media/';
 
+export function storagePhotoUrl(path) {
+  const parts = path.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..' || /[\\\p{Cc}]/u.test(part))) throw new ApiError('photoType');
+  return settings().origin + '/storage/v1/object/public/web-media/' + parts.map(encodeURIComponent).join('/');
+}
+
 async function uploadPhotoObject(file, uploadId, retry) {
   if (!file.size || file.size > 5 * 1024 * 1024) throw new ApiError('photoSize');
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -137,7 +143,7 @@ export async function uploadPhoto(file, uploadId, retry = false) {
 
 export async function uploadMailPhoto(file, uploadId, retry = false) {
   const filename = await uploadPhotoObject(file, uploadId, retry);
-  return settings().origin + '/storage/v1/object/public/web-media/' + encodeURIComponent(filename);
+  return storagePhotoUrl(filename);
 }
 
 export function setPassword(password) {

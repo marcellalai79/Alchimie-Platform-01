@@ -8,6 +8,9 @@ const admin = resolve(__dirname, '../dist/admin');
 
 test('the panel ships its scripts and every imported feature module', async () => {
   const html = await readFile(resolve(admin, 'index.html'), 'utf8');
+  for (const [, href] of html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)) {
+    await readFile(resolve(admin, href.replace(/^\//, '')), 'utf8');
+  }
   const files = new Set([...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map(([, src]) =>
     resolve(admin, src.replace(/^\//, ''))));
   assert.ok(files.has(resolve(admin, 'app.js')));
@@ -23,7 +26,8 @@ test('the panel ships its scripts and every imported feature module', async () =
     }
     dependencies.set(file, imports);
   }
-  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js', 'auth/password-manager.js', 'mail/composer.js']) {
+  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
+    'auth/password-manager.js', 'mail/composer.js', 'mail/email-editor.js', 'mail/media-library.js', 'email-html.mjs']) {
     assert.ok(files.has(resolve(admin, module)), 'Missing panel entry point: ' + module);
   }
 

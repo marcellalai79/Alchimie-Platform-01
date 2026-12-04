@@ -8,6 +8,7 @@ const { query } = require('../services/notifications/notify-founder.cjs');
 const { sendNext, mailStore } = require('../services/mail/send.cjs');
 const { resendClient } = require('../services/mail/resend.cjs');
 const { plainText, serializeRichText } = require('../supabase/functions/_shared/rich-text.mjs');
+const { encodeEmailTree } = require('../supabase/functions/_shared/email-html.mjs');
 
 test('confirmed admin replies and campaigns reach the private worker and preserve provider IDs', async t => {
   const database = process.env.MAIL_TEST_DATABASE;
@@ -161,6 +162,59 @@ test('new offer enquiries and newsletter registrations send their own bilingual 
   }
   assert.equal(expected.size, 0);
   assert.equal(query(database, "select count(*) from alchimie_private.mail_messages where form_id=any(:'ids'::uuid[]) and courtesy and status='accepted' and provider_id is not null;", { ids:'{' + ids.join(',') + '}' }), '4');
+});
+
+test('a saved HTML courtesy template reaches the guest with its original layout and a readable text alternative', async t => {
+  const database = process.env.MAIL_TEST_DATABASE;
+  assert.ok(database, 'Set MAIL_TEST_DATABASE to an isolated migrated test database');
+  const link = 'https://alchimie.example.test/offers/';
+  const template = encodeEmailTree([
+    ['h2', {}, 'Your enquiry'],
+    ['table', { role:'presentation', width:'100%' }, ['tbody', {}, ['tr', {},
+      ['td', {}, 'The Conversation'], ['td', {}, ['a', { href:link, style:'background-color:#854c57;color:white' }, 'See offers']]
+    ]]],
+    ['div', {'data-alchimie-signature':randomUUID()}, ['p', {}, 'Arianna · Alchimie'],
+      ['a', {href:'mailto:team@example.test'}, 'team@example.test']]
+  ]);
+  const variables = { admin:randomUUID(), templateId:randomUUID(), requestId:randomUUID(), template };
+  const sql = command => query(database, command, variables);
+  t.after(() => sql(`
+    delete from alchimie_private.form_submissions where request_id=:'requestId'::uuid;
+    delete from alchimie_private.courtesy_templates where id=:'templateId'::uuid;
+    delete from alchimie_private.platform_admins where user_id=:'admin'::uuid;
+    delete from auth.users where id=:'admin'::uuid;
+  `));
+  sql(`
+    insert into auth.users(id) values (:'admin'::uuid);
+    insert into alchimie_private.platform_admins(user_id) values (:'admin'::uuid);
+    set role authenticated;
+    select set_config('request.jwt.claims', jsonb_build_object('sub', :'admin')::text, false);
+    select public.admin_save_courtesy_template(:'templateId'::uuid,'English receipt','Consultation','en','Your enquiry',:'template',true,0);
+    reset role;
+    set role anon;
+    select public.submit_enquiry(jsonb_build_object('requestId', :'requestId', 'source','Consultation',
+      'lang','en','email','html-receipt@example.test','message','I would like to know more.','consent',true));
+    reset role;
+    set role authenticated;
+    select public.admin_save_courtesy_template(:'templateId'::uuid,'English receipt','Consultation','en','Changed later','Changed later',true,1);
+  `);
+  let delivered;
+  const reply = resendClient('mock', { spacing:0, send: async (_url, options) => {
+    delivered = JSON.parse(options.body);
+    return Response.json({ id:randomUUID() });
+  } });
+  assert.deepEqual(await sendNext(mailStore(database), { reply }), { outcome:'accepted' });
+  assert.deepEqual(delivered.to, ['html-receipt@example.test']);
+  assert.equal(delivered.subject, 'Your enquiry');
+  assert.match(delivered.html, /<h2>Your enquiry<\/h2>/);
+  assert.match(delivered.html, /<table[^>]*role="presentation"/);
+  assert.ok(delivered.html.includes('href="' + link + '"'));
+  assert.ok(delivered.text.includes('See offers') && delivered.text.includes(link));
+  for (const part of [delivered.html, delivered.text]) {
+    assert.equal(part.split('Arianna · Alchimie').length - 1, 1);
+    assert.doesNotMatch(part, /data-alchimie-signature/);
+  }
+  assert.doesNotMatch(delivered.text, /@alchimie|<table|Changed later/);
 });
 
 test('two overlapping public newsletter registrations for the same address queue one welcome', async t => {

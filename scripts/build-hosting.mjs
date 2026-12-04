@@ -181,11 +181,13 @@ async function buildAdmin(staging) {
     'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
+    'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'mail/media-library.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
   await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');
+  await copyAsset(staging, 'email-html.mjs', 'supabase/functions/_shared/email-html.mjs');
   await copyAsset(staging, 'brand.css', 'shared/styles/brand.css');
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }

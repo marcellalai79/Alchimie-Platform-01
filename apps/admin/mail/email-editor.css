@@ -1,0 +1,51 @@
+.email-field { gap: .45rem; }
+.email-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--field-border); gap: .3rem; }
+.email-tab { min-height: 2.75rem; border: 0; border-bottom: 3px solid transparent; padding: .5rem .85rem; background: transparent; color: var(--muted); }
+.email-tab[aria-selected="true"] { border-color: var(--link); color: var(--link); font-weight: 650; }
+.email-tab:hover, .email-tool:hover { background: var(--admin-tint); }
+.email-panel { min-width: 0; }
+.email-panel[hidden], .email-link-entry[hidden], .email-cleanup[hidden] { display: none; }
+.email-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .4rem; border: 1px solid var(--field-border); border-bottom: 0; padding: .4rem; background: var(--paper); }
+.email-tools { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .16rem; }
+.email-tool, .email-select { min-width: 2.2rem; min-height: 2.25rem; padding: .33rem .45rem; background: transparent; color: var(--ink); border: 1px solid transparent; font: 550 .875rem/1.2 var(--font-ui); }
+.email-select { width: auto; max-width: 100%; padding-inline-end: .15rem; }
+.email-colour { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .25rem; font: 550 .875rem/1.2 var(--font-ui); color: var(--ink); }
+.email-colour input[type="color"] { width: 1.65rem; height: 2.25rem; min-height: 2.25rem; padding: .36rem .08rem; background: transparent; border: 0; cursor: pointer; }
+.email-tool[aria-pressed="true"], .email-tool:hover, .email-select:hover { color: var(--link); background: var(--admin-tint); }
+.email-tool[aria-pressed="true"] { box-shadow: inset 0 -2px var(--accent); }
+.email-tool[data-command="bold"] { font-weight: 750; }
+.email-tool[data-command="italic"] { font-style: italic; }
+.email-tool[data-command="underline"] { text-decoration: underline; }
+.email-tool:disabled { opacity: .4; }
+.email-canvas, .email-preview-paper { min-height: 12rem; padding: 1rem clamp(.8rem, 3vw, 1.65rem); background: white; }
+.email-link-entry { padding: .7rem; border: 1px solid var(--field-border); border-bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .5rem .8rem; }
+.email-link-entry > .email-tools, .email-link-entry > .rich-error { grid-column: 1 / -1; }
+.email-link-entry .email-tool { border-color: var(--field-border); }
+.email-document { min-width: 0; max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; white-space: normal; color: var(--ink); font: 1rem/1.5 var(--font-body); }
+.email-document p, .email-document blockquote, .email-document ol, .email-document ul { margin-block: 0 .65rem; }
+.email-document h1, .email-document h2, .email-document h3 { margin: .5rem 0; line-height: 1.25; }
+.email-document h1 { font-size: 2rem; }
+.email-document h2 { font-size: 1.6rem; }
+.email-document h3 { font-size: 1.25rem; }
+.email-document a { color: var(--link); text-decoration: underline; }
+.email-document blockquote { margin-inline: 0; padding-inline-start: .8rem; border-inline-start: 2px solid var(--accent); }
+.email-document img, .email-document table { max-width: 100%; }
+.email-canvas td, .email-canvas th { outline: 1px dashed var(--line); outline-offset: -1px; }
+.email-document > :last-child { margin-bottom: 0; }
+.email-source-panel .hint { margin: .3rem 0 .6rem; }
+.mail-form .email-source { min-height: 14rem; width: 100%; resize: vertical; font: .9rem/1.5 ui-monospace, monospace; }
+.email-preview-tools { display: flex; justify-content: flex-end; gap: .3rem; }
+.email-preview { min-width: 0; background: var(--paper); padding: .55rem; border: 1px solid var(--line); }
+.email-preview-paper { margin-inline: auto; border: 1px solid var(--line); }
+.email-preview[data-width="mobile"] .email-preview-paper { max-width: 360px; }
+.email-cleanup { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .7rem; padding: .6rem .8rem; border-inline-start: 2px solid var(--accent); font-size: .9rem; }
+.email-cleanup .quiet { text-decoration: underline; }
+.email-field > p:empty { display: none; }
+.signature-picker .hint { margin: .35rem 0 0; }
+.signature-picker > button { margin: .4rem .4rem 0 0; }
+@media (max-width: 560px) {
+  .email-toolbar { gap: .16rem; }
+  .email-tool, .email-select { min-height: 2.75rem; }
+  .email-tabs { gap: 0; }
+  .email-tab { padding-inline: .65rem; }
+}

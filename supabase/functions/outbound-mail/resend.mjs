@@ -1,4 +1,4 @@
-import { plainText, richHtml } from '../_shared/rich-text.mjs';
+import { emailHtml, emailText } from '../_shared/email-html.mjs';
 
 const mailbox = 'info@alchimiejourney.com';
 const unsubscribe = '{{{RESEND_UNSUBSCRIBE_URL}}}';
@@ -152,8 +152,8 @@ function draftPayload(job, segmentId) {
   return {
     segment_id: segmentId, name: 'Alchimie campaign ' + job.id,
     from: mailbox, reply_to: mailbox, subject: job.subject,
-    text: plainText(job.body) + '\n\n' + label + ': ' + unsubscribe,
-    html: richHtml(job.body) + '<p><a href="' + unsubscribe + '">' + label + '</a></p>',
+    text: emailText(job.body) + '\n\n' + label + ': ' + unsubscribe,
+    html: emailHtml(job.body) + '<p><a href="' + unsubscribe + '">' + label + '</a></p>',
   };
 }
 

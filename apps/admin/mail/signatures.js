@@ -1,7 +1,8 @@
 import { rpc } from '../api.js';
 import { element as el } from '../dom.js';
-import { richField } from '../rich-editor.js';
-import { plainText } from '../rich-text.mjs';
+import { emailField } from './email-editor.js';
+import { emailText } from '../email-html.mjs';
+import { mediaControls } from './media.js';
 
 const secondary = 'secondary brand-button brand-button--secondary';
 function button(text, fn, css = secondary) {
@@ -17,63 +18,119 @@ function field(text, control) {
 }
 const langKey = code => code === 'it' ? 'italian' : 'english';
 
-export function signaturePicker({ t, append, handleError }) {
-  const box = el('details', undefined, 'mail-media');
-  box.append(el('summary',t('insertSignature')));
-  const group = el('fieldset');
-  group.append(el('legend',t('insertSignature'),'sr'));
+export function signaturePicker({ t, body, state, language, isNew, handleError }) {
+  const box = el('div', undefined, 'signature-picker');
   const select = el('select');
   select.name = 'insert_signature';
-  const status = el('span', undefined, 'hint');
-  status.setAttribute('role','status');
-  let signatures = [], loaded = false, loading = false;
-  const insert = button(t('insertInDraft'), () => {
-    const item = signatures.find(s => s.id === select.value);
-    if (item && append(item.body) !== false) {
-      box.open = false;
-      box.querySelector('summary').focus();
-    }
+  const status = el('p', undefined, 'hint');
+  status.setAttribute('role', 'status');
+  if (!state.mode) {
+    state.choice = body.signatureSnapshot();
+    state.mode = isNew && !state.choice ? 'auto' : 'fixed';
+  } else if (!isNew) state.mode = 'fixed';
+
+  const retry = button(t('retry'), () => { void load(); });
+  const skip = button(t('continueWithoutSignature'), () => {
+    if (choose(null)) paint();
   });
-  const retry = button(t('retry'), () => load());
-  async function load() {
-    if (loaded || loading || !box.open) return;
-    loading = true;
-    retry.hidden = true;
-    insert.disabled = select.disabled = true;
-    status.textContent = t('loading');
-    try {
-      const data = await rpc('admin_mail_signatures');
-      if (!box.isConnected) return;
-      if (!Array.isArray(data)) throw new Error('requestFailed');
-      signatures = data;
-      for (const item of data) {
-        const option = el('option',item.name + ' · ' + t(langKey(item.lang)));
-        option.value = item.id;
-        select.append(option);
-      }
-      loaded = true;
-      insert.disabled = select.disabled = !data.length;
-      status.textContent = t(data.length ? 'signatureSnapshot' : 'noSignatures');
-    } catch (error) {
-      if (!box.isConnected) return;
-      if (error.status === 401 || error.status === 403 || error.message === 'expired') handleError(error);
-      else { status.textContent = t('signatureLoadError'); retry.hidden = false; }
-    } finally { loading = false; }
+  box.append(field(t('signature'), select), status, retry, skip);
+
+  function choose(entry) {
+    if (!body.setSignature(entry)) {
+      status.textContent = t('signatureEditHtml');
+      select.value = state.choice?.id || '';
+      return false;
+    }
+    state.choice = entry;
+    state.mode = 'fixed';
+    return true;
   }
-  retry.hidden = true;
-  group.append(field(t('signature'),select),status,insert,retry);
-  box.append(group);
-  box.addEventListener('toggle',load);
-  return box;
+  function applyDefault() {
+    if (state.mode !== 'auto' || !state.items || state.autoLang === language) return true;
+    const matches = state.items.filter(item => item.lang === language);
+    const entry = matches.length === 1 ? matches[0] : null;
+    // Keep an unapplied HTML edit intact until the author confirms its cleanup.
+    if ((entry?.id || '') !== body.signatureId() && !body.setSignature(entry, {automatic:true})) {
+      status.textContent = t('signatureEditHtml');
+      return false;
+    }
+    state.choice = entry;
+    state.autoLang = language;
+    return true;
+  }
+  function paint() {
+    const currentId = state.choice?.id || '';
+    const options = [[ '', t('noEmailSignature') ]];
+    for (const item of state.items || []) options.push([item.id, item.name + ' · ' + t(langKey(item.lang))]);
+    if (currentId && !options.some(([id]) => id === currentId)) options.push([currentId, t('savedEmailSignature')]);
+    select.replaceChildren(...options.map(([id, label]) => {
+      const option = el('option', label);
+      option.value = id;
+      return option;
+    }));
+    select.value = currentId;
+    select.disabled = !state.items && !currentId;
+    retry.hidden = !state.failed;
+    skip.hidden = !state.failed || state.mode !== 'auto';
+    status.textContent = t(state.failed ? 'signatureLoadError' : !state.items ? 'loading'
+      : currentId ? 'signatureSnapshot' : state.items.length ? 'signatureChoose' : 'noSignatures');
+  }
+  async function load() {
+    state.failed = false;
+    if (!state.items && !state.loading) {
+      state.loading = rpc('admin_mail_signatures').then(items => {
+        if (!Array.isArray(items)) throw new Error('requestFailed');
+        state.items = items;
+      }).finally(() => { state.loading = null; });
+    }
+    try {
+      if (state.loading) await state.loading;
+    } catch (error) {
+      state.failed = true;
+      if (box.isConnected && (error.status === 401 || error.status === 403 || error.message === 'expired')) handleError(error);
+    }
+    if (!box.isConnected) return;
+    paint();
+    if (applyDefault()) paint();
+  }
+  select.addEventListener('change', () => {
+    const entry = state.items?.find(item => item.id === select.value) || null;
+    if (choose(entry)) paint();
+  });
+  paint();
+  // Callers append the returned form before the initial options are applied.
+  const ready = Promise.resolve().then(load);
+  return {
+    root:box,
+    setLanguage(value) {
+      language = value;
+      if (applyDefault()) paint();
+    },
+    async prepare() {
+      if (state.mode === 'auto') {
+        await ready;
+        if (state.loading) await state.loading.catch(() => {});
+      }
+      if (!box.isConnected || (state.failed && state.mode === 'auto') || !applyDefault()) return false;
+      const selected = state.choice;
+      if ((selected?.id || '') !== body.signatureId() && !body.setSignature(selected)) {
+        status.textContent = t('signatureEditHtml');
+        return false;
+      }
+      return true;
+    }
+  };
 }
 
 export function createSignatures(root, { t, feedback, handleError }) {
   let items = [], draft = null, loading = false, loaded = false, dirty = false, epoch = 0;
+  let editorState = {};
   const canLeave = () => !loading && (!dirty || window.confirm(t('confirmDiscard')));
   function reset() {
     epoch++;
     items = [];
     draft = null;
+    editorState = {};
     loading = loaded = dirty = false;
     root.replaceChildren();
   }
@@ -103,6 +160,7 @@ export function createSignatures(root, { t, feedback, handleError }) {
     });
   }
   function edit(item) {
+    editorState = {};
     draft = item ? { ...item } : { id: crypto.randomUUID(), name: '', lang: document.documentElement.lang === 'it' ? 'it' : 'en', body: '', revision: 0 };
     dirty = false;
     feedback();
@@ -137,7 +195,7 @@ export function createSignatures(root, { t, feedback, handleError }) {
         lang.append(option);
       }
       lang.value = draft.lang;
-      const body = richField({ name:'signature_body',label:t('signatureText'),value:draft.body,t,
+      const body = emailField({ name:'signature_body',label:t('signatureText'),value:draft.body,t,mediaControls,editorState,
         maxLength:4000,required:true,lang:draft.lang,onInput(value) { draft.body = value; dirty = true; } });
       body.refresh(t('signatureText'),loading);
       name.addEventListener('input', () => { draft.name = name.value; dirty = true; });
@@ -150,7 +208,8 @@ export function createSignatures(root, { t, feedback, handleError }) {
       form.append(field(t('signatureName'),name),field(t('requestLanguage'),lang),body.root,actions);
       form.addEventListener('submit', event => {
         event.preventDefault();
-        if (!draft.name.trim() || !plainText(draft.body).trim()) { feedback('signatureInvalid','error'); return; }
+        if (!body.validate()) return;
+        if (!draft.name.trim()) { feedback('signatureInvalid','error'); return; }
         void run(async current => {
           const item = await rpc('admin_save_signature',{signature_id:draft.id,signature_name:draft.name.trim(),signature_lang:draft.lang,
             signature_body:draft.body,expected_revision:draft.revision});
@@ -171,7 +230,7 @@ export function createSignatures(root, { t, feedback, handleError }) {
       for (const item of items) {
         const row = el('article',undefined,'record place-record');
         const content = el('div');
-        content.append(el('strong',item.name),el('p',t(langKey(item.lang)),'meta'),el('p',plainText(item.body),'signature-preview'));
+        content.append(el('strong',item.name),el('p',t(langKey(item.lang)),'meta'),el('p',emailText(item.body),'signature-preview'));
         const actions = el('div',undefined,'actions');
         actions.append(button(t('editSignature'),() => edit(item)),button(t('deleteSignature'),() => remove(item),secondary + ' danger'));
         row.append(content,actions);

@@ -1,4 +1,4 @@
-const emailEditors = '#mail, #courtesy';
+const emailEditors = '#mail, #courtesy, #signatures';
 
 export const mailFieldHelp = [
   ['#mail-compose', '[name="recipient"]',
@@ -11,11 +11,11 @@ export const mailFieldHelp = [
     'Write the subject line recipients will see in their inbox.',
     'Scrivi l’oggetto che i destinatari vedranno nella loro casella di posta.'],
   ['#mail-compose', '[data-field="body"]',
-    'Write the email as recipients should read it. You can format the text, add media or insert a signature before previewing it.',
-    'Scrivi il messaggio come vuoi che venga letto. Prima dell’anteprima puoi formattare il testo, aggiungere contenuti multimediali o inserire una firma.'],
+    'Use Design to compose visually, or paste your template into HTML. Open Preview to check the layout before sending.',
+    'Componi il messaggio nell’editor visivo oppure incolla il modello nella scheda HTML. Apri l’anteprima per controllare il risultato prima dell’invio.'],
   [emailEditors, '[name="insert_signature"]',
-    'Choose a saved signature and insert a copy at the end of the message. You can edit the copy here.',
-    'Scegli una firma salvata e inseriscine una copia in fondo al messaggio. Puoi modificare la copia qui.'],
+    'Choosing a signature replaces the current footer. Choose No signature to remove it. New messages start with a signature when exactly one matches their language.',
+    'La firma scelta sostituisce quella in fondo al messaggio. Scegli Nessuna firma per rimuoverla. I nuovi messaggi includono automaticamente la firma se ne esiste una sola nella loro lingua.'],
   ['#signatures', '[name="signature_name"]',
     'Use a name you will recognise when adding this signature to an email.',
     'Scegli un nome facile da riconoscere quando inserisci questa firma in un’email.'],
@@ -47,8 +47,14 @@ export const mailFieldHelp = [
     'Choose an image to display in the email, or an audio or video link for recipients to open.',
     'Scegli un’immagine da visualizzare nell’email oppure un link a un audio o a un video da aprire.'],
   [emailEditors, '[data-field-help="media-source"]',
-    'Use a public image already on the web or upload a file from your device.',
-    'Usa un’immagine già disponibile sul web oppure carica un file dal tuo dispositivo.'],
+    'Browse photos used in the CMS or saved in Supabase, upload a new photo, or enter a public web address.',
+    'Sfoglia le foto usate nel CMS o salvate su Supabase, carica una foto oppure inserisci un indirizzo web pubblico.'],
+  [emailEditors, '[name="media_search"]',
+    'Search for a filename or the editorial title associated with the image.',
+    'Cerca il nome del file o il titolo editoriale associato all’immagine.'],
+  [emailEditors, '[name="media_filter"]',
+    'Choose photos used in editorial content, files in Supabase Storage, or both.',
+    'Scegli le foto usate nei contenuti editoriali, i file di Supabase Storage o entrambi.'],
   [emailEditors, '[data-field-help="media-url"]',
     'Paste a public HTTPS address that recipients can open. For an image, use the direct link to the image file.',
     'Incolla un indirizzo HTTPS pubblico che i destinatari possano aprire. Per un’immagine, usa il link diretto al file.'],

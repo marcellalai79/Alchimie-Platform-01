@@ -1,6 +1,6 @@
 import { rpc } from '../api.js';
 import { element as el } from '../dom.js';
-import { formattedCopy, richField } from '../rich-editor.js';
+import { emailField, fillEmailContent } from './email-editor.js';
 import { mediaControls } from './media.js';
 import { signaturePicker } from './signatures.js';
 
@@ -27,12 +27,15 @@ function field(label, control) {
 
 export function createCourtesy(root, { t, feedback, handleError }) {
   let items = [], draft = null, preview = false, dirty = false, busy = false, loaded = false, loadFailed = false, epoch = 0;
+  let editorState = {}, signatureState = {};
   const canLeave = () => !busy && (!dirty || window.confirm(t('confirmDiscard')));
 
   function reset() {
     epoch++;
     items = [];
     draft = null;
+    editorState = {};
+    signatureState = {};
     preview = dirty = busy = loaded = loadFailed = false;
     root.inert = false;
     root.removeAttribute('aria-busy');
@@ -84,6 +87,8 @@ export function createCourtesy(root, { t, feedback, handleError }) {
   }
 
   function edit(item) {
+    editorState = {};
+    signatureState = {};
     draft = item ? { ...item } : {
       id: crypto.randomUUID(), name: '', source: 'Enquiry', lang: document.documentElement.lang === 'it' ? 'it' : 'en',
       subject: '', body: '', active: false, revision: 0
@@ -155,11 +160,16 @@ export function createCourtesy(root, { t, feedback, handleError }) {
     const lang = select('lang', [['en','english'],['it','italian']]);
     const subject = textField('subject', 240);
     subject.lang = draft.lang;
-    const body = richField({
+    const body = emailField({
       t, name: 'template_body', label: t('mailBody'), lang: draft.lang, value: draft.body, required: true,
-      maxLength: 20000, mediaControls, onInput(value) { draft.body = value; dirty = true; }
+      maxLength: 20000, mediaControls, editorState, beforePreview:() => signatures.prepare(),
+      onInput(value, automatic) { draft.body = value; if (!automatic) dirty = true; }
     });
-    lang.addEventListener('change', () => { subject.lang = body.editor.lang = draft.lang; });
+    const signatures = signaturePicker({ t, body, state:signatureState, language:draft.lang, isNew:!draft.revision, handleError });
+    lang.addEventListener('change', () => {
+      subject.lang = body.editor.lang = draft.lang;
+      signatures.setLanguage(draft.lang);
+    });
     const active = el('input');
     active.type = 'checkbox';
     active.name = 'template_active';
@@ -170,8 +180,8 @@ export function createCourtesy(root, { t, feedback, handleError }) {
     const actions = el('div', undefined, 'editor-actions');
     const submit = el('button', t('saveCourtesy'), primary);
     submit.type = 'submit';
-    const previewButton = button(t('previewCourtesy'), () => {
-      if (!form.reportValidity() || !validText()) return;
+    const previewButton = button(t('previewCourtesy'), async () => {
+      if (!await readyToSave()) return;
       preview = true;
       feedback();
       render();
@@ -183,13 +193,16 @@ export function createCourtesy(root, { t, feedback, handleError }) {
       (draft.name.trim() ? subject : form.elements.template_name).focus();
       return false;
     }
+    async function readyToSave() {
+      return body.validate() && form.reportValidity() && validText() && await signatures.prepare() && body.validate();
+    }
     actions.append(submit, previewButton, button(t('cancel'), cancel));
     form.append(field(t('courtesyName'), textField('name', 120)), field(t('courtesyType'), select('source', Object.entries(replyTypes))),
       field(t('requestLanguage'), lang), field(t('mailSubject'), subject), body.root,
-      signaturePicker({ t, append: body.append, handleError }), activate, actions);
-    form.addEventListener('submit', event => {
+      signatures.root, activate, actions);
+    form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (validText()) void save();
+      if (await readyToSave()) void save();
     });
     root.append(form);
   }
@@ -197,7 +210,9 @@ export function createCourtesy(root, { t, feedback, handleError }) {
   function renderPreview() {
     const previewCard = el('article', undefined, 'mail-preview');
     previewCard.lang = draft.lang;
-    previewCard.append(el('h2', draft.subject), formattedCopy(draft.body, 'mail-body', true));
+    const body = el('div', undefined, 'mail-body');
+    fillEmailContent(body, draft.body);
+    previewCard.append(el('h2', draft.subject), body);
     const actions = el('div', undefined, 'editor-actions');
     actions.append(button(t('resumeEditing'), () => {
       preview = false;

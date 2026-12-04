@@ -1,0 +1,640 @@
+import { element as el } from '../dom.js';
+import { emailHtml, emailText, encodeEmailTree, safeEmailHref } from '../email-html.mjs';
+import { editorText as tr } from './editor-i18n.js';
+
+function documentTree(parent) {
+  let count = 0;
+  function nodes(element, depth) {
+    if (depth > 80 || count > 12000) throw new RangeError('Email markup is too complex');
+    const children = [];
+    for (const child of element.childNodes) {
+      count++;
+      if (child.nodeType === Node.TEXT_NODE) children.push(child.data);
+      else if (child.nodeType === Node.ELEMENT_NODE) {
+        const attrs = Object.fromEntries([...child.attributes].map(attr => [attr.name, attr.value]));
+        children.push([child.localName, attrs, ...nodes(child, depth + 1)]);
+      }
+    }
+    return children;
+  }
+  return nodes(parent, 0);
+}
+
+function importHtml(source, maxLength) {
+  if (source.length > Math.max(100000, (maxLength || 20000) * 12)) throw new RangeError('Email HTML is too large');
+  // Parse in a separate document with no browsing context or custom elements.
+  // Only the canonical tree is converted back into live DOM.
+  const detached = document.implementation.createHTMLDocument('');
+  detached.documentElement.innerHTML = source;
+  let omitted = Boolean(detached.head.querySelector('style, script, link[rel~="stylesheet"]'));
+  const children = documentTree(detached.body);
+  const attrs = Object.fromEntries([...detached.body.attributes].map(attr => [attr.name, attr.value]));
+  const tree = Object.keys(attrs).length ? [['div', attrs, ...children]] : children;
+  const stored = encodeEmailTree(tree, { onOmit() { omitted = true; } });
+  return { stored, omitted };
+}
+
+// Construct live nodes from canonical HTML only. Apply individual validated
+// style properties through CSSOM, compatible with the panel's inline-style CSP.
+function storedMarkup(stored, options) {
+  const template = document.createElement('template');
+  template.innerHTML = emailHtml(stored, options);
+  return template.content;
+}
+
+function emailFragment(stored, options) {
+  function copy(node) {
+    if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.data);
+    const target = document.createElement(node.localName);
+    for (const attr of node.attributes) {
+      if (attr.name !== 'style') {
+        target.setAttribute(attr.name, attr.value);
+        continue;
+      }
+      // The CSP may suppress node.style on parsed markup while keeping its
+      // attribute text. emailHtml has already validated each declaration.
+      for (const declaration of attr.value.split(';')) {
+        const colon = declaration.indexOf(':');
+        if (colon > 0) target.style.setProperty(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
+      }
+    }
+    for (const child of node.childNodes) target.append(copy(child));
+    return target;
+  }
+  const fragment = document.createDocumentFragment();
+  for (const child of storedMarkup(stored, options).childNodes) fragment.append(copy(child));
+  return fragment;
+}
+
+function stopLink(event) {
+  if (event.target.closest('a')) event.preventDefault();
+}
+
+export function fillEmailContent(target, stored, options) {
+  target.classList.add('email-document');
+  target.replaceChildren(emailFragment(stored, options));
+  target.addEventListener('click', stopLink);
+  target.addEventListener('auxclick', stopLink);
+  return target;
+}
+
+function button(label, click, className = '') {
+  const node = el('button', label, className);
+  node.type = 'button';
+  node.addEventListener('click', click);
+  return node;
+}
+
+export function emailField({ name, label, value = '', lang, t, maxLength, required = false, mediaControls, onInput, beforePreview, editorState = {} }) {
+  const state = editorState;
+  if (state.stored !== value) Object.assign(state, { stored: value, raw: null, issue: '', mode: 'design', undo: [], redo: [] });
+  const undoValues = state.undo ||= [], redoValues = state.redo ||= [];
+  const root = el('div', undefined, 'rich-field email-field');
+  const editing = {editing:true};
+  const id = 'email-' + crypto.randomUUID();
+  const caption = el('span', label, 'rich-label');
+  caption.id = id + '-label';
+  const storage = el('textarea');
+  storage.hidden = true;
+  storage.name = name;
+  storage.value = value;
+  storage.required = required;
+  const tabs = el('div', undefined, 'email-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', tr('views'));
+  const panels = {}, triggers = {};
+  const error = el('p', '', 'rich-error');
+  error.id = id + '-error';
+  error.setAttribute('aria-live', 'polite');
+  const notice = el('p', '', 'hint');
+  notice.setAttribute('role', 'status');
+  const cleanup = el('div', undefined, 'email-cleanup');
+  const cleanMessage = el('span');
+  cleanMessage.setAttribute('role','status');
+  const cleanButton = button(tr('useSupported'), () => {
+    if (state.issue !== 'omissions') return;
+    state.raw = source.value = emailHtml(storage.value, editing);
+    state.issue = '';
+    validate();
+    display();
+    (state.mode === 'source' ? source : triggers[state.mode]).focus();
+  }, 'quiet');
+  cleanup.append(cleanMessage, cleanButton);
+  let tabRequest = 0;
+  async function openTab(key, focus = false) {
+    const request = ++tabRequest;
+    if (key === 'preview' && !state.issue && beforePreview && !await beforePreview()) return;
+    if (request === tabRequest && root.isConnected && setMode(key) && focus) triggers[key].focus();
+  }
+  for (const key of ['design','source','preview']) {
+    const tab = button(tr(key), () => openTab(key), 'email-tab');
+    tab.id = id + '-tab-' + key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', id + '-' + key);
+    const panel = el('div', undefined, 'email-panel email-' + key + '-panel');
+    panel.id = id + '-' + key;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    panels[key] = panel;
+    triggers[key] = tab;
+    tabs.append(tab);
+  }
+  tabs.addEventListener('keydown', event => {
+    const keys = Object.keys(triggers);
+    const index = keys.indexOf(state.mode);
+    const next = { ArrowRight: (index + 1) % 3, ArrowLeft: (index + 2) % 3, Home: 0, End: 2 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    void openTab(keys[next], true);
+  });
+
+  const editor = el('div', undefined, 'rich-editable email-canvas');
+  editor.contentEditable = 'true';
+  editor.dataset.field = name;
+  editor.setAttribute('role', 'textbox');
+  editor.setAttribute('aria-multiline', 'true');
+  editor.setAttribute('aria-labelledby', caption.id);
+  editor.setAttribute('aria-describedby', error.id);
+  if (lang) editor.lang = lang;
+  const footerAttribute = 'data-alchimie-signature';
+  const footerSelector = 'div[' + footerAttribute + ']';
+  function footerIn(container) {
+    return container.querySelector(footerSelector);
+  }
+  function messageText() {
+    if (!storage.value.includes(footerAttribute)) return emailText(storage.value);
+    const markup = storedMarkup(storage.value, editing);
+    footerIn(markup)?.remove();
+    return emailText(encodeEmailTree(documentTree(markup)));
+  }
+  const toolbar = el('div', undefined, 'email-toolbar');
+  toolbar.setAttribute('role', 'group');
+  toolbar.setAttribute('aria-label', t('richFormatting', {field: label}));
+  const linkEntry = el('div', undefined, 'email-link-entry');
+  linkEntry.hidden = true;
+  const panelTitle = el('span', undefined, 'rich-label');
+  const linkName = el('input'), linkUrl = el('input');
+  linkName.maxLength = 500;
+  linkUrl.maxLength = 2048;
+  linkUrl.inputMode = 'url';
+  linkUrl.placeholder = 'https://';
+  const nameLabel = el('label'), urlLabel = el('label');
+  nameLabel.append(panelTitle, linkName);
+  urlLabel.append(el('span', tr('href')), linkUrl);
+  const linkError = el('p', '', 'rich-error');
+  linkError.setAttribute('role','status');
+  let linkKind, linkNode, originButton, bookmark, locked = false;
+  function hideLink() {
+    linkEntry.hidden = true;
+    linkError.textContent = '';
+    linkNode = null;
+  }
+  function remember() {
+    const selection = document.getSelection();
+    if (selection?.rangeCount && editor.contains(selection.anchorNode) && editor.contains(selection.focusNode)) {
+      bookmark = selection.getRangeAt(0).cloneRange();
+    }
+  }
+  editor.addEventListener('beforeinput', event => {
+    if (event.inputType !== 'insertParagraph') return;
+    const selection = document.getSelection();
+    if (!selection?.rangeCount || !selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const footer = footerIn(editor);
+    if (!footer?.contains(range.startContainer)) return;
+    const tail = range.cloneRange();
+    tail.setEnd(footer, footer.childNodes.length);
+    const remaining = tail.cloneContents();
+    if (remaining.textContent.trim() || remaining.querySelector('img, hr')) return;
+    // Enter at the end of the signature starts an ordinary paragraph. A
+    // future change of signature therefore preserves what the sender writes.
+    event.preventDefault();
+    const paragraph = el('p');
+    paragraph.append(el('br'));
+    footer.after(paragraph);
+    range.selectNodeContents(paragraph);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    syncVisual();
+  });
+  function restoreSelection() {
+    const selection = document.getSelection();
+    let range = bookmark;
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      range = document.createRange();
+      const footer = footerIn(editor);
+      if (footer && footer === editor.lastElementChild) {
+        range.setStartBefore(footer);
+        range.collapse(true);
+      } else {
+        range.selectNodeContents(editor);
+        range.collapse(false);
+      }
+    }
+    editor.focus();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return range;
+  }
+  for (const event of ['keyup', 'pointerup', 'focusout']) editor.addEventListener(event, remember);
+  function commit(stored, automatic = false) {
+    if (stored !== storage.value) {
+      undoValues.push(storage.value);
+      if (undoValues.length > 50) undoValues.shift();
+      redoValues.length = 0;
+    }
+    storage.value = state.stored = stored;
+    onInput?.(stored, automatic);
+    validate();
+    updateHistoryButtons();
+  }
+  function syncVisual() {
+    notice.textContent = '';
+    try {
+      const stored = encodeEmailTree(documentTree(editor));
+      state.issue = '';
+      state.raw = null;
+      commit(stored);
+    } catch {
+      state.issue = 'tooComplex';
+      onInput?.(storage.value);
+      validate();
+    }
+    remember();
+  }
+  editor.addEventListener('input', syncVisual);
+  function insertTree(tree) {
+    const range = restoreSelection();
+    const fragment = emailFragment(encodeEmailTree(tree));
+    placeFragment(range, fragment);
+  }
+  function placeFragment(range, fragment) {
+    const last = fragment.lastChild;
+    if (!last) return;
+    range.deleteContents();
+    // Close the current paragraph around pasted paragraphs or a new layout.
+    // Keep trailing copy and inline marks in a sibling of the inserted blocks.
+    if ([...fragment.children].some(child => child.matches('p, div, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, table, hr'))) {
+      const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const block = start.closest('p, h1, h2, h3, h4, h5, h6');
+      if (block && editor.contains(block)) {
+        const tail = range.cloneRange();
+        tail.setEnd(block, block.childNodes.length);
+        const rest = block.cloneNode(false);
+        rest.append(tail.extractContents());
+        if (rest.textContent || rest.querySelector('img, hr, br')) block.after(rest);
+        range.setStartAfter(block);
+        range.collapse(true);
+        if (!block.textContent && !block.querySelector('img, hr, br')) block.remove();
+      }
+    }
+    range.insertNode(fragment);
+    range.setStartAfter(last);
+    range.collapse(true);
+    const selection = document.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    bookmark = range.cloneRange();
+    syncVisual();
+  }
+  function paste(event) {
+    event.preventDefault();
+    if (locked) return;
+    const data = event.clipboardData || event.dataTransfer;
+    const html = data?.getData('text/html');
+    if (!html) {
+      const plain = data?.getData('text/plain');
+      if (plain) document.execCommand('insertText', false, plain);
+      return;
+    }
+    try {
+      const {stored, omitted} = importHtml(html, maxLength);
+      remember();
+      const range = restoreSelection();
+      if (stored) placeFragment(range, emailFragment(stored));
+      if (omitted) notice.textContent = tr('pasteCleaned');
+    } catch {
+      notice.textContent = tr('tooComplex');
+    }
+  }
+  editor.addEventListener('paste', paste);
+  editor.addEventListener('drop', paste);
+
+  function command(name, argument) {
+    restoreSelection();
+    document.execCommand(name, false, argument);
+    // Browsers differ on dispatching input for formatting-only commands.
+    syncVisual();
+  }
+  function tools() {
+    const group = el('div', undefined, 'email-tools');
+    toolbar.append(group);
+    return group;
+  }
+  function tool(group, text, key, action, commandName) {
+    const control = button(text, () => { if (!locked) action(control); }, 'email-tool');
+    control.title = tr(key);
+    control.setAttribute('aria-label', tr(key));
+    if (commandName) control.dataset.command = commandName;
+    control.addEventListener('pointerdown', event => {
+      remember();
+      // Retain selection while thumb/mouse activates the toolbar.
+      if (event.pointerType === 'mouse') event.preventDefault();
+    });
+    group.append(control);
+    return control;
+  }
+  function options(group, key, choices, action) {
+    const control = el('select', undefined, 'email-select');
+    control.setAttribute('aria-label', tr(key));
+    control.title = tr(key);
+    for (const [value, text] of choices) {
+      const option = el('option', tr(text)); option.value = value; control.append(option);
+    }
+    control.addEventListener('pointerdown', remember);
+    control.addEventListener('change', () => { if (!locked) action(control.value); });
+    group.append(control);
+    return control;
+  }
+  const formatGroup = tools();
+  const format = options(formatGroup, 'format', [['p','paragraph'],['h2','heading'],['h3','subheading'],['blockquote','quote']], value => command('formatBlock', value));
+  const marks = [];
+  for (const [key, symbol, cmd] of [
+    ['bold','B','bold'], ['italic','I','italic'], ['underline','U','underline'],
+    ['bullets','• ≡','insertUnorderedList'], ['numbers','1. ≡','insertOrderedList']
+  ]) {
+    const ctl = tool(formatGroup, symbol, key, () => command(cmd), cmd);
+    ctl.setAttribute('aria-pressed','false');
+    marks.push([ctl,cmd]);
+  }
+  const align = options(formatGroup, 'align', [['Left','left'],['Center','center'],['Right','right']], value => command('justify' + value));
+  const colourLabel = el('label', undefined, 'email-colour');
+  const colour = el('input');
+  colour.type = 'color';
+  colour.value = '#342a2b';
+  colour.title = tr('colour');
+  colour.setAttribute('aria-label', tr('colour'));
+  colour.addEventListener('pointerdown', remember);
+  colour.addEventListener('change', () => { if (!locked) command('foreColor', colour.value); });
+  colourLabel.append(el('span', tr('colour')), colour);
+  formatGroup.append(colourLabel);
+  function pressed() {
+    remember();
+    const selection = document.getSelection();
+    if (!editor.contains(selection?.anchorNode)) return;
+    for (const [ctrl,cmd] of marks) ctrl.setAttribute('aria-pressed', String(document.queryCommandState(cmd)));
+    const block = String(document.queryCommandValue('formatBlock')).toLowerCase();
+    format.value = ['p','h2','h3','blockquote'].includes(block) ? block : 'p';
+    align.value = document.queryCommandState('justifyCenter') ? 'Center' : document.queryCommandState('justifyRight') ? 'Right' : 'Left';
+  }
+  for (const event of ['input','pointerup','keyup','focus']) editor.addEventListener(event, pressed);
+  const insertGroup = tools();
+  function openLink(kind, ctrl) {
+    const range = restoreSelection();
+    const node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+    const anchor = node.closest('a');
+    linkNode = anchor && editor.contains(anchor) ? anchor : null;
+    linkKind = kind;
+    originButton = ctrl;
+    panelTitle.textContent = tr(kind === 'cta' ? 'buttonText' : 'linkText');
+    linkName.value = linkNode?.textContent || range.toString();
+    linkUrl.value = linkNode?.getAttribute('href') || '';
+    linkEntry.hidden = false;
+    linkError.textContent = '';
+    linkName.focus();
+  }
+  tool(insertGroup, tr('link'), 'link', ctrl => openLink('link', ctrl));
+  tool(insertGroup, tr('cta'), 'cta', ctrl => openLink('cta', ctrl));
+  tool(insertGroup, tr('columns'), 'insertColumns', () => {
+    insertTree([['table', { role:'presentation', width:'100%', cellpadding:'0', cellspacing:'0', style:'width:100%;border-collapse:collapse' },
+      ['tbody', {}, ['tr', {}, ...['columnOne','columnTwo'].map(key =>
+        ['td', { width:'50%', valign:'top', style:'padding:8px;vertical-align:top' }, ['p', {}, tr(key)]])]]], ['p', {}, ['br', {}]]]);
+  });
+  tool(insertGroup, tr('rule'), 'insertRule', () => insertTree([['hr', {}],['p', {}, ['br', {}]]]));
+  const historyGroup = tools();
+  const undo = tool(historyGroup, '↶', 'undo', () => stepHistory(undoValues, redoValues));
+  const redo = tool(historyGroup, '↷', 'redo', () => stepHistory(redoValues, undoValues));
+  function updateHistoryButtons() {
+    undo.disabled = !undoValues.length;
+    redo.disabled = !redoValues.length;
+  }
+  function stepHistory(from, to) {
+    if (locked || !from.length) return;
+    to.push(storage.value);
+    state.raw = null;
+    state.issue = '';
+    storage.value = state.stored = from.pop();
+    fillEmailContent(editor, storage.value, editing);
+    bookmark = null;
+    restoreSelection();
+    onInput?.(storage.value);
+    validate();
+    updateHistoryButtons();
+  }
+  editor.addEventListener('keydown', event => {
+    if ((!event.metaKey && !event.ctrlKey) || event.altKey || !['z','y'].includes(event.key.toLowerCase())) return;
+    event.preventDefault();
+    if (event.shiftKey || event.key.toLowerCase() === 'y') stepHistory(redoValues, undoValues);
+    else stepHistory(undoValues, redoValues);
+  });
+  editor.addEventListener('beforeinput', event => {
+    if (event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo') return;
+    event.preventDefault();
+    if (event.inputType === 'historyUndo') stepHistory(undoValues, redoValues);
+    else stepHistory(redoValues, undoValues);
+  });
+
+  function addLink() {
+    const href = safeEmailHref(linkUrl.value.trim()), text = linkName.value.trim();
+    if (!href || !text) {
+      linkError.textContent = tr('needLink');
+      (text ? linkUrl : linkName).focus();
+      return;
+    }
+    const attrs = { href };
+    if (linkKind === 'cta') attrs.style = 'display:inline-block;background-color:#75414b;color:#ffffff;padding:10px 18px;text-decoration:none;font-weight:bold';
+    else if (linkNode?.hasAttribute('style')) attrs.style = linkNode.getAttribute('style');
+    if (linkNode?.isConnected) {
+      bookmark = document.createRange();
+      bookmark.selectNode(linkNode);
+    }
+    hideLink();
+    insertTree([['a', attrs, text]]);
+  }
+  const linkActions = el('div', undefined, 'email-tools');
+  linkActions.append(button(tr('insert'), addLink, 'email-tool'), button(tr('cancel'), () => { hideLink(); originButton?.focus(); }, 'quiet'));
+  linkEntry.append(nameLabel, urlLabel, linkActions, linkError);
+  linkEntry.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); addLink(); }
+    else if (event.key === 'Escape') { event.preventDefault(); hideLink(); originButton?.focus(); }
+  });
+  panels.design.append(toolbar, linkEntry, editor);
+  if (mediaControls) panels.design.append(mediaControls({
+    t, disabled: () => locked || !root.isConnected || !!root.closest('[inert]'),
+    insert({type, url, caption}) {
+      if (locked || !root.isConnected || state.mode !== 'design') return false;
+      const node = type === 'image' ? ['img', {src:url,alt:caption,style:'max-width:100%;height:auto'}] : ['a', {href:url}, caption];
+      insertTree([node]);
+      return true;
+    }
+  }));
+
+  const source = el('textarea', undefined, 'email-source');
+  source.spellcheck = false;
+  source.autocapitalize = 'off';
+  source.setAttribute('aria-label', tr('htmlName'));
+  source.setAttribute('aria-describedby', id + '-hint ' + error.id);
+  const hint = el('p', tr('htmlHint'), 'hint');
+  hint.id = id + '-hint';
+  panels.source.append(hint, source);
+  source.addEventListener('input', () => {
+    state.raw = source.value;
+    try {
+      const result = importHtml(state.raw, maxLength);
+      state.issue = result.omitted ? 'omissions' : '';
+      commit(result.stored);
+    } catch {
+      state.issue = 'tooComplex';
+      onInput?.(storage.value);
+      validate();
+    }
+    displayCleanup();
+  });
+
+  const previewTools = el('div', undefined, 'email-preview-tools');
+  previewTools.setAttribute('role','group');
+  previewTools.setAttribute('aria-label', tr('previewWidth'));
+  const preview = el('div', undefined, 'email-preview');
+  const paper = el('div', undefined, 'email-preview-paper');
+  preview.append(paper);
+  for (const key of ['desktop','mobile']) {
+    const toggle = button(tr(key), () => { state.width = key; previewSize(); }, 'email-tool');
+    toggle.dataset.width = key;
+    previewTools.append(toggle);
+  }
+  panels.preview.append(previewTools, preview);
+  function previewSize() {
+    const width = state.width || 'desktop';
+    preview.dataset.width = width;
+    for (const toggle of previewTools.children) toggle.setAttribute('aria-pressed', String(toggle.dataset.width === width));
+  }
+  function validate({ allowEmpty = false, report = false } = {}) {
+    const message = state.issue ? tr(state.issue) : !allowEmpty && required && !messageText().trim() ? t('required') :
+      maxLength && Array.from(storage.value).length > maxLength ? t('richLength', {count:maxLength}) : '';
+    storage.setCustomValidity(message);
+    editor.setAttribute('aria-required', String(required));
+    error.textContent = report && !state.issue ? message : '';
+    for (const input of [source,editor]) input.setAttribute('aria-invalid', String(Boolean(report && message)));
+    if (report && message) {
+      if (state.issue) setMode('source');
+      else if (state.mode === 'preview') setMode('design');
+      (state.mode === 'source' ? source : editor).focus();
+    }
+    return !message;
+  }
+  storage.addEventListener('invalid', event => { event.preventDefault(); validate({report:true}); });
+  function displayCleanup() {
+    cleanup.hidden = !state.issue;
+    cleanMessage.textContent = state.issue ? tr(state.issue) : '';
+    cleanButton.hidden = state.issue !== 'omissions';
+  }
+  function display() {
+    for (const [key, panel] of Object.entries(panels)) {
+      const active = state.mode === key;
+      panel.hidden = !active;
+      triggers[key].setAttribute('aria-selected', String(active));
+      triggers[key].tabIndex = active ? 0 : -1;
+    }
+    if (state.mode === 'source') source.value = state.raw ?? (storage.value ? emailHtml(storage.value, editing) : '');
+    if (state.mode === 'preview') {
+      fillEmailContent(paper, storage.value);
+      if (!emailText(storage.value).trim()) paper.replaceChildren(el('p', tr('emptyPreview'), 'hint'));
+      previewSize();
+    }
+    displayCleanup();
+  }
+  function setMode(key) {
+    if (state.issue && (key === 'design' || (key === 'preview' && state.issue === 'tooComplex'))) {
+      state.mode = 'source';
+      display();
+      source.focus();
+      return false;
+    }
+    if (key === 'design' && state.mode !== key) {
+      fillEmailContent(editor, storage.value, editing);
+      bookmark = null;
+    }
+    hideLink();
+    notice.textContent = '';
+    state.mode = key;
+    display();
+    return true;
+  }
+  function signatureId() {
+    if (!storage.value.includes(footerAttribute)) return '';
+    return footerIn(storedMarkup(storage.value, editing))?.getAttribute(footerAttribute) || '';
+  }
+  function signatureSnapshot() {
+    if (!storage.value.includes(footerAttribute)) return null;
+    const footer = footerIn(storedMarkup(storage.value, editing));
+    return footer && {id:footer.getAttribute(footerAttribute), body:encodeEmailTree(documentTree(footer))};
+  }
+  function setSignature(signature, {automatic = false} = {}) {
+    if (locked || state.issue) return false;
+    const current = signatureId();
+    if ((signature?.id || '') === current) return true;
+    if (signature && (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(signature.id) || !emailText(signature.body).trim())) return false;
+    // Keep an active selection in the message body intact while a default
+    // signature loads or the user switches signatures.
+    const designing = state.mode === 'design';
+    const markup = designing ? editor : storedMarkup(storage.value, editing);
+    const previous = footerIn(markup);
+    if (signature) {
+      const wrapper = document.createElement('div');
+      wrapper.setAttribute(footerAttribute, signature.id);
+      wrapper.append(designing ? emailFragment(signature.body) : storedMarkup(signature.body));
+      if (previous) previous.replaceWith(wrapper);
+      else markup.append(wrapper);
+      // A blank message opens with an editable paragraph above the footer.
+      if (markup.firstChild === wrapper) {
+        const paragraph = el('p'); paragraph.append(el('br'));
+        wrapper.before(paragraph);
+      } else if (wrapper.previousElementSibling?.matches('p:empty')) wrapper.previousElementSibling.append(el('br'));
+    } else previous?.remove();
+    state.raw = null;
+    commit(encodeEmailTree(documentTree(markup)), automatic);
+    if (!designing || !editor.contains(bookmark?.commonAncestorContainer || null)) bookmark = null;
+    const first = designing ? editor.firstElementChild : null;
+    if (!bookmark && first?.matches('p') && !first.textContent && !first.querySelector('img')) {
+      bookmark = document.createRange();
+      bookmark.selectNodeContents(first);
+      bookmark.collapse(true);
+    }
+    display();
+    return true;
+  }
+  function refresh(text, disabled = false) {
+    locked = disabled;
+    caption.textContent = text;
+    toolbar.setAttribute('aria-label', t('richFormatting', {field:text}));
+    editor.contentEditable = String(!disabled);
+    source.readOnly = disabled;
+    toolbar.inert = linkEntry.inert = disabled;
+    if (state.stored !== storage.value) {
+      Object.assign(state, {stored:storage.value, raw:null, issue:''});
+      undoValues.length = redoValues.length = 0;
+      fillEmailContent(editor, storage.value, editing);
+    }
+    updateHistoryButtons();
+    validate();
+  }
+  root.append(caption, tabs, panels.design, panels.source, panels.preview, cleanup, notice, storage, error);
+  fillEmailContent(editor, value, editing);
+  state.mode ||= 'design';
+  display();
+  refresh(label);
+  return {root, storage, editor, refresh, setSignature, signatureId, signatureSnapshot,
+    validate(options = {}) { return validate({report:true, ...options}); }
+  };
+}

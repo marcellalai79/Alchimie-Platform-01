@@ -119,7 +119,11 @@ jobs:
 
   firebase:
     name: Deploy website
-    needs: supabase
+    # The panel may save new email formats as soon as it is published.
+    needs: [supabase, mail]
+    if: >-
+      !cancelled() && needs.supabase.result == 'success' &&
+      (needs.mail.result == 'success' || needs.mail.result == 'skipped')
     permissions:
       contents: read
       id-token: write
