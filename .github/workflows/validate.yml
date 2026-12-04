@@ -75,3 +75,4 @@ jobs:
             psql -X -v ON_ERROR_STOP=1 -f "$file"
           done
           NOTIFICATION_TEST_DATABASE="$SUPABASE_DB_URL" node --test tests/notifications.integration.cjs
+          MAIL_TEST_DATABASE="$SUPABASE_DB_URL" node --test tests/mail-worker.integration.cjs

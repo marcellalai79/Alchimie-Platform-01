@@ -110,3 +110,18 @@ body:has(#workspace[hidden]) #feedback { max-width: 30rem; margin-inline: auto; 
 #cms .cms-preview a { color: var(--link); text-underline-offset: .22em; }
 #cms .photo-upload { border-top: 1px solid var(--line); padding-block: .8rem; }
 #cms input[readonly] { background: var(--admin-tint); }
+
+.mail-workspace h1:focus:not(:focus-visible) { outline: none; }
+.mail-block + .mail-block { margin-top: 2.5rem; }
+.mail-subhead { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.mail-subhead h2, .mail-preview h2 { font-size: clamp(1.55rem, 3.5vw, 2.25rem); }
+.mail-form, .mail-preview { display: grid; gap: 1.15rem; max-width: 46rem; }
+.mail-form > button { justify-self: start; }
+.mail-form textarea { min-height: 10rem; }
+.mail-form input[readonly] { background: var(--admin-tint); }
+.mail-original { border-block: 1px solid var(--line); padding-block: 1rem; margin-bottom: 1.8rem; }
+.mail-body { font-family: var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; margin-block: .6rem 1rem; }
+.mail-preview { margin-bottom: 1.4rem; overflow-wrap: anywhere; }
+.mail-preview .mail-body { margin: 0; }
+.mail-workspace .record .brand-button, .record > [data-reply] { margin-top: .6rem; }
+.mail-original, .mail-block, .mail-form { overflow-wrap: anywhere; }

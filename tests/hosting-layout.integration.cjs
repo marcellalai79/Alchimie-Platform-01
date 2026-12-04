@@ -18,7 +18,7 @@ test('the panel ships its scripts and every imported feature module', async () =
       files.add(resolve(dirname(file), specifier));
     }
   }
-  for (const module of ['cms/cms.js', 'inbox/submissions.js', 'catalog/editor.js', 'auth/password-manager.js']) {
+  for (const module of ['cms/cms.js', 'inbox/submissions.js', 'catalog/editor.js', 'auth/password-manager.js', 'mail/mail.js']) {
     assert.ok(files.has(resolve(admin, module)), 'Missing panel entry point: ' + module);
   }
 });

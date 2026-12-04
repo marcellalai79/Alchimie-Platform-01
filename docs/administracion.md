@@ -21,6 +21,8 @@ GitHub compara cada 30 minutos el contenido publicado y las fotos con la versió
 
 En **Form submissions / Richieste dai moduli**, atiende las solicitudes por orden de llegada (FIFO). La primera página empieza con las más antiguas. Abre una petición para ver su contenido, oferta, edición seleccionada, idioma y consentimiento. La bandeja se alimenta directamente de los envíos guardados en Supabase.
 
+Para contestar, abre la solicitud y elige **Reply and history / Rispondi e vedi la cronologia → Write a reply / Scrivi una risposta**. El destinatario es el del formulario. Escribe el asunto y el mensaje, guarda el borrador si quieres retomarlo después, o revisa la vista previa y confirma el envío. El historial de esa solicitud recoge cada respuesta y su estado. Si la persona contesta al correo, su respuesta llega al buzón de `info@alchimiejourney.com` en Outlook.
+
 En **Catalogue / Catalogo**, crea una ficha como borrador y complétala con la ubicación, la descripción y la nota de la fundadora en inglés e italiano. Para publicarla, indica el enlace HTTPS de la propiedad y confirma su acuerdo. Puedes editarla después, volverla a borrador o eliminarla con confirmación. Si otra persona ha editado la ficha, vuelve a cargar la versión actual antes de aplicar tus cambios.
 
 Las fichas publicadas aparecen en [el catálogo de la web](https://alchimiejourney.com/catalog/) sin un despliegue. La cabecera de las páginas públicas muestra el enlace al catálogo cuando hay al menos una ficha publicada.
@@ -32,6 +34,14 @@ En la ficha, selecciona **Upload a public photo / Carica una foto pubblica**. El
 El contenedor `web-media` está dedicado a fotos destinadas al público. Subir una foto la hace accesible por enlace, incluso si su ficha sigue como borrador. También puedes añadir fotos desde **Supabase → Storage → Files → web-media**. Cada ruta corresponde a `https://alchimiejourney.com/media/<ruta>`. Eliminar un archivo desde Supabase lo retirará de la web en la siguiente sincronización; cambia antes las fichas que lo utilicen.
 
 GitHub comprueba si hay cambios dos veces por hora. Para adelantar la comprobación, abre el [workflow de sincronización de contenido y fotos](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/sync-web-media.yml) y pulsa **Run workflow** en `main`. Si hay cambios, sigue la publicación en [Validate and deploy Alchimie](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml).
+
+## Campañas y listas de distribución
+
+1. En **Email campaigns / Campagne email**, selecciona **Create a list / Crea una lista**, dale un nombre y elige el idioma de los destinatarios. Puedes incluir todas las suscripciones vigentes que cumplan ese filtro o indicar direcciones concretas que ya estén suscritas al boletín. Una petición de plaza o una consulta por sí sola no concede esa suscripción.
+2. Selecciona **New campaign / Nuova campagna**, elige una lista y redacta el asunto y el cuerpo en el idioma de ese público. Guarda el borrador o abre la vista previa. El contador refleja las suscripciones vigentes en la web. Resend también respeta las bajas registradas por el proveedor. Cada campaña lleva un enlace de baja.
+3. Revisa el contenido y la audiencia y pulsa **Confirm and send campaign / Conferma e invia la campagna**. Si la lista ha cambiado desde la vista previa, vuelve a revisarla. Usa **Refresh / Aggiorna** para consultar el historial. Quien se incorpore a la lista después de confirmar podrá recibir campañas posteriores.
+
+El panel pone los mensajes confirmados en cola. GitHub programa el envío cada 15 minutos y puede demorarlo. **Accepted by Resend** indica que el proveedor ha aceptado el envío. Para comprobar entregas o rebotes, consulta el registro del mensaje en Resend. Si el panel indica que el resultado necesita revisión, comprueba el envío original antes de redactar otro. [Configuración y operación del correo](correo.md)
 
 ## Conservación de formularios
 
@@ -46,7 +56,7 @@ where (created_at at time zone 'UTC') + interval '6 months' <= (now() at time zo
 order by created_at, request_id;
 ```
 
-Al vencer el plazo, elimina la fila correspondiente en la tabla privada y sus copias en el buzón y en cualquier lista de distribución utilizada. La clave externa elimina automáticamente la entrada asociada en `form_notifications`. Para una baja del boletín, retira la dirección de la lista de distribución antes del siguiente envío.
+Al vencer el plazo, elimina la fila correspondiente en la tabla privada y revisa sus copias en el buzón y en Resend. Las claves externas eliminan los avisos, las respuestas individuales y las referencias a ese envío en listas manuales y audiencias confirmadas. Para una baja recibida por correo, marca el contacto como dado de baja en Resend y retira sus suscripciones Newsletter en Supabase antes del siguiente envío. Para una solicitud de supresión, revisa también los contactos y el historial en el proveedor. Retirar a alguien de un segmento conserva su contacto global y sus preferencias de baja.
 
 ## Acceso de administración
 

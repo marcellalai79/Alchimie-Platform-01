@@ -3,6 +3,7 @@ import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
 import { createCatalogEditor } from './catalog/editor.js';
 import { submissionRow } from './inbox/submissions.js';
+import { createMail } from './mail/mail.js';
 import { byId, element } from './dom.js';
 import { translate } from './i18n.js';
 
@@ -41,6 +42,7 @@ const catalog = createCatalogEditor({
   loadPage, feedback, handleError, lock
 });
 const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
+const mail = createMail(byId('mail'), { t, dateText, feedback, handleError, renderShell: render });
 
 function feedback(key = '', kind = '') {
   notice = { key, kind };
@@ -68,6 +70,13 @@ function renderRows() {
   } else {
     for (const row of rows) {
       const node = section === 'inbox' ? submissionRow(row, t, dateText) : catalog.catalogueRow(row);
+      if (section === 'inbox') {
+        const reply = element('button', t('replyHistory'), 'secondary brand-button brand-button--secondary');
+        reply.type = 'button';
+        reply.dataset.reply = row.request_id;
+        reply.addEventListener('click', () => mail.openReply(row));
+        node.append(reply);
+      }
       if (opened.has(row.request_id) && section === 'inbox') node.open = true;
       records.append(node);
     }
@@ -94,8 +103,10 @@ function render() {
   byId('logout').hidden = ['login', 'recovery'].includes(authView);
   const intro = { password: 'passwordIntro', recovery: 'recoveryIntro' }[authView] || 'signInIntro';
   byId('gate').querySelector('.intro').textContent = t(intro);
-  byId('overview').hidden = catalog.isOpen || section === 'cms';
+  byId('overview').hidden = catalog.isOpen || section === 'cms' || section === 'campaigns' || mail.isReply;
   byId('cms').hidden = section !== 'cms';
+  byId('mail').hidden = section !== 'campaigns' && !mail.isReply;
+  if (!byId('mail').hidden) mail.render();
   byId('create').hidden = section !== 'catalogue';
   byId('page-title').textContent = t(section);
   catalog.render(busy);
@@ -115,6 +126,7 @@ function lock(value) {
 function resetAccess(key = '') {
   version++;
   cms.reset();
+  mail.reset();
   authView = 'login';
   inviteMode = false;
   section = 'inbox';
@@ -259,6 +271,11 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
   rows = [];
   feedback(successMessage);
   render();
+  if (section === 'campaigns') {
+    await mail.load();
+    if (current === version) loading = false;
+    return;
+  }
   if (section === 'cms') {
     await cms.load(() => current === version);
     if (current === version) loading = false;
@@ -288,7 +305,8 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
 
 for (const node of document.querySelectorAll('[data-section]')) {
   node.addEventListener('click', async () => {
-    if (busy || !cms.canLeave() || !catalog.close()) return;
+    if (busy || !mail.canLeave() || !cms.canLeave() || !catalog.close()) return;
+    mail.reset();
     cms.reset();
     section = node.dataset.section;
     offset = 0;
@@ -324,7 +342,7 @@ byId('previous').addEventListener('click', () => { offset = Math.max(0, offset -
 byId('next').addEventListener('click', () => { offset += pageSize; void loadPage(); });
 byId('refresh').addEventListener('click', () => { void loadPage(); });
 byId('logout').addEventListener('click', () => {
-  if (cms.canLeave() && catalog.canLeave()) resetAccess();
+  if (mail.canLeave() && cms.canLeave() && catalog.canLeave()) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
 window.addEventListener('pageshow', event => { if (event.persisted) resetAccess(); });

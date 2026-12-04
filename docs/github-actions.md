@@ -8,6 +8,7 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 | Push a `main` (incluido un merge) | Validación, migraciones de Supabase y publicación del sitio en Firebase Hosting. |
 | **Actions → Validate and deploy Alchimie → Run workflow**, rama `main` | Ejecuta el mismo proceso de producción. En otra rama solo se ejecuta la validación. |
 | `sync-web-media.yml`, cada 30 minutos o mediante **Run workflow** | Compara las revisiones del CMS publicado y de las fotos de `web-media` con `/media-release.json`. Si cambia cualquiera de ellas, solicita el despliegue de `main` con `sync_media=true`. |
+| `outbound-mail.yml`, cada 15 minutos o mediante **Run workflow** | Procesa respuestas y campañas confirmadas en el panel. [Secretos y seguimiento](correo.md) |
 
 La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización editorial despliega solo `hosting:public`. La compilación pública usa `--sync-cms --sync-media` para leer el contenido y las fotos de Supabase. Si falla la lectura, el despliegue se detiene y Firebase conserva la última versión. [Subir fotos desde el panel](administracion.md#subir-una-foto)
 
@@ -42,7 +43,7 @@ En `marcellalai79/Alchimie-Platform-01`, crea el entorno **production** en **Set
 
 El siguiente despliegue incorpora el enlace a la página del libro. Para comprobar un cambio antes de publicarlo, proporciona `BOOK_AMAZON_URL` al ejecutar `node scripts/build-hosting.mjs` en local.
 
-La contraseña de la base solo se usa en el paso de migración. El trabajo de Hosting obtiene credenciales temporales de Google mediante OIDC. [Entornos en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+Los trabajos de migración y de correo usan la conexión privada a la base. El trabajo de Hosting obtiene credenciales temporales de Google mediante OIDC. [Entornos en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 ## Identidad de Firebase Hosting
 

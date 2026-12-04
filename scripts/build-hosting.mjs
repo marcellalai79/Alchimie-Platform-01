@@ -177,6 +177,7 @@ async function buildAdmin(staging) {
   const modules = [
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js',
     'auth/password-manager.js', 'catalog/editor.js', 'inbox/submissions.js', 'cms/cms.js', 'cms/cms-fields.js',
+    'mail/mail.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));

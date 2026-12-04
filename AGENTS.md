@@ -22,7 +22,8 @@ La web y el panel se editan por separado y comparten el backend de Supabase. Los
 | Identidad visual | `shared/styles/brand.css`, `shared/assets/` | Paleta, tipografía, controles, logotipo y fuentes locales para la web y el panel. Sigue la [guía de estilos](docs/guia-de-estilos.md) al crear o cambiar una pantalla. |
 | Administración | `apps/admin/` | La interfaz coordina sesión, idioma y paginación. `auth/` integra el gestor de contraseñas del navegador, `inbox/` presenta las peticiones, `catalog/` edita los alojamientos y `cms/` edita el contenido bilingüe. |
 | Base de datos | `supabase/` | `migrations/` conserva el historial SQL y la semilla editorial. `tests/` verifica las RPC y los permisos. `deploy.sh` aplica las migraciones y usa `baseline-signature.sql` al adoptar una base existente. |
-| Notificaciones | `services/notifications/` | El proceso `notify-founder.cjs` lee la cola de formularios y entrega los avisos al proveedor de correo. |
+| Correo del panel | `apps/admin/mail/`, `services/mail/` | El panel guarda borradores, listas y confirmaciones en Supabase. El proceso privado `send.cjs` envía respuestas y campañas con Resend. [Operación del correo](docs/correo.md) |
+| Avisos a la fundadora | `services/notifications/` | El proceso opcional `notify-founder.cjs` lee la cola de formularios y entrega los avisos al proveedor de correo. |
 | Compilación, CI y pruebas | `scripts/build-hosting.mjs`, `scripts/hosting/`, `scripts/ci/`, `tests/` | El compilador carga el contenido publicado o la semilla local, incorpora las fotos y prepara ambos destinos. Las pruebas de Node y las comprobaciones de CI se ejecutan desde la raíz. |
 
 Al añadir un recurso estático, declara su fuente y su ruta de salida en `scripts/build-hosting.mjs`. Los nombres de las fotos en `/assets/` y `/media/` pueden aparecer en fichas del CMS o en enlaces ya compartidos. Las variantes WebP forman parte de los `srcset` de las páginas. Los originales de 6300 × 6300 de `founder.jpg` y `retreat.jpg` se conservan en el commit `130bc65`, dentro de `assets/`.
@@ -47,6 +48,8 @@ Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las
 - La bandeja del panel lee las peticiones guardadas mediante `admin_list_submissions`. Al guardarse una petición nueva, un disparador la añade a `alchimie_private.form_notifications`. Cuando están habilitados los avisos, `.github/workflows/form-notifications.yml` ejecuta `services/notifications/notify-founder.cjs` para enviarlos por Resend. Para validar un formulario, comprueba que la petición figure una vez en la bandeja. Para validar una reserva, comprueba también la confirmación de plaza o cita. [Avisos por correo opcionales](docs/notificaciones.md)
 
 **Acceso al panel.** Supabase Auth identifica a la persona. Las RPC administrativas comprueban en el servidor que el UUID de esa cuenta figure en `alchimie_private.platform_admins`. El panel mantiene la sesión en memoria. Para invitar usuarios, conceder o revocar acceso y gestionar las fichas, sigue la [guía de administración](docs/administracion.md).
+
+**Respuestas y campañas.** La confirmación explícita de la administradora encola el mensaje. El destinatario de una respuesta procede de la solicitud original. Las campañas se dirigen a suscripciones Newsletter vigentes, con deduplicación, filtro de idioma y selección manual opcional. El proceso privado comprueba la audiencia antes de enviar una difusión de Resend, conserva las bajas del proveedor y registra la aceptación en el historial. Las claves de Resend pertenecen al entorno privado del worker.
 
 **Publicación de fichas.** Las operaciones de alta, consulta, edición y eliminación pasan por las RPC `admin_*` y la tabla `alchimie_private.catalogue_items`. La revisión de cada ficha evita sobrescribir una edición concurrente. Para publicar hacen falta ubicación, descripción y nota de la fundadora en ambos idiomas, un enlace HTTPS al alojamiento y su acuerdo confirmado. La web consume `list_published_catalogue` en cada consulta, de modo que publicar una ficha o devolverla a borrador surte efecto sin desplegar la web.
 
@@ -84,6 +87,7 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory dist/admin
 - **Base de datos y avisos.** Con `TEST_DB_URL` apuntando a una base de pruebas aislada, migrada y sin datos, ejecuta los siguientes comandos. El test de notificaciones crea envíos ficticios y usa un receptor simulado. En CI, `supabase/tests/fixtures/auth.sql` simula Supabase Auth para PostgreSQL 17.
 
 ```sh
-psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/form_submissions.sql -f supabase/tests/admin_catalogue.sql -f supabase/tests/cms.sql -f supabase/tests/web_media.sql
+psql "$TEST_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/form_submissions.sql -f supabase/tests/admin_catalogue.sql -f supabase/tests/cms.sql -f supabase/tests/web_media.sql -f supabase/tests/mail.sql
 NOTIFICATION_TEST_DATABASE="$TEST_DB_URL" node --test tests/notifications.integration.cjs
+MAIL_TEST_DATABASE="$TEST_DB_URL" node --test tests/mail-worker.integration.cjs
 ```
