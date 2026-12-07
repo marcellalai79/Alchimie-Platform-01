@@ -58,6 +58,7 @@
           <div class="nav-group">
             <h2 data-text="visitorCare"></h2>
             <a href="#inbox" data-section="inbox" data-text="inbox"></a>
+            <a href="#request-modules" data-section="request-modules" data-text="requestModules"></a>
             <a href="#courtesy" data-section="courtesy" data-text="courtesyPage"></a>
             <a href="#signatures" data-section="signatures" data-text="mailSignatures"></a>
           </div>
@@ -72,11 +73,20 @@
             <a href="#cms" data-section="cms" data-text="cms"></a>
             <a href="#catalogue" data-section="catalogue" data-text="catalogue"></a>
           </div>
+          <div class="nav-group">
+            <h2 data-text="help"></h2>
+            <a href="#help" data-section="help" data-text="panelGuide"></a>
+            <a href="#help-agents" data-section="help-agents" data-text="agentGuide"></a>
+          </div>
         </nav>
       </aside>
       <div class="workspace-content">
       <div id="workspace-notice"></div>
+      <section id="help-panel" hidden>
+        <!-- admin-help-guides -->
+      </section>
       <section id="cms" hidden></section>
+      <section id="request-modules" hidden></section>
       <div id="mail" class="mail-workspace" hidden>
         <section id="marketing-workspace" hidden></section>
         <section id="inbox-replies" hidden></section>
@@ -97,7 +107,7 @@
           <label><span data-text="source"></span><select name="source_filter">
             <option value="all" data-text="allSubmissionTypes"></option><option value="Enquiry" data-text="Enquiry"></option>
             <option value="Waiting list" data-text="Waiting list"></option><option value="Consultation" data-text="Consultation"></option>
-            <option value="Newsletter" data-text="Newsletter"></option></select></label>
+            <option value="Newsletter" data-text="Newsletter"></option><option value="Module" data-text="Module"></option></select></label>
           <label><span data-text="requestLanguage"></span><select name="language_filter"><option value="all" data-text="allLanguages"></option>
             <option value="en" data-text="english"></option><option value="it" data-text="italian"></option></select></label>
           <label><span data-text="submissionReadStatus"></span><select name="read_filter"><option value="all" data-text="allSubmissions"></option>

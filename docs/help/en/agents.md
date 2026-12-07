@@ -1,0 +1,52 @@
+# Alchimie backend guide for AI agents
+
+Use the admin panel and its Supabase operations to manage editorial content, request forms, visitor enquiries, the catalogue and email campaigns. Identify the record and the requested outcome. Confirm the result in the public site, inbox or message history as appropriate.
+
+## Use the authorised session
+
+Use the authorised session in the current panel tab. If you need to sign in, open `back.alchimiejourney.com` with the authorised account. A private window is optional. The panel checks `admin_is_authorized()` and keeps the session in the current tab. In panel code, call `rpc(name, body)` from `apps/admin/api.js` to use that session. Keep tokens, credentials and visitor details out of logs, commits and handover notes.
+
+## Read and save an editorial draft
+
+1. Open [Content](https://back.alchimiejourney.com/#cms) or call `admin_list_cms_items()`. Find the row by `kind` and `item_key`. Record its `revision` and compare `draft` with `published` before editing.
+2. Copy the full draft. Change the requested fields and review both `en` and `it`. Preserve the other fields, reserved routes, offer and edition IDs, block IDs and parent links. Blocks in the same list share their structure across languages. Their array order determines sibling order.
+3. Call `admin_save_cms_item(item_kind, item_key, expected_revision, document, action)` with the revision you read, the full draft as `document` and `draft` as the action. Use revision `0` to create a new item. Take the next revision from the returned row.
+4. On `PT409`, reload the row and compare the latest draft to the one you started from. Reapply compatible edits and resolve overlapping changes with the editor. After an interrupted response, check the stored result before retrying.
+
+## Publish the requested scope
+
+- **One block.** Call `admin_set_cms_block_publication(item_kind, item_key, expected_revision, document, block_field, block_id, action)` with `publish` or `unpublish`. Use `blocks` for the page and `journalBlocks` for the Journal index. The page and any parent block must already be published. If either is a draft, tell the editor which parent needs publication before proceeding. Withdrawing a block also withdraws its published descendants.
+- **Home, Journal, Offers or Book.** Call `admin_set_cms_layout_publication(item_kind, item_key, expected_revision, document, block_field, action)`. Home and Journal both use `home` for kind and key. Select `blocks` for Home or `journalBlocks` for Journal. Offers and Book use their respective lowercase kind and key with `blocks`.
+- **An editorial page, article or offer.** Use `admin_save_cms_item` with `publish` for the complete draft. This can restore blocks withdrawn individually. To withdraw an article or offer, use `unpublish`. For a published editorial page, review incoming links and use `admin_withdraw_page(page_key, expected_revision, document, action, replacement)` with `unpublish` and the selected destination or `null`.
+
+## Verify the public edition
+
+Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock uses `revision`. The CMS records public changes in `publication_version`. Compare that edition with the site’s `/media-release.json` entry in `cmsVersions` and open both translations on `alchimiejourney.com`. After a withdrawal, check the affected public route or block and any replacement link. If Hosting is pending, report the CMS publication and the outstanding delivery separately.
+
+## Operate request forms and courtesy replies
+
+1. Open [Request forms](https://back.alchimiejourney.com/#request-modules) or call `admin_list_request_modules()`. Use `admin_save_request_module(module_key, expected_revision, document, action)` with `draft`, `publish` or `unpublish`. Keep field and option IDs stable. Create or edit templates in [Courtesy replies](https://back.alchimiejourney.com/#courtesy). In the form editor, select a template for each language that needs a reply.
+2. Place the published module in a `request-form` block using its `moduleKey`. Publishing that block makes it available after Hosting updates. Once placed, the form reads `public_request_module(module_key)` at runtime. Republishing or withdrawing the module affects all its placements.
+3. When testing against an isolated backend, use the public form client. It calls `submit_module_request(entry)` with `moduleKey`, the public `moduleRevision`, language in `lang`, email, explicit consent, answers keyed by field ID and a fresh `requestId`. Retry an uncertain submission with the original ID and payload. Give a genuinely new action a new ID.
+4. Check the submission reference, translated labels and answers in the inbox. A queued courtesy message keeps its saved recipient and content when the template changes.
+
+## Check the inbox and reply
+
+1. Open [Form submissions](https://back.alchimiejourney.com/#inbox), filter by form or language and match the `request_id`. Open **Reply and history** and check for a courtesy message or an earlier manual reply.
+2. Save the reply as a draft. When sending is requested, verify the displayed recipient, subject and message, then confirm. The panel calls `admin_queue_reply(message_id, expected_revision, expected_email)`. If the address changed, reload the request and verify the new recipient before confirming.
+3. Refresh the history and report the recorded state. `queued` awaits the worker. `accepted` records the email provider’s acceptance. If a message is in `review`, check its history before sending another copy.
+
+## Publish a catalogue entry or send a campaign
+
+- **Catalogue.** Read the entry and revision in [Catalogue](https://back.alchimiejourney.com/#catalogue). Before publishing, verify the property agreement, HTTPS link, location, description and founder’s note in both languages. Save with `admin_save_catalogue_item(item_id, expected_revision, item)` and the requested status, `published` or `draft`. Reload `/catalog/` and verify the listing. The website reads current entries through `list_published_catalogue` on each query.
+- **Campaigns.** Open [Campaign history](https://back.alchimiejourney.com/#campaigns). Save a draft, preview the selected list with `admin_mail_preview(list_id)` and check its eligible recipient count, language and message. When the send is authorised, confirm the preview. The panel calls `admin_queue_mail(message_id, expected_revision, audience_fingerprint)`. If the audience changes, review the new preview before confirming. Refresh the campaign history to verify the provider status.
+
+## Check code and Hosting locally
+
+Edit sources in `apps/`, shared components or a new migration under `supabase/migrations/`. Run the following commands from the repository root. The default build uses the local seed. To verify current editorial content from a test project, configure that project’s public Supabase settings and build with `--public --require-config --sync-cms --sync-media`.
+
+```sh
+node --test tests/*.test.cjs
+node scripts/build-hosting.mjs
+node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
+```

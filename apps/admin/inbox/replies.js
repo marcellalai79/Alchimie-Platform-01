@@ -3,6 +3,7 @@ import { element as el } from '../dom.js';
 import { formattedCopy } from '../rich-editor.js';
 import { button, header, requestState } from '../mail/controls.js';
 import { createComposer } from '../mail/composer.js';
+import { moduleAnswers, submissionType } from './submissions.js';
 
 const pageSize = 20;
 
@@ -111,7 +112,9 @@ export function createReplies(root, { t, dateText, feedback, handleError, render
     else {
       root.append(header(t, 'replyHistory', [button(t('backInbox'), back), button(t('refresh'), () => load(page))]));
       const original = el('div', undefined, 'mail-original');
-      original.append(el('strong', submission.email), el('p', [t(submission.source), dateText(submission.created_at)].join(' · '), 'meta'));
+      original.append(el('strong', submission.email), el('p', [submissionType(submission,t), dateText(submission.created_at)].join(' · '), 'meta'));
+      const answers = moduleAnswers(submission,t);
+      if (answers) original.append(answers);
       if (submission.message) original.append(formattedCopy(submission.message, 'mail-body'));
       root.append(original);
       if (loaded) root.append(renderReplies());

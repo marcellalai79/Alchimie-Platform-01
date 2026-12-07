@@ -1,8 +1,9 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
-import { templateBlocks, renderTemplateBlock, renderNativeSection } from '../../supabase/functions/_shared/template-sections.mjs';
+import { hasNativeSection, journalCopy, orderedTemplateBlocks, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
+import { filterSectionLinks, publishedTargets } from './public-sections.mjs';
 
 const languages = ['en', 'it'];
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22,6 +23,25 @@ function copyForPage(source, narrativeKeys) {
   const copy = Object.fromEntries(Object.entries(source).map(([key, value]) => [key, clean(value)]));
   copy.prose = Object.fromEntries(narrativeKeys.map(key => [key, { __html: richHtml(source[key] || '', { media: false }) }]));
   return copy;
+}
+
+// Embedded hydration data must describe the visible edition, including when a
+// historic snapshot still carries the old native fields alongside its block list.
+function publicTemplate(document, kind) {
+  const result = {...document, en:{...document.en}, it:{...document.it}};
+  if (kind === 'home' && !document.journalWithdrawn) {
+    for (const lang of languages) Object.assign(result[lang],journalCopy(result[lang]));
+  }
+  const homeLabels = { hero:['established','worldwide'], offers:['joinWaitlist','offerDetails','requestPlace'],
+    conversation:['consultConsent','consultReceived','fieldName','fieldSeeking','modalCta'] };
+  for (const {id, fields} of templateSections[kind]) {
+    if (hasNativeSection(document,kind,id)) continue;
+    const keys = kind === 'home' ? [...fields,...(homeLabels[id] || [])] : fields;
+    for (const lang of languages) for (const key of keys) delete result[lang][key];
+  }
+  if (kind === 'home' && !hasNativeSection(document,kind,'hero') || kind === 'book' && !hasNativeSection(document,kind,'cover')) delete result.image;
+  if (kind === 'offers' && !hasNativeSection(document,kind,'founder')) delete result.founderImage;
+  return result;
 }
 
 function bilingualProse(fn) {
@@ -165,11 +185,11 @@ function firstArticles(articles) {
 
 function compose(context, kind, slots, liveCopy) {
   const {document, offers, articles} = context;
-  return templateBlocks(document, kind).map((block, index) => {
+  return orderedTemplateBlocks(document, kind).map((block, index) => {
     if (block.type === 'section' && Object.hasOwn(slots, block.id)) return slots[block.id];
     const chunk = lang => block.type === 'section'
       ? renderNativeSection(kind, block.id, document, lang, {offers,articles})
-      : renderTemplateBlock(block, lang);
+      : renderTemplateBlock(block, lang, {layout:kind});
     if (liveCopy) {
       // Only trusted bindings enter the DC template. User text, including
       // literal handlebars, stays in the already-sanitized JSON payload.
@@ -189,17 +209,20 @@ function templateParts(source, name) {
 function composeTemplates(template, data, context) {
   return template.replace(/<!--template:(home|book)-->([\s\S]*?)<!--\/template-->/g, (_,kind,source) => {
     const slots = templateParts(source,'part');
-    if (kind === 'book') return compose(context, kind, slots, data.copy);
-    return '<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}"><div>' + compose(context,'home',slots,data.copy) +
-      '</div></sc-if><sc-if value="{{ isJournal }}"><div>' + compose(context,'journal',{stories:slots.journal},data.copy) + '</div></sc-if>';
+    if (kind === 'book') {
+      if (!data.hasRetreat) slots.retreat = '';
+      return compose(context, kind, slots, data.copy);
+    }
+    const home = '<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}"><div>' + compose(context,'home',slots,data.copy) + '</div></sc-if>';
+    return home + (context.available.journal ? '<sc-if value="{{ isJournal }}"><div>' + compose(context,'journal',{stories:slots.journal},data.copy) + '</div></sc-if>' : '');
   });
 }
 
 function composeHomeOpening(template, context) {
   return template.replace(/<!--first:hero-->[\s\S]*?<!--first:journal-->[\s\S]*?<!--\/first-->/, source => {
     const slots = templateParts(source,'first');
-    return '<div class="home-first">' + compose(context,'home',{hero:slots.hero}) + '</div><div class="journal-first">' +
-      compose(context,'journal',{stories:slots.journal}) + '</div>';
+    const home = '<div class="home-first">' + compose(context,'home',{hero:slots.hero}) + '</div>';
+    return home + (context.available.journal ? '<div class="journal-first">' + compose(context,'journal',{stories:slots.journal}) + '</div>' : '');
   });
 }
 
@@ -207,7 +230,9 @@ async function render(staging, filename, data, tokens, context) {
   const file = join(staging, filename);
   const template = composeTemplates(await readFile(file, 'utf8'), data, context);
   // Script elements are parsed as raw text, even when their MIME type is JSON.
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  const hydration = filename === 'offers/index.html' && !context.available.offerDetails ? {...data, offers:localized(lang =>
+    data.offers[lang].map(({id,sub,title,booking,waitlist,editions}) => ({id,sub,title,booking,waitlist,editions})))} : data;
+  const json = JSON.stringify(hydration, (key, value) => key === '__html' ? filterSectionLinks(value, context.available, '/' + filename) : value).replace(/</g, '\\u003c');
   const result = template.replace(/<!--cms:([a-zA-Z]+)-->|__CMS_([A-Z_]+)__/g, (_, section, field) => {
     if (section === 'data') return `<script type="application/json" id="cms-data">${json}</script>`;
     if (section === 'offerListing') return offerListing(data, context);
@@ -220,7 +245,29 @@ async function render(staging, filename, data, tokens, context) {
     if (!Object.hasOwn(tokens, field)) throw new Error(`Unknown CMS template field ${field}`);
     return html(editorialText(tokens[field]));
   });
-  await writeFile(file, filename === 'index.html' ? composeHomeOpening(result, context) : result);
+  let page = filename === 'index.html' ? composeHomeOpening(result, context) : result;
+  if (filename === 'index.html' && !tokens.HERO_IMAGE) page = page.replace(/<link rel="preload"[^>]*as="image"[^>]*>\s*/, '');
+  if (filename === 'index.html' && !context.available.journal) page = page.replace('<html lang="en">','<html lang="en" data-journal-withdrawn="true">');
+  await writeFile(file, filterSectionLinks(page, context.available, '/' + filename));
+}
+
+// When Home is withdrawn, the Journal has its own public copy and articles.
+// Render only that document, without embedding the Home runtime or its data.
+async function buildStandaloneJournal(staging, context) {
+  const template = await readFile(join(staging, 'index.html'), 'utf8');
+  const styles = template.match(/<style>[\s\S]*?<\/style>/)[0];
+  const stories = languages.map(lang => {
+    const copy = journalCopy(context.document[lang]);
+    const sections = orderedTemplateBlocks(context.document,'journal').map(block => block.type === 'section'
+      ? renderNativeSection('journal',block.id,context.document,lang,context) : renderTemplateBlock(block,lang,{layout:'journal'})).join('\n');
+    return `<div lang="${lang}" data-journal-title="${html(editorialText(copy.journalTitle))}" data-journal-description="${html(editorialText(copy.journalDescription))}">${sections}</div>`;
+  }).join('\n');
+  const journal = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal</title><meta name="description" content=""><link rel="icon" href="/assets/icon-192.png"><link rel="stylesheet" href="/page-blocks.css">${styles}
+<style>html:lang(en) .journal-standalone > [lang=it],html:lang(it) .journal-standalone > [lang=en]{display:none}</style>
+</head><body><!-- alchimie-site-nav:home --><main class="journal-standalone">${stories}</main></body></html>`;
+  await mkdir(join(staging,'journal'), {recursive:true});
+  await writeFile(join(staging,'journal/index.html'), filterSectionLinks(journal,context.available,'/journal/'));
 }
 
 // Input is one consistent snapshot containing published versions only.
@@ -230,31 +277,53 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
     if (matches.length !== 1) throw new Error(`Expected one published CMS page for ${kind}`);
     return matches[0].document;
   }
-  const home = page('home'), offers = page('offers'), book = page('book');
-  const offerEntries = sorted(entries, 'offer'), articleEntries = sorted(entries, 'article');
-  const context = document => ({document, offers:offerEntries, articles:articleEntries});
-  const homeData = {
-    copy:localized(lang => copyForPage(home[lang], ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody'])),
-    offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, true))),
-    articles:localized(lang => articleEntries.map(entry => articleView(entry, lang))),
-  };
-  await render(staging, 'index.html', homeData, {
-    TITLE:homeData.copy.en.pageTitle || 'Alchimie — ' + homeData.copy.en.h1a + homeData.copy.en.h1b,
-    DESCRIPTION:homeData.copy.en.metaDescription || homeData.copy.en.heroDek,
-    HERO_IMAGE:photo(home.image).src,
-  }, context(home));
-  await render(staging, 'offers/index.html', {
-    copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
-    offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
-  }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek }, context(offers));
+  const home = publicTemplate(page('home'),'home'), offers = publicTemplate(page('offers'),'offers'), book = publicTemplate(page('book'),'book');
+  const available = publishedTargets(entries);
+  const offerEntries = available.offers && (available.offerDetails || hasNativeSection(offers,'offers','enquiry')) ? sorted(entries,'offer') : [];
+  const featuredOffers = available.offerDetails && (hasNativeSection(home,'home','offers') || hasNativeSection(home,'home','hero')) ? offerEntries : [];
+  const articleEntries = sorted(entries,'article');
+  const context = document => ({document, offers:document === home ? featuredOffers : offerEntries, articles:articleEntries, available});
+  if (available.home) {
+    const homeData = {
+      available,
+      copy:localized(lang => {
+        const copy = { ...home[lang] };
+        if (available.journal) Object.assign(copy, journalCopy(copy));
+        else { delete copy.journalTitle; delete copy.journalDescription; }
+        return copyForPage(copy, ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody']);
+      }),
+      offers:localized(lang => featuredOffers.map(entry => offerView(entry, lang, true))),
+      articles:localized(lang => hasNativeSection(home,'home','journal') || available.journal && hasNativeSection(home,'journal','stories')
+        ? articleEntries.map(entry => articleView(entry, lang)) : []),
+    };
+    await render(staging, 'index.html', homeData, {
+      TITLE:homeData.copy.en.pageTitle || (homeData.copy.en.h1a ? 'Alchimie — ' + homeData.copy.en.h1a + (homeData.copy.en.h1b || '') : 'Alchimie'),
+      DESCRIPTION:homeData.copy.en.metaDescription || homeData.copy.en.heroDek,
+      HERO_IMAGE:photo(home.image).src,
+    }, context(home));
+  } else {
+    if (available.journal) await buildStandaloneJournal(staging,context(home));
+    await rm(join(staging,'index.html'),{force:true});
+  }
+  if (available.offers) {
+    await render(staging, 'offers/index.html', {
+      copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
+      offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
+    }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek }, context(offers));
+  } else await rm(join(staging,'offers/index.html'),{force:true});
+  if (!available.book) {
+    await rm(join(staging,'book/index.html'),{force:true});
+    return;
+  }
   const coverSize = book.coverSize === 'medium' ? 'medium' : 'large';
-  const image = { ...(bookImage ?? photo(book.image)) };
+  const image = hasNativeSection(book,'book','cover') ? { ...(bookImage ?? photo(book.image)) } : {};
   // Match the reading-column gutters and cover widths in shared/styles/book.css.
   if (image.srcset) image.sizes = coverSize === 'large'
     ? '(max-width:30rem) calc(100vw - 3rem), (max-width:40rem) 90vw, 36rem'
     : '(max-width:30rem) calc(80vw - 2.4rem), min(72vw, 26rem)';
   await render(staging, 'book/index.html', {
-    copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), coverSize, image, bookAmazonUrl,
-    hasRetreat:offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
+    copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), coverSize, image,
+    bookAmazonUrl:hasNativeSection(book,'book','purchase') ? bookAmazonUrl : '',
+    hasRetreat:available.offerDetails && offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
   }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro }, context(book));
 }

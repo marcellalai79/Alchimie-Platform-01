@@ -1,6 +1,7 @@
-const siteCache = 'alchimie-navigation-v7';
+const siteCache = 'alchimie-navigation-__CMS_REVISION__';
+const publishedSections = [/* cms-sections */];
 const offlineFiles = [
-  '/', '/offers/', '/book/', '/journal/', '/catalog/', '/legal/', '/legal/it/',
+  ...publishedSections, '/catalog/', '/legal/', '/legal/it/',
   '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
   '/analytics/analytics.js', '/analytics/analytics.css', '/analytics/actions.js',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
@@ -8,7 +9,7 @@ const offlineFiles = [
   '/assets/fonts/bodoni-moda-italic-latin.woff2', '/assets/fonts/libre-caslon-text-italic-latin.woff2',
   '/assets/fonts/hanken-grotesk-latin.woff2',
   '/catalog/catalog.css', '/catalog/catalog.js', '/rich-text.mjs', '/assets/alchimie-monogram-black.png',
-  './support.js', './alchimie-submissions.js', './alchimie-config.js',
+  './support.js', './alchimie-submissions.js', './request-modules.js', './alchimie-config.js',
 ];
 
 self.addEventListener('install', event => {
@@ -22,7 +23,9 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await Promise.all(['alchimie-v1', 'alchimie-phase-one-v1', 'alchimie-navigation-v2', 'alchimie-navigation-v3', 'alchimie-navigation-v4', 'alchimie-navigation-v5', 'alchimie-navigation-v6'].map(name => caches.delete(name)));
+    const previous = (await caches.keys()).filter(name => name !== siteCache &&
+      (name.startsWith('alchimie-navigation-') || ['alchimie-v1','alchimie-phase-one-v1'].includes(name)));
+    await Promise.all(previous.map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });
@@ -44,7 +47,7 @@ self.addEventListener('fetch', event => {
       const response = isPage ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
       if (response.ok && !response.redirected) {
         await cache.put(key, response.clone()).catch(() => {});
-      } else if (isPage && path.startsWith('/p/') && [404, 410].includes(response.status)) {
+      } else if (isPage && [404, 410].includes(response.status)) {
         await cache.delete(key).catch(() => {});
       }
       return response;

@@ -9,7 +9,7 @@ const secondary = 'secondary brand-button brand-button--secondary';
 const languageKey = code => code === 'it' ? 'italian' : 'english';
 const replyTypes = {
   Enquiry: 'courtesyEnquiry', Newsletter: 'courtesyWelcome',
-  'Waiting list': 'courtesyWaitlist', Consultation: 'courtesyConsultation'
+  'Waiting list': 'courtesyWaitlist', Consultation: 'courtesyConsultation', Module: 'courtesyModule'
 };
 
 function button(text, click, className = secondary) {
@@ -56,7 +56,7 @@ export function createCourtesy(root, { t, feedback, handleError }) {
       success = true;
     } catch (error) {
       if (!current()) return;
-      const key = { '23505': 'courtesyAlreadyActive', '40001': 'courtesyConflict', '22023': 'courtesyInvalid' }[error.code];
+      const key = { '23505': 'courtesyAlreadyActive', '40001': 'courtesyConflict', '22023': 'courtesyInvalid', '23503': 'courtesyInUse' }[error.code];
       if (key) feedback(key, 'error');
       else handleError(error);
     } finally {
@@ -177,6 +177,17 @@ export function createCourtesy(root, { t, feedback, handleError }) {
     active.addEventListener('change', () => { draft.active = active.checked; dirty = true; });
     const activate = el('label', undefined, 'checkbox');
     activate.append(active, el('span', t('activateCourtesy')));
+    const source = select('source', Object.entries(replyTypes));
+    const assignment = el('p', t('courtesyModuleAssignment'), 'hint');
+    function showActivation() {
+      const assigned = draft.source === 'Module';
+      activate.hidden = assigned;
+      active.disabled = assigned;
+      assignment.hidden = !assigned;
+      if (assigned) active.checked = draft.active = false;
+    }
+    source.addEventListener('change', showActivation);
+    showActivation();
     const actions = el('div', undefined, 'editor-actions');
     const submit = el('button', t('saveCourtesy'), primary);
     submit.type = 'submit';
@@ -198,9 +209,9 @@ export function createCourtesy(root, { t, feedback, handleError }) {
       return body.validate() && form.reportValidity() && validText();
     }
     actions.append(submit, previewButton, button(t('cancel'), cancel));
-    form.append(field(t('courtesyName'), textField('name', 120)), field(t('courtesyType'), select('source', Object.entries(replyTypes))),
+    form.append(field(t('courtesyName'), textField('name', 120)), field(t('courtesyType'), source),
       field(t('requestLanguage'), lang), field(t('mailSubject'), subject), body.root,
-      signatures.root, activate, actions);
+      signatures.root, activate, assignment, actions);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (await readyToSave()) void save();
@@ -250,7 +261,9 @@ export function createCourtesy(root, { t, feedback, handleError }) {
       const content = el('div');
       const subject = el('p', item.subject);
       subject.lang = item.lang;
-      content.append(el('strong', item.name), el('p', [t(item.active ? 'courtesyActive' : 'courtesyInactive'), t(replyTypes[item.source] || item.source), t(languageKey(item.lang))].join(' · '), 'meta'), subject);
+      const details = [t(replyTypes[item.source] || item.source), t(languageKey(item.lang))];
+      if (item.source !== 'Module') details.unshift(t(item.active ? 'courtesyActive' : 'courtesyInactive'));
+      content.append(el('strong', item.name), el('p', details.join(' · '), 'meta'), subject);
       const actions = el('div', undefined, 'actions');
       const editButton = button(t('editCourtesy'), () => edit(item));
       const deleteButton = button(t('deleteCourtesy'), () => remove(item), secondary + ' danger');

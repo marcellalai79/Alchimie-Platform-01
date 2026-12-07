@@ -5,6 +5,7 @@ import { canonicalJson, contentDigest } from './book-revision.mjs';
 const releaseUrl = new URL('/media-release.json', publicMedia);
 const messages = {
   en: {
+    withdrawn: 'Withdrawn. The public page is removed when Hosting syncs.',
     unsaved: 'Changes have not been saved.',
     draft: 'Draft saved. Publish this edition to update the website.',
     checking: 'Checking the edition on the website…',
@@ -14,6 +15,7 @@ const messages = {
     open: 'Open the book page'
   },
   it: {
+    withdrawn: 'Pagina ritirata. Hosting la rimuove alla sincronizzazione.',
     unsaved: 'Modifiche da salvare.',
     draft: 'Bozza salvata. Pubblica questa edizione per aggiornare il sito.',
     checking: 'Verifica dell’edizione sul sito in corso…',
@@ -24,12 +26,16 @@ const messages = {
   }
 };
 
-async function siteStatus(revision, signal) {
+async function siteStatus(version, revision, signal) {
   const response = await fetch(releaseUrl, {
     credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal
   });
   if (!response.ok) return 'unknown';
   const release = await response.json();
+  const liveVersion = release?.cmsVersions?.['book/book'];
+  if (Number.isSafeInteger(liveVersion) && Number.isSafeInteger(version)) {
+    return liveVersion === version ? 'visible' : 'pending';
+  }
   if (typeof release?.bookRevision !== 'string' || !/^[a-f0-9]{64}$/.test(release.bookRevision)) return 'unknown';
   return release.bookRevision === revision ? 'visible' : 'pending';
 }
@@ -45,6 +51,7 @@ export function createBookPublicationStatus() {
     const message = el('span');
     message.setAttribute('role', 'status');
     panel.append(message);
+    if (row.published?.withdrawn) { message.textContent = copy.withdrawn; return panel; }
     if (unsaved || !row.published || canonicalJson(row.draft) !== canonicalJson(row.published)) {
       message.textContent = unsaved ? copy.unsaved : copy.draft;
       return panel;
@@ -76,7 +83,7 @@ export function createBookPublicationStatus() {
         let state = 'unknown';
         try {
           revision ??= await contentDigest(row.published);
-          if (active) state = await siteStatus(revision, request.signal);
+          if (active) state = await siteStatus(row.publication_version, revision, request.signal);
         } catch {
           // A failed request or an older release cannot confirm which edition is live.
         } finally {

@@ -90,4 +90,12 @@ test('the editor links only a verified saved edition and discards checks from pr
     assert.match(unavailable.label.textContent, /unavailable/);
     assert.equal(unavailable.link.hidden, true);
   }
+
+  // An individual withdrawal removes native copy from the public snapshot.
+  // The edition number still identifies what Hosting is serving.
+  row.publication_version = 12;
+  const partial = await check();
+  partial.respond(Response.json({ cmsVersions:{'book/book':12}, bookRevision:'0'.repeat(64) }));
+  await nextTurn();
+  assert.equal(partial.link.hidden, false);
 });

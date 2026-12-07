@@ -29,6 +29,8 @@ El historial permite distinguir la edición visible, las publicaciones pendiente
 | 10. Extender el sistema a portada, Offers y Journal | 9 | Cada plantilla conserva sus rutas, enlaces históricos y comportamiento editorial. Las reservas siguen usando la oferta y edición correctas; los artículos conservan sus direcciones en ambos idiomas. | Implementada y verificada |
 | 11. Crear la pantalla de versiones y cambios | 1, 2, 5 | Desde **Contenuti → Versioni** se puede elegir una página, ver la edición visible en la web, las versiones publicadas anteriormente, los borradores con cambios y las publicaciones o retiradas que esperan llegar a Firebase. Cada versión se puede comparar con la que está visible o con la anterior. | Implementada y verificada |
 | 12. Publicar al pulsar el botón del CMS | 5 | Una publicación o retirada encola la sincronización desde el servidor y agrupa cambios pendientes. Marcella ve cuándo Firebase sirve la edición y puede reintentar un fallo. La tarea programada sigue como respaldo. | Cola, seguimiento, reintento y respaldo verificados. El inicio inmediato requiere activar el secreto dedicado en producción. |
+| 13. Gestionar el árbol editorial | 3, 8, 10 | Contenuti muestra las entradas del menú, sus registros y sus bloques internos. Marcella cambia el padre y ordena hermanos conservando identificadores, enlaces y traducciones. | Verificada en local |
+| 14. Publicar y retirar por nivel | 5, 11, 13 | La publicación de un bloque conserva los cambios pendientes de sus hermanos. Retirar un bloque oculta sus descendientes. Las páginas principales se pueden retirar y volver a publicar por separado. | Verificada en local |
 
 ### Criterios de la pantalla de versiones
 

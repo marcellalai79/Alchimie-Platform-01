@@ -1,6 +1,7 @@
 import { element as el, button, field, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { inboundPages } from '../page-links.mjs';
+import { publishedLayout } from './block-state.mjs';
 
 export function reviewWithdrawal({root, page, rows, aliases, t, title, action, dirty, confirm}) {
   const dialog = el('dialog', undefined, 'page-withdrawal');
@@ -13,7 +14,11 @@ export function reviewWithdrawal({root, page, rows, aliases, t, title, action, d
     list.append(el('li', title(row) + ' · ' + badge));
   }
   for (const slug of aliases) list.append(el('li', '/p/en/' + slug + '/ · /p/it/' + slug + '/'));
-  const options = [['',t('pageNoReplacement')], ...['home','offers','journal','book'].map(key => ['section:' + key,t(key)])];
+  const sections = ['home','offers','journal','book'].filter(kind => {
+    const row = rows.find(row => row.kind === (kind === 'journal' ? 'home' : kind));
+    return publishedLayout(row?.published,kind);
+  });
+  const options = [['',t('pageNoReplacement')], ...sections.map(key => ['section:' + key,t(key)])];
   for (const row of rows.filter(row => row.kind === 'page' && row.published && row.item_key !== page.item_key)) {
     options.push(['page:' + row.item_key, title({...row,draft:row.published})]);
   }

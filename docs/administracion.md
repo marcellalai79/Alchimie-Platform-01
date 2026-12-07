@@ -4,9 +4,19 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 ## Contenido editorial
 
-El menú lateral tiene tres áreas. **Editorial CMS / CMS editoriale** reúne el contenido de la web y el catálogo. **Marketing** reúne campañas, listas de distribución y suscriptores. **Visitor enquiries / Richieste e risposte** reúne la bandeja de formularios, las respuestas de cortesía y las firmas que puedes reutilizar también en campañas.
+El menú lateral incluye **Editorial CMS / CMS editoriale** para el contenido de la web y el catálogo, **Marketing** para campañas, listas y suscriptores, y **Visitor enquiries / Richieste e risposte** para formularios, bandeja de entrada, respuestas de cortesía y firmas.
+
+En **Help / Aiuto**, abre **Panel guide / Guida al pannello** para seguir los pasos de una tarea, o **AI agent guide / Guida per agenti IA** para consultar los procedimientos técnicos. Puedes cambiar el idioma con **EN** o **IT** y descargar la guía abierta en Markdown. [Guía del panel en italiano](help/it/people.md) · [Guía para agentes en italiano](help/it/agents.md)
 
 En **Content / Contenuti** encontrarás la portada, la introducción de Offers, el libro, las ofertas Earth to Heart y The Alchimie Immersion, y el artículo inicial del Journal con sus dos traducciones. Para cambiar el título o la introducción que preceden a las fichas, edita **Offers page / Pagina delle proposte** en EN e IT. Cada ficha tiene su propia foto, descripción y opciones de inscripción. Para añadir un retiro o viaje, selecciona **New offer / Nuova offerta**.
+
+El árbol parte de las entradas del menú. Despliega **Pagina delle proposte** para ver sus ofertas y los bloques de la página, o **Journal** para ver sus artículos. **Modifica** abre el registro o el bloque de su misma fila. En **Posizione nel sito** puedes cambiar el **Elemento padre** de una página editorial, oferta o artículo y elegir su orden entre los hermanos. Se muestra primero el número más bajo. Mover un registro conserva sus direcciones en ambos idiomas. Las páginas editoriales tienen también la opción de aparecer en el menú público.
+
+Dentro de una página, **Blocco padre** cambia el padre de un bloque y **Sposta su / Sposta giù** cambia su posición entre hermanos. **Aggiungi blocco figlio** inserta contenido en el nivel seleccionado. Al mover un bloque se mueven también sus descendientes y sus dos traducciones.
+
+Usa **Pubblica blocco** para publicar los textos y la posición de ese bloque. La página y el bloque padre deben estar publicados. **Ritira blocco** retira el bloque y sus descendientes visibles. Los textos se conservan en el borrador y los hermanos conservan su edición pública. Para publicar toda la composición del borrador, incluidos los bloques que se retiraron individualmente, usa **Pubblica pagina completa** en las acciones de la página.
+
+**Ritira pagina completa** retira las dos traducciones de la página. También funciona en **Pagina iniziale**, **Pagina delle proposte**, **Journal** y **Pagina del libro**. Retirar la portada conserva el índice del Journal publicado y viceversa. Tras la sincronización de Firebase, el menú omite la rama retirada y la dirección de la página deja de servirse. Los artículos y páginas hijas con publicación propia conservan sus direcciones directas. Las ofertas se consultan dentro de la página de propuestas.
 
 1. Elige un identificador permanente, por ejemplo `spring-retreat`. Forma parte del enlace `/offers/#spring-retreat` y de las peticiones que llegan a la bandeja. Puedes cambiar el título después.
 2. En EN e IT, completa el título, subtítulo, introducción y descripción. Revisa también la tarjeta de portada, el orden, la foto y los detalles como duración o precio. Con **Save draft / Salva bozza** puedes interrumpir la edición en cualquier momento. La edición ya publicada sigue disponible.
@@ -31,11 +41,11 @@ La pantalla consulta el índice de ediciones que Firebase sirve en `/media-relea
 
 Para una página independiente, abre **New page / Nuova pagina** en **Content / Contenuti** y elige una plantilla. Completa el título y el resumen en EN e IT. Usa **Insert here / Inserisci qui** entre secciones para añadir texto, imagen, imagen con texto, cita o botón. Cada bloque se puede subir, bajar, duplicar o quitar. Puedes deshacer una eliminación durante la edición. Mover un bloque conserva sus dos traducciones.
 
-Revisa el resultado en **Preview / Anteprima** y pulsa **Save draft / Salva bozza** para guardar el borrador o **Publish / Pubblica** para enviarlo a publicación. La página recibe dos direcciones, `/p/en/<slug>/` y `/p/it/<slug>/`. Desde la primera publicación quedan reservadas. Puedes retirar la página o moverla a **Trash / Cestino** y restaurarla después como borrador.
+Revisa el resultado en **Preview / Anteprima** y pulsa **Save draft / Salva bozza** para guardar el borrador o **Publish whole page / Pubblica pagina completa** para publicarlo completo. La página recibe dos direcciones, `/p/en/<slug>/` y `/p/it/<slug>/`. Desde la primera publicación quedan reservadas. Puedes retirar la página o moverla a **Trash / Cestino** y restaurarla después como borrador.
 
 El estado de guardado indica cuándo se ha conservado el borrador. Para cambiar el orden, arrastra un bloque o usa sus botones de subir y bajar. Antes de retirar una página que recibe enlaces, revisa el menú y las referencias que muestra el panel. Puedes dirigir sus antiguas direcciones en inglés e italiano a otra página publicada.
 
-En el libro, la portada, Offers y el Journal puedes mover las secciones existentes e insertar bloques entre ellas. El índice del Journal se configura desde la portada. Las acciones principales, como comprar el libro o abrir las propuestas disponibles, tienen su propia sección. Revisa cada idioma y dispositivo antes de publicar.
+En el libro, la portada, Offers y el Journal puedes mover las secciones existentes e insertar bloques entre ellas. El índice del Journal se edita desde su propia entrada en **Contenuti**. Las acciones principales, como comprar el libro o abrir las propuestas disponibles, tienen su propia sección. Revisa cada idioma y dispositivo antes de publicar.
 
 En los textos largos de la portada, el libro, las ofertas, el Journal y el catálogo, usa el selector de estilo para convertir un párrafo en título, subtítulo o cita. Puedes combinar negrita, cursiva y subrayado, alinear párrafos, crear listas y deshacer o rehacer la última edición. En pantallas estrechas, el botón **···** (**More tools / Altri strumenti**) despliega las herramientas adicionales. Los mismos controles están disponibles al corregir el mensaje de una solicitud.
 
@@ -45,7 +55,7 @@ Para enlazar unas palabras, selecciónalas y pulsa **Link** o **Ctrl+K** (**⌘K
 
 En **Contenuti → Pagina del libro → Copertina del libro**, sube una imagen, elige **Media** o **Grande** y revisa la descripción accesible en inglés e italiano. La portada aparece centrada bajo el título con su proporción original. Las ediciones anteriores usan **Grande** automáticamente.
 
-La vista previa se actualiza al seleccionar el archivo. Puedes seguir editando durante la subida y comparar el resultado en móvil compacto, iPhone 16 Pro, Android y escritorio antes de guardar. Si falla la subida, reintenta o descarta el archivo seleccionado. **Salva bozza** conserva el trabajo en el panel. Tras **Pubblica**, el panel comprueba la edición servida por Firebase y muestra **Visibile sul sito** y el enlace cuando coincide.
+La vista previa se actualiza al seleccionar el archivo. Puedes seguir editando durante la subida y comparar el resultado en móvil compacto, iPhone 16 Pro, Android y escritorio antes de guardar. Si falla la subida, reintenta o descarta el archivo seleccionado. **Salva bozza** conserva el trabajo en el panel. Tras **Pubblica pagina completa**, el panel comprueba la edición servida por Firebase y muestra **Visibile sul sito** y el enlace cuando coincide.
 
 ## Peticiones y catálogo
 
@@ -104,6 +114,16 @@ En **Courtesy replies / Risposte di cortesia**, elige el tipo de formulario y el
 La bienvenida y la solicitud de plaza incluyen una foto editorial y su descripción en cada idioma. Puedes cambiar la foto desde el editor. Para cambiar de versión, guarda el nuevo texto como inactivo, desactiva la versión anterior y activa la que quieres utilizar. El cambio se aplica a los próximos envíos. El historial de cada solicitud muestra la respuesta que se preparó y su estado de envío. Si falta una plantilla activa en la lengua del formulario, la fundadora puede responder desde la bandeja.
 
 La inscripción pública disponible hoy es la del boletín. Las altas de suscriptores realizadas desde el panel y las invitaciones al equipo administrador tienen su propio flujo. La publicación inicial de las plantillas se aplica a las nuevas inscripciones.
+
+### Módulos de petición en el CMS
+
+1. En **Risposte di cortesia**, crea las plantillas EN e IT que quieras usar, con su asunto y cuerpo. Para una plantilla dedicada elige **Modulo di richiesta personalizzato**. También puedes reutilizar una plantilla existente del idioma correspondiente.
+2. En **Moduli di richiesta → Crea modulo**, escribe el título y, si quieres, una introducción en ambos idiomas. Añade preguntas de texto corto, texto largo, selección o casilla. Define sus etiquetas y opciones EN/IT, su orden y cuáles son obligatorias. El formulario incluye el nombre opcional, el correo y el consentimiento de contacto.
+3. En **Email di cortesia**, selecciona una plantilla para cada idioma que deba recibir respuesta y pulsa **Pubblica modulo**. Dejar un idioma sin plantilla permite recibir las peticiones de ese idioma sin enviar un acuse automático.
+4. En **Contenuti**, abre una página, añade el bloque **Modulo di richiesta** y elige el módulo. Puedes mover, anidar y publicar el bloque como los demás. Cuando la página se sincroniza con Firebase, el formulario aparece en sus traducciones.
+5. Abre **Richieste dai moduli**, filtra por **Modulo di richiesta** y abre la petición para ver sus respuestas. Las preguntas y las opciones conservan el texto que tenían en el momento del envío.
+
+Puedes usar el mismo módulo en varias páginas. **Salva bozza** mantiene la edición que ve el visitante. **Pubblica modulo** actualiza todas sus ubicaciones y **Ritira modulo** lo oculta en ellas al cargar la página. Las peticiones anteriores y las cortesías ya encoladas se conservan. Para retirarlo de una sola página usa **Ritira blocco** en esa página.
 
 ## Conservación de formularios
 

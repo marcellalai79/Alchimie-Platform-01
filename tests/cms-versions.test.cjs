@@ -36,6 +36,46 @@ test('the diff follows bilingual block identifiers, reports position, image and 
   assert.deepEqual(compareDocuments({blocks:[a,b]}, {blocks:[e,a,b]}, 'it').blocks.map(x=>x.id),['e']);
 });
 
+test('Home and Journal share an edition number but have independent drafts and withdrawal states', async () => {
+  const {editionState,hiddenEdition,layoutDocument} = await import('../apps/admin/cms/version-diff.mjs');
+  const copy = {navJournal:'Journal',journalMeta:'Storie',h1a:'Alchimie'};
+  const pub = {en:copy,it:copy,journalWithdrawn:true};
+  const row = {kind:'home',item_key:'home',published:pub,draft:{en:copy,it:copy},publication_version:4};
+  const index = {'home/home':4,'book/book':1};
+  assert.deepEqual(editionState(row,index),{live:4,draft:false,publication:'live'});
+  const journal = {...row,layout:'journal'};
+  assert.deepEqual(editionState(journal,index),{live:4,draft:true,publication:'absent'});
+  assert.equal(editionState(journal,{'home/home':3}).publication,'pendingRemoval');
+  assert.equal(editionState(journal,{'home/home':3},['/journal/']).publication,'absent');
+  assert.equal(hiddenEdition({withdrawn:false,journalWithdrawn:true},'home'),false);
+  assert.equal(hiddenEdition({withdrawn:false,journalWithdrawn:true},'journal'),true);
+  for (const kind of ['book','offers']) {
+    const fixed = {...row,kind,item_key:kind,published:{withdrawn:true,en:copy,it:copy}};
+    assert.equal(editionState(fixed,{[kind+'/'+kind]:4}).publication,'absent');
+    assert.equal(editionState(fixed,{[kind+'/'+kind]:3}).publication,'pendingRemoval');
+  }
+  const migratedDraft = {en:{...copy,journalTitle:'Il Journal'},it:copy};
+  assert.deepEqual(layoutDocument(migratedDraft,'home'),layoutDocument({en:copy,it:copy},'home'));
+  assert.equal(layoutDocument(migratedDraft,'journal').en.journalTitle,'Il Journal');
+  assert.equal(layoutDocument({en:copy,it:copy},'journal').it.journalDescription,'Storie');
+});
+
+test('reparenting a branch moves only its root and compares positions among its siblings', async () => {
+  const { compareDocuments } = await import('../apps/admin/cms/version-diff.mjs');
+  const block = (id,parentId) => ({id,type:'text',en:{body:id},it:{body:id},...(parentId ? {parentId} : {})});
+  const [a,b,x,y,z] = [block('a'),block('b'),block('x','a'),block('y','x'),block('z','a')];
+  // Physical order across different parent groups has no editorial meaning.
+  const previous = {blocks:[a,x,y,z,b]};
+  assert.deepEqual(compareDocuments(previous,{blocks:[a,b,x,z,y]},'en').blocks,[]);
+  const diff = compareDocuments(previous,{blocks:[a,z,b,{...x,parentId:'b'},y]},'en');
+  assert.deepEqual(diff.blocks.map(item => [item.id,item.beforeParent,item.afterParent,item.before,item.after,item.moved,item.modified]),
+    [['x','a','b',1,1,true,false]]);
+  const sibling = compareDocuments(previous,{blocks:[a,z,x,y,b]},'en').blocks;
+  assert.equal(sibling.length,1);
+  assert.equal(sibling[0].beforeParent,'a'); assert.equal(sibling[0].afterParent,'a');
+  assert.deepEqual([sibling[0].before,sibling[0].after].sort(),[1,2]);
+});
+
 test('each release indexes the edition in its own snapshot, including republishing identical content',async t => {
   const { readInitialContent,readPublishedContent } = await import('../scripts/hosting/cms-content.mjs');
   const seed = await readInitialContent();

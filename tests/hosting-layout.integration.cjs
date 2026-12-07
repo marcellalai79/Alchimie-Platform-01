@@ -6,6 +6,27 @@ const { test } = require('node:test');
 
 const admin = resolve(__dirname, '../dist/admin');
 
+test('Help ships a guide and its original Markdown for each audience and panel language', async () => {
+  const html = await readFile(resolve(admin, 'index.html'), 'utf8');
+  for (const [guide, route] of [['people', 'help'], ['agents', 'help-agents']]) {
+    assert.ok(html.includes('href="#' + route + '" data-section="' + route + '"'));
+    for (const lang of ['en', 'it']) {
+      const path = `help/${lang}/${guide}.md`;
+      const source = await readFile(resolve(__dirname, '../docs', path), 'utf8');
+      const download = await readFile(resolve(admin, path), 'utf8');
+      assert.equal(download, source);
+      const article = [...html.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/g)]
+        .find(([, attrs]) => attrs.includes(`data-help-guide="${guide}"`) && attrs.includes(`lang="${lang}"`));
+      assert.ok(article, path);
+      assert.ok(article[2].includes(path));
+      assert.equal([...article[2].matchAll(/<summary\b/g)].length, [...source.matchAll(/^## /gm)].length);
+      for (const [, target] of source.matchAll(/\]\(https:\/\/back\.alchimiejourney\.com\/(#[\w-]+)\)/g)) {
+        assert.ok(article[2].includes(`href="${target}"`), target);
+      }
+    }
+  }
+});
+
 test('the panel ships its scripts and every imported feature module', async () => {
   const html = await readFile(resolve(admin, 'index.html'), 'utf8');
   for (const [, href] of html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)) {
@@ -26,7 +47,7 @@ test('the panel ships its scripts and every imported feature module', async () =
     }
     dependencies.set(file, imports);
   }
-  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
+  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'cms/request-modules.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
     'auth/password-manager.js', 'mail/composer.js', 'mail/email-editor.js', 'media-library.js', 'email-html.mjs']) {
     assert.ok(files.has(resolve(admin, module)), 'Missing panel entry point: ' + module);
   }
@@ -43,4 +64,27 @@ test('the panel ships its scripts and every imported feature module', async () =
       }
     }
   }
+});
+
+test('the inbox displays saved question and option labels in the editor’s language', async t => {
+  const { moduleAnswers, submissionType } = await import('../dist/admin/inbox/submissions.js');
+  global.document = {
+    documentElement: { lang: 'it' },
+    createElement() {
+      return {children:[], append(...nodes) { this.children.push(...nodes); }};
+    }
+  };
+  t.after(() => { delete global.document; });
+  const translate = key => ({yes:'Sì',no:'No',Enquiry:'Richiesta'}[key]);
+  const row = {lang:'en', module_title:{en:'Visit',it:'Visita'}, module_answers:[
+    {id:'time',type:'select',en:{label:'Time'},it:{label:'Orario'},value:'morning',option:{id:'morning',en:'Morning',it:'Mattina'}},
+    {id:'contact',type:'checkbox',en:{label:'Phone'},it:{label:'Telefono'},value:false},
+    {id:'note',type:'textarea',en:{label:'Note'},it:{label:'Nota'},value:'<b>My note</b>'}
+  ]};
+  assert.equal(submissionType(row,translate),'Visita');
+  assert.deepEqual(moduleAnswers(row,translate).children.map(node => node.textContent),
+    ['Orario','Mattina','Telefono','No','Nota','<b>My note</b>']);
+  const original = {source:'Enquiry',lang:'it'};
+  assert.equal(submissionType(original,translate),'Richiesta');
+  assert.equal(moduleAnswers(original,translate),null);
 });

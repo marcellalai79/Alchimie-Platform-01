@@ -2,6 +2,7 @@ import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, restoreSes
 import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
 import { createVersionView } from './cms/versions.js';
+import { createRequestModules } from './cms/request-modules.js';
 import { createCatalogEditor } from './cms/catalogue.js';
 import { createSubmissionEditor, submissionRow } from './inbox/submissions.js';
 import { createMarketing } from './marketing/workspace.js';
@@ -36,7 +37,8 @@ let activeRoute = 'inbox';
 let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adminIndex : 0;
 const marketingRoutes = ['campaigns', 'distribution-lists', 'subscribers'];
 const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', versions: 'cmsVersions', campaigns: 'mailCampaignHistory',
-  'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage' };
+  'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage',
+  'request-modules': 'requestModules', help: 'panelGuide', 'help-agents': 'agentGuide' };
 const locationRoute = () => Object.hasOwn(routeTitles, location.hash.slice(1)) ? location.hash.slice(1) : 'inbox';
 let offset = 0;
 let version = 0;
@@ -64,7 +66,8 @@ const marketing = createMarketing(byId('marketing-workspace'), { t, dateText, fe
 const replies = createReplies(byId('inbox-replies'), { t, dateText, feedback, handleError, renderShell: render });
 const signatures = createSignatures(byId('signatures'), {t,feedback,handleError});
 const courtesy = createCourtesy(byId('courtesy'), {t,feedback,handleError});
-const templateManagers = {signatures,courtesy};
+const requestModules = createRequestModules(byId('request-modules'), { t, language: () => lang, feedback, handleError });
+const sectionManagers = {signatures, courtesy, 'request-modules': requestModules};
 const inboxEditor = createSubmissionEditor(byId('submission-editor'), {
   t, dateText, feedback, handleError, lock, renderShell: render,
   async returnToInbox(id, notice) {
@@ -176,7 +179,14 @@ function render() {
   inboxFilters.hidden = section !== 'inbox' || replies.isReply || inboxEditor.isOpen;
   inboxEditor.render();
   byId('cms').hidden = section !== 'cms';
-  for (const [name, manager] of Object.entries(templateManagers)) {
+  byId('help-panel').hidden = section !== 'help';
+  if (section === 'help') {
+    const audience = activeRoute === 'help-agents' ? 'agents' : 'people';
+    for (const article of byId('help-panel').querySelectorAll('[data-help-guide]')) {
+      article.hidden = article.lang !== lang || article.dataset.helpGuide !== audience;
+    }
+  }
+  for (const [name, manager] of Object.entries(sectionManagers)) {
     byId(name).hidden = section !== name;
     if (section === name) manager.render();
   }
@@ -203,8 +213,7 @@ function lock(value) {
 
 function resetAccess(key = '') {
   version++;
-  signatures.reset();
-  courtesy.reset();
+  for (const manager of Object.values(sectionManagers)) manager.reset();
   cmsVersions.reset();
   cms.reset();
   replies.reset();
@@ -357,10 +366,11 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
   if (firstPage) offset = 0;
   const current = ++version;
   loaded = false;
-  loading = true;
+  loading = section !== 'help';
   rows = [];
   feedback(successMessage);
   render();
+  if (section === 'help') return;
   if (section === 'marketing') {
     await marketing.load();
     if (current === version) loading = false;
@@ -372,8 +382,8 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
     if (current === version) loading = false;
     return;
   }
-  if (Object.hasOwn(templateManagers,section)) {
-    await templateManagers[section].load();
+  if (Object.hasOwn(sectionManagers, section)) {
+    await sectionManagers[section].load();
     if (current === version) loading = false;
     return;
   }
@@ -402,14 +412,17 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
   }
 }
 
+function workspaceHeading() {
+  return [...document.querySelectorAll('.workspace-content h1')].find(heading => !heading.closest('[hidden]'));
+}
+
 function openPage(route, success = '') {
-  const nextSection = route === 'versions' ? 'cms' : marketingRoutes.includes(route) ? 'marketing' : route;
+  const nextSection = marketingRoutes.includes(route) ? 'marketing' : ({ versions: 'cms', 'help-agents': 'help' }[route] || route);
   replies.reset();
   if (nextSection !== 'marketing' || section !== 'marketing') marketing.reset();
   cmsVersions.reset();
   cms.reset();
-  signatures.reset();
-  courtesy.reset();
+  for (const manager of Object.values(sectionManagers)) manager.reset();
   inboxEditor.reset();
   activeRoute = route;
   section = nextSection;
@@ -417,7 +430,7 @@ function openPage(route, success = '') {
   byId('nav-toggle').setAttribute('aria-expanded', 'false');
   if (section === 'marketing') marketing.setPage(route);
   const work = loadPage(success);
-  const heading = document.querySelector('.workspace-content section:not([hidden]) h1');
+  const heading = workspaceHeading();
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   window.scrollTo(0, 0);
   return work;
@@ -430,7 +443,7 @@ function openInitialPage(success = '') {
 }
 
 const mayNavigate = () => !busy && inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() &&
-  signatures.canLeave() && courtesy.canLeave() && catalog.close();
+  Object.values(sectionManagers).every(manager => manager.canLeave()) && catalog.close();
 
 document.addEventListener('click', event => {
   if (authView !== 'ready' || event.defaultPrevented || event.button !== 0 ||
@@ -472,7 +485,7 @@ document.querySelector('.workspace-sidebar').addEventListener('keydown', event =
 });
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
-  const target = byId('workspace').hidden ? byId('main') : document.querySelector('.workspace-content section:not([hidden]) h1');
+  const target = byId('workspace').hidden ? byId('main') : workspaceHeading();
   if (target) { target.tabIndex = -1; target.focus(); }
 });
 
@@ -520,7 +533,7 @@ byId('reset-inbox').addEventListener('click', event => {
   applyInboxFilters();
 });
 byId('logout').addEventListener('click', () => {
-  if (inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() && signatures.canLeave() && courtesy.canLeave() && catalog.canLeave()) resetAccess();
+  if (inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() && Object.values(sectionManagers).every(manager => manager.canLeave()) && catalog.canLeave()) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
 // A history entry may predate a logout or a token rotation in this tab.

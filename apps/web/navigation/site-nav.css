@@ -54,11 +54,28 @@ html:lang(en) [data-legal-lang='it'], html:lang(it) [data-legal-lang='en'] { dis
 .site-brand img { display: block; width: auto; height: clamp(18px, 2.2vw, 26px); max-width: 100%; }
 .site-links, .site-languages { display: flex; align-items: center; }
 .site-links { justify-content: center; column-gap: clamp(1rem, 3vw, 2.8rem); flex-wrap: wrap; }
-.site-page-menu { position: relative; }
-.site-page-menu summary { padding-block: .75rem; cursor: pointer; min-height: var(--control-height); box-sizing: border-box; }
+.site-menu-branch { display: flex; align-items: center; gap: .1rem; }
+.site-page-menu summary {
+  display: grid; place-items: center; list-style: none; cursor: pointer;
+  min-width: 2rem; min-height: var(--control-height); box-sizing: border-box;
+}
+.site-page-menu summary::-webkit-details-marker { display: none; }
+.site-page-menu summary::after {
+  content: ''; width: .43rem; height: .43rem; border: solid currentColor;
+  border-width: 0 1px 1px 0; transform: translateY(-.1rem) rotate(45deg);
+}
+.site-page-menu[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
 .site-page-menu summary:focus-visible { outline: 2px solid var(--accent); }
-.site-page-menu div { position: absolute; z-index: 1; inset-inline-end: 0; width: min(17rem, 68vw); max-height: 55vh; overflow-y: auto; padding: .3rem .9rem; border: 1px solid var(--line); background: var(--paper); }
-.site-page-menu a { display: flex; white-space: normal; overflow-wrap: anywhere; }
+.site-menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.site-submenu {
+  box-sizing: border-box; position: absolute; z-index: 1; inset-block-start: 100%; inset-inline: 0;
+  width: min(24rem, 95vw); max-height: 55vh; overflow-y: auto; margin-inline: auto;
+  padding: .3rem .9rem; border: 1px solid var(--line); background: var(--paper);
+}
+.site-submenu a { display: flex; white-space: normal; overflow-wrap: anywhere; }
+.site-submenu .site-menu-branch { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.site-submenu .site-page-menu { display: contents; }
+.site-submenu .site-submenu { position: static; grid-column: 1 / -1; width: auto; max-height: none; margin: 0 0 .4rem; border-width: 0 0 0 1px; }
 .site-languages { justify-self: end; gap: .15rem; font-size: .73rem; }
 .site-languages a { justify-content: center; min-width: 30px; }
 .site-languages span { color: var(--muted); }

@@ -2,11 +2,11 @@ import { element as el, button, field, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { rpc, publicMedia } from '../api.js';
 import { formattedCopy } from '../rich-editor.js';
-import { parseRichText } from '../rich-text.mjs';
-import { templateSections, templateBlocks } from '../template-sections.mjs';
+import { parseRichText, plainText } from '../rich-text.mjs';
+import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { fieldName } from './cms-fields.js';
 import { canonicalJson } from './book-revision.mjs';
-import { compareDocuments, editionState, readVersionIndex, versionKey } from './version-diff.mjs';
+import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVersionIndex, versionKey } from './version-diff.mjs';
 
 const words = {
   page: ['Page or story','Pagina o articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
@@ -18,12 +18,13 @@ const words = {
   noChanges: ['No changes in this language or in shared settings.','Nessuna modifica in questa lingua o nelle impostazioni condivise.'],
   shared: ['Shared','Condiviso'], empty: ['Empty','Vuoto'], added: ['Added','Aggiunto'], removed: ['Removed','Rimosso'],
   moved: ['Moved','Spostato'], modified: ['Edited','Modificato'], position: ['Position','Posizione'],
+  root: ['Page','Pagina'],
   earlier: ['Earlier publication','Pubblicazione precedente'], archived: ['In trash','Nel cestino'],
   noHistory: ['No editions have been published yet.','Nessuna edizione è stata ancora pubblicata.'],
   language: ['Content language','Lingua del contenuto'], comparisonError: ['Could not load the editions.','Impossibile caricare le edizioni.'],
   yes: ['Yes','Sì'], no: ['No','No'], noValue: ['—','—']
 };
-const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton' };
+const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
 const fieldLabels = { alt:'pageAlt', caption:'pageCaption', attribution:'pageAttribution', href:'pageLinkUrl',
   fit:'pageFit', size:'pageSize', slug:'pageSlug', showInMenu:'pageShowInMenu' };
 const empty = 'empty', draft = 'draft';
@@ -33,16 +34,20 @@ async function fetchIndex() {
   try {
     const response = await fetch(releaseUrl, { credentials:'omit', cache:'no-store', redirect:'error',
       referrerPolicy:'no-referrer', signal:AbortSignal.timeout(15000) });
-    return response.ok ? readVersionIndex(await response.json()) : null;
+    if (!response.ok) return null;
+    const manifest = await response.json();
+    const versions = readVersionIndex(manifest);
+    return versions ? {versions,withdrawnRoutes:Array.isArray(manifest.withdrawnRoutes) ? manifest.withdrawnRoutes : []} : null;
   } catch { return null; }
 }
 
 function normaliseTemplate(doc, kind) {
-  if (!doc || !templateSections[kind]) return doc;
-  const result = {...doc, blocks:templateBlocks(doc,kind)};
-  if (kind === 'home') result.journalBlocks = templateBlocks(doc,'journal');
-  return result;
+  const scoped = layoutDocument(doc,kind);
+  if (!scoped || !templateSections[kind]) return scoped;
+  return {...scoped,[templateBlockKey(kind)]:templateBlocks(scoped,kind)};
 }
+
+const selectionKey = record => record.layout === 'journal' ? versionKey(record) + '#journal' : versionKey(record);
 
 export function createVersionView(root, { t, language, handleError }) {
   let records = [], index = null, selected = '', history, documents = {};
@@ -50,8 +55,8 @@ export function createVersionView(root, { t, language, handleError }) {
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
   let generation = 0, request = 0, timer;
   const w = key => words[key][language() === 'it' ? 1 : 0];
-  const row = () => records.find(record => versionKey(record) === selected);
-  const title = record => record.draft[language()]?.title || record.draft.en?.title ||
+  const row = () => records.find(record => selectionKey(record) === selected);
+  const title = record => record.layout === 'journal' ? t('journal') : record.draft[language()]?.title || record.draft.en?.title ||
     (record.kind === 'page' ? record.item_key : t(record.kind));
   const date = value => value ? new Intl.DateTimeFormat(language(), {dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : '';
 
@@ -65,7 +70,7 @@ export function createVersionView(root, { t, language, handleError }) {
     const cached = summaries.get(record);
     if (cached?.index === index && cached.draft === record.draft && cached.published === record.published &&
         cached.version === record.publication_version) return cached.state;
-    const state = editionState(record,index);
+    const state = editionState(record,index?.versions ?? null,index?.withdrawnRoutes);
     summaries.set(record,{index,draft:record.draft,published:record.published,version:record.publication_version,state});
     return state;
   }
@@ -102,7 +107,9 @@ export function createVersionView(root, { t, language, handleError }) {
       Object.assign(documents,data.documents);
       const latest = data.versions[0];
       if (latest) documents[latest.version] = data.published;
-      Object.assign(record,{draft:data.draft, published:data.published, archived:data.archived, publication_version:latest?.version ?? 0});
+      for (const related of records.filter(item => versionKey(item) === versionKey(record))) {
+        Object.assign(related,{draft:data.draft, published:data.published, archived:data.archived, publication_version:latest?.version ?? 0});
+      }
       if (resetChoice) pickVersions();
       const required = [from,to].filter(id => /^\d+$/.test(id) && !Object.hasOwn(documents,id));
       if (required.some(id => missing.includes(id))) throw new Error('requestFailed');
@@ -123,7 +130,7 @@ export function createVersionView(root, { t, language, handleError }) {
         if (turn !== generation) return;
         if (canonicalJson(index) !== canonicalJson(next)) {
           index = next;
-          const live = row() && index?.[selected];
+          const live = row() && index?.versions[versionKey(row())];
           if (live && history && !history.versions.some(item => item.version === live)) await getHistory();
           else render();
         }
@@ -140,10 +147,11 @@ export function createVersionView(root, { t, language, handleError }) {
       const [items, versions] = await Promise.all([rpc('admin_list_cms_items'),fetchIndex()]);
       if (turn !== generation) return;
       if (!Array.isArray(items)) throw new Error('requestFailed');
-      records = items; index = versions;
+      records = items.flatMap(record => record.kind === 'home' ? [record,{...record,layout:'journal'}] : [record]);
+      index = versions;
       const previous = selected;
       const firstRecord = row() ?? order()[0];
-      selected = firstRecord ? versionKey(firstRecord) : '';
+      selected = firstRecord ? selectionKey(firstRecord) : '';
       const first = !history || previous !== selected;
       if (first) { history = null; documents = {}; }
       if (selected) await getHistory(first);
@@ -161,8 +169,9 @@ export function createVersionView(root, { t, language, handleError }) {
 
   function labelVersion(v, state) {
     const latest = history.versions[0] === v;
-    const status = v.version === state.live ? 'live' : latest ? state.publication : 'earlier';
-    const action = v.withdrawn ? w('withdrawal') : w('edition');
+    const hidden = hiddenEdition(v,row().layout || row().kind);
+    const status = v.version === state.live ? (hidden ? 'absent' : 'live') : latest ? state.publication : 'earlier';
+    const action = hidden ? w('withdrawal') : w('edition');
     return [action + ' ' + v.version, w(status), v.baseline && w('baseline'), date(v.date)].filter(Boolean).join(' · ');
   }
 
@@ -223,8 +232,10 @@ export function createVersionView(root, { t, language, handleError }) {
       labelledSelect('contentLanguage',w('language'),locale,[['en',t('english')],['it',t('italian')]],id => { locale = id; render(); }));
     panel.append(choices);
     if (pending || failed) return panel;
-    const read = id => normaliseTemplate(id === draft ? history.draft : id === empty ? null : documents[id],row().kind);
-    const diff = compareDocuments(read(from),read(to),locale);
+    const layout = row().layout || row().kind;
+    const read = id => normaliseTemplate(id === draft ? history.draft : id === empty ? null : documents[id],layout);
+    const left = read(from), right = read(to);
+    const diff = compareDocuments(left,right,locale);
     const changes = el('div',undefined,'edition-changes');
     changes.lang = language();
     if (!diff.fields.length && !diff.blocks.length) {
@@ -233,11 +244,25 @@ export function createVersionView(root, { t, language, handleError }) {
     for (const change of diff.fields) changes.append(fieldRow(change));
     for (const block of diff.blocks) {
       const card = el('div',undefined,'record');
-      const sectionKind = block.group === 'journalBlocks' ? 'journal' : row().kind;
-      const label = templateSections[sectionKind]?.find(section => section.id === block.id)?.[language()] || t(types[block.type] ?? 'pageBlockType');
+      const sectionName = id => templateSections[layout]?.find(section => section.id === id)?.[language()];
+      const label = sectionName(block.id) || t(types[block.type] ?? 'pageBlockType');
       const heading = el('h3',(block.group === 'journalBlocks' ? 'Journal · ' : '') + label);
       const actions = ['added','removed','moved','modified'].filter(key => block[key]).map(w);
-      const positions = [block.before,block.after].filter(Number.isInteger);
+      function position(doc, parent, index) {
+        if (!index) return null;
+        const path = [];
+        const visited = new Set();
+        while (parent && !visited.has(parent)) {
+          visited.add(parent);
+          const node = doc?.[block.group]?.find(item => item.id === parent);
+          if (!node) break;
+          const copy = node[locale] || {};
+          path.unshift(sectionName(node.id) || plainText(copy.label || copy.body || copy.alt || '').slice(0,40) || node.id);
+          parent = node.parentId;
+        }
+        return [w('root'),...path,index].join(' › ');
+      }
+      const positions = [position(left,block.beforeParent,block.before),position(right,block.afterParent,block.after)].filter(Boolean);
       const detail = actions.join(' · ') + ' · ' + w('position') + ' ' + (block.moved ? positions.join(' → ') : positions.at(-1));
       card.append(heading,el('p',detail,'meta'),...block.fields.map(fieldRow));
       changes.append(card);
@@ -266,7 +291,7 @@ export function createVersionView(root, { t, language, handleError }) {
         const labels = titles.get(label) > 1 ? [label,record.item_key,w(state.publication)] : [label,w(state.publication)];
         if (record.archived) labels.push(w('archived'));
         else if (state.draft) labels.push(w('draft'));
-        return [versionKey(record),labels.join(' · ')];
+        return [selectionKey(record),labels.join(' · ')];
       });
       root.append(labelledSelect('item',w('page'),selected,options,selectPage));
     }

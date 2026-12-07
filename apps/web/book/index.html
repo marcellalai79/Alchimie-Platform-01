@@ -78,7 +78,7 @@ class Component extends DCLogic {
   applyLanguage(lang) {
     document.documentElement.lang = lang;
     document.title = COPY[lang].title;
-    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].intro;
+    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].intro || '';
     this.setState({ lang });
   }
   chooseLanguage(lang) {

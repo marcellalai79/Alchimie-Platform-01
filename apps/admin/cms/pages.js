@@ -1,21 +1,35 @@
 import { element as el } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
-import { publicMedia, uploadPhoto } from '../api.js';
+import { publicMedia, rpc, uploadPhoto } from '../api.js';
 import { richField, publicPreviewLinks } from '../rich-editor.js';
 import { plainText, safeRichHref } from '../rich-text.mjs';
-import { renderPageContent, safePageImage } from '../page-blocks.mjs';
+import { renderPageContent, safePageImage, validModuleKey } from '../page-blocks.mjs';
 import { createMediaLibrary } from '../media-library.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
+import { blockTree, moveBlock, subtreeIds } from '../block-tree.mjs';
 import { coverSources, fieldName, slug } from './cms-fields.js';
+import { blockStatus, publishedLayout } from './block-state.mjs';
 
-const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton' };
-const fields = { text:['body'], image:['alt','caption'], 'image-text':['alt','caption','body'], quote:['body','attribution'], button:['label','href'] };
+const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
+const fields = { text:['body'], image:['alt','caption'], 'image-text':['alt','caption','body'], quote:['body','attribution'], button:['label','href'], 'request-form':[] };
 const labels = { body:'pageText', alt:'pageAlt', caption:'pageCaption', attribution:'pageAttribution', label:'pageLinkLabel', href:'pageLinkUrl' };
 const max = { title:200, description:500, slug:80, body:20000, href:2048, alt:300, caption:300, label:300, attribution:300 };
 const locales = ['en','it'];
 const limit = 50;
-const actionIcons = { insert:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
+const actionIcons = { insert:'add', addChild:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
+const treeCopy = {
+  en:{
+    parent:'Parent block', child:'Add child block', children:'Child blocks', publish:'Publish block',
+    withdraw:'Withdraw block', withdrawBranch:'Withdraw block and children', root:'Page', absent:'Removed from the draft, still published',
+    first:'Publish the page first.', parentFirst:'Publish the parent block first.', moveFirst:'Publish the new parent’s move first.'
+  },
+  it:{
+    parent:'Blocco padre', child:'Aggiungi blocco figlio', children:'Blocchi figli', publish:'Pubblica blocco',
+    withdraw:'Ritira blocco', withdrawBranch:'Ritira il blocco e i suoi figli', root:'Pagina', absent:'Rimossi dalla bozza, ancora pubblicati',
+    first:'Pubblica prima la pagina.', parentFirst:'Pubblica prima il blocco padre.', moveFirst:'Pubblica prima lo spostamento del nuovo blocco padre.'
+  }
+};
 const hasImage = type => type === 'image' || type === 'image-text';
 
 function makeBlock(type) {
@@ -50,6 +64,7 @@ export function blockIssue(blocks) {
   for (const lang of locales) {
     for (const block of blocks) {
       if (block.type === 'section') continue;
+      if (block.type === 'request-form' && !validModuleKey(block.moduleKey)) return {id:block.id,field:'moduleKey',key:'pageModuleChoose'};
       if (hasImage(block.type) && !safePageImage(block.image)) return { lang, id:block.id, field:'image', key:'pageInvalidPhoto' };
       for (const key of fields[block.type]) {
         if (key === 'caption' || key === 'attribution') continue;
@@ -89,10 +104,11 @@ function choice(name, options, value) {
   return control;
 }
 
-export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, handleError, templateKind, nativeFields, onStructure, onUploads }) {
+export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, saveBlock, handleError, templateKind, nativeFields, onStructure, onUploads }) {
   const active = new Set();
   const uploads = new Map();
   const removed = [];
+  let moduleList;
   let template = 'simple', templateEditable = !row().revision;
   let autoAddress = !row().draft.slug, device = 'iphone', disposed = false;
   let currentForm, structure, controls, uploadState;
@@ -129,6 +145,45 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       updateButtons();
     });
     return field(label, input);
+  }
+
+  function modulePicker(block, changed) {
+    const wrap = el('div', undefined, 'page-module-picker');
+    const selector = choice('moduleKey', [], '');
+    const status = el('small', '', 'hint');
+    status.setAttribute('role','status');
+    const retry = actionButton(t('retry'),'refresh',load);
+    const manage = el('a',t('pageManageModules'),'brand-link');
+    manage.href = '#request-modules';
+    wrap.append(field(t('pageRequestForm'),selector),status,retry,manage);
+    selector.addEventListener('change', () => {
+      block.moduleKey = selector.value;
+      touch(); changed(); updateButtons();
+    });
+    async function load() {
+      retry.hidden = true; selector.disabled = true;
+      status.textContent = t('loading');
+      try {
+        moduleList ??= rpc('admin_list_request_modules').catch(error => { moduleList = undefined; throw error; });
+        const rows = await moduleList;
+        if (disposed) return;
+        const options = [['',t('pageModuleChoose')]];
+        for (const row of rows) {
+          const label = row.draft[language()]?.title || row.module_key;
+          options.push([row.module_key, row.published ? label : label + ' · ' + t('draft')]);
+        }
+        selector.replaceChildren(...options.map(([value,label]) => new Option(label,value)));
+        selector.value = block.moduleKey || '';
+        selector.disabled = !rows.length;
+        status.textContent = !rows.length ? t('pageNoModules') : t('pageModuleVisibility');
+      } catch (error) {
+        if (disposed) return;
+        status.textContent = t('requestFailed'); retry.hidden = false;
+        if (error.status === 401 || error.status === 403) handleError(error);
+      }
+    }
+    void load();
+    return wrap;
   }
 
   function photos(block, lang) {
@@ -222,30 +277,43 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
   function buildStructure() {
     const native = templateSections[templateKind] || [];
     const blocks = templateKind ? templateBlocks(doc(), templateKind) : doc().blocks;
-    const blockName = block => block.type === 'section' ? native.find(item => item.id === block.id)[language()] : t(types[block.type]);
+    const isPublished = publishedLayout(row().published,templateKind);
+    const published = isPublished ? (templateKind ? templateBlocks(row().published, templateKind) : row().published.blocks) : [];
+    const blockName = block => block.type === 'section' ? native.find(item => item.id === block.id)?.[language()] || block.id : t(types[block.type]);
     const lang = contentLanguage();
+    const copy = treeCopy[language()];
+    const pageTitle = () => ['page','article'].includes(row().kind) ? doc()[lang]?.title || t(row().kind) : t(templateKind || row().kind);
+    const siblingsOf = block => blocks.filter(other => (other.parentId || null) === (block.parentId || null));
     const section = el('section', undefined, 'page-composition');
     const heading = el('h2', t('pageBlocks'));
     const list = el('div', undefined, 'page-block-list');
+    list.setAttribute('role','list');
+    const rootNode = el('details', undefined, 'page-tree-root');
+    rootNode.open = true;
+    const rootName = el('summary');
+    const withdrawnDraft = el('section', undefined, 'page-unlisted-blocks');
     const entries = new Map();
     let dragging;
     const announce = el('p', '', 'hint');
     announce.setAttribute('role','status');
     const undo = actionButton(t('pageUndo'), 'undo', () => {
-      if (!removed.length || blocks.length >= limit) return;
-      const {block,index} = removed.pop();
-      if (blocks.some(existing => existing.id === block.id)) { sync(); return; }
-      blocks.splice(Math.min(index, blocks.length), 0, block);
-      refreshStructure(block.id);
+      if (!removed.length) return;
+      const {branch,beforeId} = removed.at(-1);
+      if (branch.length + blocks.length > limit || branch.some(block => blocks.some(existing => existing.id === block.id))) return;
+      removed.pop();
+      const before = blocks.findIndex(block => block.id === beforeId && (block.parentId ?? null) === (branch[0].parentId ?? null));
+      blocks.splice(before < 0 ? blocks.length : before, 0, ...branch);
+      refreshStructure(branch[0].id);
       announce.textContent = '';
     });
     undo.hidden = !removed.length;
     const palette = el('div', undefined, 'page-insert');
     const type = choice('addType', Object.entries(types).map(([id,key]) => [id,t(key)]), 'text');
-    let before = null;
+    let before = null, insertParent = null;
     const add = actionButton(t('pageAdd'), 'add', () => {
       if (blocks.length >= limit) { announce.textContent = t('pageLimit'); return; }
       const block = type.value.startsWith('section:') ? {type:'section', id:type.value.slice(8)} : makeBlock(type.value);
+      if (insertParent) block.parentId = insertParent;
       const index = before ? blocks.findIndex(item => item.id === before) : -1;
       blocks.splice(index < 0 ? blocks.length : index, 0, block);
       active.add(block.id);
@@ -253,24 +321,65 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       refreshStructure(block.id);
     }, 'secondary brand-button brand-button--secondary');
     palette.append(field(t('pageBlockType'), type), add);
-    function showPalette(node, nextId) {
+    function showPalette(node, nextId, parentId) {
       before = nextId || null;
+      insertParent = parentId || null;
       node.after(palette);
       type.focus();
+    }
+
+    function place(block, parentId, beforeId) {
+      const next = moveBlock(blocks, block.id, parentId || null, beforeId || null);
+      // Keep active field and upload handlers bound to their original draft objects.
+      const originals = new Map(blocks.map(item => [item.id,item]));
+      if (parentId) block.parentId = parentId; else delete block.parentId;
+      blocks.splice(0, blocks.length, ...next.map(item => originals.get(item.id)));
+      refreshStructure(block.id);
+      const siblings = siblingsOf(block);
+      announce.textContent = t('pagePosition', {type:blockName(block), position:siblings.indexOf(block)+1, total:siblings.length});
+    }
+
+    function publicationButton(action, block) {
+      const publishing = action === 'publish';
+      let label = copy.publish;
+      if (!publishing) label = published.some(item => item.parentId === block.id) ? copy.withdrawBranch : copy.withdraw;
+      const button = actionButton(label, publishing ? 'publishBlock' : 'withdrawBlock',
+        () => void saveBlock(action, block.id, templateKind || 'page'));
+      button.dataset.itemBlock = block.id;
+      return button;
+    }
+    function publicationIssue(block, liveBranch) {
+      if (!isPublished) return copy.first;
+      if (!block.parentId) return '';
+      if (!published.some(item => item.id === block.parentId)) return copy.parentFirst;
+      return liveBranch?.has(block.parentId) ? copy.moveFirst : '';
     }
 
     function buildEntry(block) {
       const entry = el('div', undefined, 'page-entry');
       entry.dataset.blockId = block.id;
       entry.dataset.blockType = block.type;
+      entry.setAttribute('role','listitem');
       const detail = el('details', undefined, 'page-block-details');
       detail.open = active.has(block.id);
       const summary = el('summary');
       const name = el('strong');
       const excerpt = el('span', '', 'meta');
-      summary.append(name, excerpt);
+      const state = el('span', '', 'page-node-state');
+      function updateState() {
+        state.textContent = t(blockStatus(block,doc(),row().published,blocks,published,native.find(section => section.id === block.id),templateKind));
+      }
+      summary.append(name, excerpt, state);
       const area = el('div', undefined, 'page-block-fields');
       const actions = el('div', undefined, 'actions page-block-actions');
+      const branch = el('details', undefined, 'page-branches');
+      branch.open = true;
+      const branchName = el('summary');
+      const children = el('div', undefined, 'page-block-children');
+      children.setAttribute('role','list');
+      branch.append(branchName, children);
+      const parent = choice('blockParent', [], '');
+      parent.addEventListener('change', () => place(block, parent.value, null));
       function index() { return blocks.indexOf(block); }
       const up = actionButton(t('pageUp'), 'up', () => move(-1));
       const down = actionButton(t('pageDown'), 'down', () => move(1));
@@ -288,7 +397,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         if (dragging?.pointer !== event.pointerId) return;
         const hovered = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-block-id]');
         dragging.target?.classList.remove('drag-target');
-        dragging.target = hovered !== entry && list.contains(hovered) ? hovered : null;
+        dragging.target = hovered && !entry.contains(hovered) && list.contains(hovered) ? hovered : null;
         dragging.target?.classList.add('drag-target');
         if (event.clientY < 56) window.scrollBy(0, -22);
         else if (event.clientY > window.innerHeight - 56) window.scrollBy(0, 22);
@@ -300,51 +409,71 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         entry.classList.remove('is-dragging');
         dragging = null;
         if (event.type === 'pointerup' && target) {
-          const to = blocks.findIndex(item => item.id === target.dataset.blockId);
-          if (to >= 0) move(to - index());
+          const other = blocks.find(item => item.id === target.dataset.blockId);
+          if (!other) return;
+          const siblings = siblingsOf(other);
+          const to = siblings.indexOf(other);
+          const from = siblings.indexOf(block);
+          const next = from >= 0 && from < to ? siblings[to + 1] : other;
+          place(block, other.parentId, next?.id);
         }
       };
       for (const event of ['pointerup','pointercancel','lostpointercapture']) handle.addEventListener(event, finishDrag);
       function move(by) {
-        const start = index(), destination = start + by;
-        if (destination < 0 || destination >= blocks.length) return;
-        blocks.splice(start, 1);
-        blocks.splice(destination, 0, block);
-        refreshStructure(block.id);
-        announce.textContent = t('pagePosition', { type:blockName(block), position:destination + 1, total:blocks.length });
+        const siblings = siblingsOf(block);
+        const start = siblings.indexOf(block);
+        if (!siblings[start + by]) return;
+        place(block, block.parentId, siblings[start + (by === -1 ? -1 : 2)]?.id);
       }
       const duplicate = actionButton(t('pageDuplicate'), 'duplicate', () => {
-        if (blocks.length >= limit) { announce.textContent = t('pageLimit'); return; }
-        const copy = structuredClone(block);
-        copy.id = crypto.randomUUID();
-        blocks.splice(index() + 1, 0, copy);
-        active.add(copy.id);
-        refreshStructure(copy.id);
+        const ids = subtreeIds(blocks, block.id);
+        if (blocks.length + ids.size > limit) { announce.textContent = t('pageLimit'); return; }
+        const copies = [block, ...blocks.filter(item => item !== block && ids.has(item.id))].map(item => structuredClone(item));
+        if (copies.some(item => item.type === 'section')) return;
+        const replacements = new Map(copies.map(item => [item.id, crypto.randomUUID()]));
+        for (const item of copies) {
+          item.id = replacements.get(item.id);
+          if (replacements.has(item.parentId)) item.parentId = replacements.get(item.parentId);
+        }
+        blocks.splice(index() + 1, 0, ...copies);
+        active.add(copies[0].id);
+        refreshStructure(copies[0].id);
       });
       const remove = actionButton(t('pageRemove'), 'remove', () => {
         const i = index();
-        blocks.splice(i, 1);
-        removed.push({block,index:i});
-        active.delete(block.id);
-        dropUpload(block.id);
+        const ids = subtreeIds(blocks, block.id);
+        if (native.some(item => item.required && ids.has(item.id))) return;
+        const branch = [block, ...blocks.filter(item => item !== block && ids.has(item.id))];
+        const siblings = siblingsOf(block);
+        const beforeId = siblings[siblings.indexOf(block)+1]?.id;
+        blocks.splice(0,blocks.length,...blocks.filter(item => !ids.has(item.id)));
+        removed.push({branch,beforeId});
+        for (const id of ids) { active.delete(id); dropUpload(id); }
         refreshStructure(blocks[Math.min(i,blocks.length - 1)]?.id);
         announce.textContent = t('pageBlockRemoved');
         undo.focus();
       });
+      const publish = publicationButton('publish',block);
+      const withdraw = publicationButton('unpublish',block);
+      const publicationHint = el('p', '', 'hint');
       actions.append(up, down);
       if (block.type !== 'section') actions.append(duplicate);
       if (!native.some(item => item.id === block.id && item.required)) actions.append(remove);
+      const addChild = actionButton(copy.child, 'addChild', () => showPalette(actions, null, block.id));
+      actions.append(addChild);
+      if (saveBlock) actions.append(publish,withdraw);
       function updateExcerpt() {
         const copy = block[lang] || {};
-        excerpt.textContent = plainText(copy.body || copy.alt || copy.label || '').trim().split(/\s+/).slice(0,10).join(' ');
+        excerpt.textContent = block.moduleKey || plainText(copy.body || copy.alt || copy.label || '').trim().split(/\s+/).slice(0,10).join(' ');
       }
       function mount() {
         if (area.childNodes.length) return;
-        area.append(actions);
+        area.append(field(copy.parent, parent), actions, publicationHint);
         if (block.type === 'section') {
           area.append(...nativeFields(native.find(section => section.id === block.id)));
           return;
         }
+        if (block.type === 'request-form') area.append(modulePicker(block,updateExcerpt));
         if (hasImage(block.type)) area.append(photos(block, lang));
         for (const key of fields[block.type]) {
           const label = t(labels[key]);
@@ -361,35 +490,88 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       });
       if (detail.open) mount();
       detail.append(summary, area);
-      const insert = actionButton(t('pageInsert'), 'insert', () => showPalette(entry, blocks[index() + 1]?.id));
-      entry.append(handle, detail, insert);
+      const insert = actionButton(t('pageInsert'), 'insert', () => {
+        const siblings = siblingsOf(block);
+        showPalette(entry, siblings[siblings.indexOf(block) + 1]?.id, block.parentId);
+      });
+      entry.append(handle, detail, insert, branch);
       updateExcerpt();
-      return {entry, detail, name, summary, up, down, mount};
+      function update(position, all, siblingIndex, siblingCount, childCount) {
+        updateState();
+        name.textContent = position + '. ' + blockName(block);
+        branch.hidden = !childCount;
+        branchName.textContent = copy.children + ' (' + childCount + ')';
+        up.disabled = siblingIndex === 0;
+        down.disabled = siblingIndex === siblingCount - 1;
+        const ids = subtreeIds(blocks, block.id);
+        const nativeChild = native.some(item => ids.has(item.id));
+        duplicate.disabled = nativeChild || blocks.length + ids.size > limit;
+        remove.disabled = native.some(item => item.required && ids.has(item.id));
+        addChild.disabled = blocks.length >= limit;
+        parent.replaceChildren();
+        for (const [id,label] of [['',pageTitle()], ...all]) {
+          if (ids.has(id)) continue;
+          const option = el('option',label);
+          option.value = id; parent.append(option);
+        }
+        parent.value = block.parentId || '';
+        const live = published.some(item => item.id === block.id);
+        const publishIssue = publicationIssue(block, live ? subtreeIds(published,block.id) : null);
+        publish.disabled = Boolean(publishIssue);
+        withdraw.hidden = !live;
+        publicationHint.textContent = publishIssue;
+        publicationHint.hidden = !saveBlock || !publicationHint.textContent;
+        publish.title = publishIssue;
+        const context = position + '. ' + blockName(block);
+        for (const button of [publish, withdraw]) button.setAttribute('aria-label',button.textContent + ' · ' + context);
+      }
+      return {entry, detail, branch, children, name, summary, mount, update, updateState, parent};
     }
     function sync() {
-      let cursor = list.firstElementChild;
-      for (const block of blocks) {
-        let view = entries.get(block.id);
-        if (!view) { view = buildEntry(block); entries.set(block.id, view); }
-        if (view.entry !== cursor) list.insertBefore(view.entry, cursor);
-        cursor = view.entry.nextElementSibling;
+      const positions = new Map();
+      const tree = blockTree(blocks);
+      function layOut(nodes, container, prefix) {
+        let cursor = container.firstElementChild;
+        nodes.forEach(({block, children, depth}, index) => {
+          let view = entries.get(block.id);
+          if (!view) { view = buildEntry(block); entries.set(block.id, view); }
+          if (view.entry !== cursor) container.insertBefore(view.entry, cursor);
+          const number = prefix + (index + 1);
+          positions.set(block.id, { number, index, total:nodes.length, children:children.length });
+          view.entry.toggleAttribute('data-deep',depth >= 3);
+          layOut(children,view.children,number + '.');
+          cursor = view.entry.nextElementSibling;
+        });
       }
+      layOut(tree,list,'');
       for (const [id,view] of entries) if (!blocks.some(block => block.id === id)) {
         view.entry.remove(); entries.delete(id); uploadState.delete(id);
       }
-      blocks.forEach((block, i) => {
-        const view = entries.get(block.id);
-        view.name.textContent = (i + 1) + '. ' + blockName(block);
-        view.up.disabled = i === 0;
-        view.down.disabled = i === blocks.length - 1;
-      });
+      const blockById = new Map(blocks.map(block => [block.id,block]));
+      const all = [...positions].map(([id,{number}]) => [id,number + '. ' + blockName(blockById.get(id))]);
+      for (const [id,pos] of positions) entries.get(id).update(pos.number,all,pos.index,pos.total,pos.children);
+      rootName.textContent = copy.root + ' · ' + pageTitle();
+      withdrawnDraft.replaceChildren();
+      const missing = published.filter(block => !blockById.has(block.id));
+      withdrawnDraft.hidden = !missing.length || !saveBlock;
+      if (!withdrawnDraft.hidden) {
+        withdrawnDraft.append(el('h3',copy.absent));
+        for (const block of missing) {
+          const line = el('div', undefined, 'actions');
+          const button = publicationButton('unpublish',block);
+          const excerpt = plainText(block[lang]?.body || block[lang]?.label || block[lang]?.alt || '').trim().slice(0,75);
+          line.append(el('span', [blockName(block),excerpt].filter(Boolean).join(' · ')),button);
+          withdrawnDraft.append(line);
+        }
+      }
       for (const option of type.querySelectorAll('[data-native]')) option.remove();
       for (const section of native.filter(section => !blocks.some(block => block.id === section.id))) {
         const option = el('option',section[language()]);
         option.value = 'section:' + section.id; option.dataset.native = ''; type.append(option);
       }
       undo.hidden = !removed.length;
-      undo.disabled = blocks.length >= limit;
+      const restore = removed.at(-1)?.branch || [];
+      undo.disabled = blocks.length + restore.length > limit || restore.some(item => blockById.has(item.id));
       add.disabled = blocks.length >= limit;
     }
     function refreshStructure(focusId) {
@@ -397,18 +579,29 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       touch();
       onStructure?.();
       before = null;
+      insertParent = null;
       section.append(palette);
       sync(); updateButtons();
       (entries.get(focusId)?.summary || type).focus();
     }
-    const beforeFirst = actionButton(t('pageInsert'), 'insert', () => showPalette(beforeFirst, blocks[0]?.id));
+    const beforeFirst = actionButton(t('pageInsert'), 'insert', () => showPalette(beforeFirst, blocks.find(block => !block.parentId)?.id));
     const status = el('div', undefined, 'page-block-status'); status.append(announce, undo);
-    section.append(heading, beforeFirst, list, status, palette);
+    rootNode.append(rootName,beforeFirst,list);
+    section.append(heading, rootNode, status, palette, withdrawnDraft);
+    for (const event of ['input','change']) section.addEventListener(event, e => {
+      entries.get(e.target.closest('[data-block-id]')?.dataset.blockId)?.updateState();
+    });
     sync();
-    return {section, show(id) {
+    return {section, updateTitle() {
+      rootName.textContent = copy.root + ' · ' + pageTitle();
+      for (const view of entries.values()) if (view.parent.options[0]) view.parent.options[0].textContent = pageTitle();
+    }, show(id) {
       const view = entries.get(id);
       if (!view) return;
+      rootNode.open = true;
+      for (let ancestor = view.entry.parentElement.closest('.page-branches'); ancestor; ancestor = ancestor.parentElement.closest('.page-branches')) ancestor.open = true;
       active.add(id); view.detail.open = true; view.mount();
+      return view.summary;
     }};
   }
 
@@ -444,6 +637,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       if (autoAddress && !addressInput.readOnly) { page.slug = slug(page.en.title || page.it.title || ''); addressInput.value = page.slug; updatePath(); }
       const heading = currentForm.closest('#cms')?.querySelector('.section-head h1');
       if (heading) heading.textContent = page[lang].title || page[language()].title || t('unnamedPage');
+      structure?.updateTitle();
     });
     settings.append(controls.template, title, editField(page[lang], 'description', t('pageDescription'), lang), address);
     const menu = el('input'); menu.type = 'checkbox'; menu.name = 'showInMenu'; menu.checked = page.showInMenu === true;
@@ -452,8 +646,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     settings.append(menuLabel);
     structure = buildStructure();
     const actions = el('div', undefined, 'editor-actions');
-    const options = [['draft','saveDraft'],['publish','publishCms']];
-    if (row().published) options.push(['unpublish','unpublishCms']);
+    const options = [['draft','saveDraft'],['publish','publishPage']];
+    if (row().published) options.push(['unpublish','withdrawPage']);
     options.push(['archive','archivePage']);
     for (const [act,key] of options) {
       const style = act === 'publish' ? 'primary brand-button' : 'secondary brand-button brand-button--secondary';
@@ -473,7 +667,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const toggles = el('div', undefined, 'languages book-devices');
     toggles.setAttribute('role','group'); toggles.setAttribute('aria-label', displayName('bookPreview'));
     const canvas = el('div', undefined, 'book-screen');
-    canvas.innerHTML = renderPageContent(doc(), lang, { imageUrl:(path, block) => coverSources(path, uploads.get(block.id)?.url)[0] });
+    canvas.innerHTML = renderPageContent(doc(), lang, { preview:true, imageUrl:(path, block) => coverSources(path, uploads.get(block.id)?.url)[0] });
     const byId = new Map(doc().blocks.map(block => [block.id,block]));
     for (const img of canvas.querySelectorAll('img')) {
       const block = byId.get(img.closest('[data-block-id]').dataset.blockId);
@@ -506,6 +700,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     }
   }
   return {edit,preview,showIssue,preparePublication,settle,
+    focusBlock(id) { structure?.show(id)?.focus(); },
     composition(form) {
       currentForm = form; uploadState = new Map();
       structure = buildStructure();

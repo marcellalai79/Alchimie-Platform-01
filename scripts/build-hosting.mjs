@@ -4,11 +4,13 @@ import { promisify } from 'node:util';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
+import { buildAdminHelp } from './hosting/admin-help.mjs';
 import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
 import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from '../apps/web/journal/render.mjs';
 import { buildEditorialPages } from '../apps/web/pages/render.mjs';
 import { buildLegal } from '../apps/web/legal/render.mjs';
+import { publishedSections } from './hosting/public-sections.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,6 +35,7 @@ const webFiles = {
   'catalog/catalog.js': 'catalog/catalog.js',
   'alchimie-catalog.js': 'catalog/alchimie-catalog.js',
   'alchimie-submissions.js': 'forms/alchimie-submissions.js',
+  'request-modules.js': 'forms/request-modules.js',
   'site-nav.js': 'navigation/site-nav.js',
   'analytics/analytics.js': 'analytics/analytics.js',
   'analytics/analytics.css': 'analytics/analytics.css',
@@ -150,9 +153,12 @@ async function buildPublic(staging, config) {
   const { entries, contentRevision, bookRevision, cmsVersions } = process.argv.includes('--sync-cms')
     ? await readPublishedContent(config)
     : await readInitialContent();
+  const availability = publishedSections(entries);
+  const routes = {home:'/', journal:'/journal/', offers:'/offers/', book:'/book/'};
+  const withdrawnRoutes = Object.keys(routes).filter(kind => !availability[kind]).map(kind => routes[kind]);
   if (process.argv.includes('--sync-media')) {
     const { revision, files } = await syncPublishedMedia(staging, config);
-    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision, cmsVersions };
+    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision, cmsVersions, withdrawnRoutes };
     await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
     console.log('Prepared ' + files.length + ' images from web-media.');
   } else {
@@ -163,7 +169,7 @@ async function buildPublic(staging, config) {
     }
   }
   await checkEditorialMedia(staging, entries);
-  const cover = photo(entries.find(entry => entry.kind === 'book').document.image);
+  const cover = availability.book ? photo(entries.find(entry => entry.kind === 'book').document.image) : {};
   if (process.argv.includes('--sync-media') && cover.src && !cover.srcset) {
     const url = new URL(cover.src, 'https://alchimiejourney.com');
     if (url.origin === 'https://alchimiejourney.com' && url.pathname.startsWith('/media/')) {
@@ -185,7 +191,13 @@ async function buildPublic(staging, config) {
   await buildJournal(staging, entries);
   const editorialSlugs = await buildEditorialPages(staging, entries);
   await buildLegal(staging);
-  await buildNavigation(staging, editorialSlugs, entries.filter(row => row.kind === 'page' && row.document.showInMenu === true).map(row => row.document));
+  await buildNavigation(staging, editorialSlugs, entries);
+  // Refresh offline pages on publication and remove withdrawn URLs from the install list.
+  const publicSections = Object.values(routes).filter(route => !withdrawnRoutes.includes(route));
+  const workerPath = join(staging, 'sw.js');
+  const worker = await readFile(workerPath, 'utf8');
+  await writeFile(workerPath, worker.replace('__CMS_REVISION__',contentRevision)
+    .replace('[/* cms-sections */]', JSON.stringify(publicSections)));
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
@@ -207,7 +219,7 @@ async function buildAdmin(staging) {
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
     'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js', 'cms/pages.js',
-    'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
+    'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
     'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js',
@@ -215,6 +227,9 @@ async function buildAdmin(staging) {
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
+  await buildAdminHelp(staging, join(root, 'docs/help'));
+  await copyAsset(staging, 'cms-tree.mjs', 'supabase/functions/_shared/cms-tree.mjs');
+  await copyAsset(staging, 'block-tree.mjs', 'supabase/functions/_shared/block-tree.mjs');
   await copyAsset(staging, 'page-links.mjs', 'supabase/functions/_shared/page-links.mjs');
   await copyAsset(staging, 'template-sections.mjs', 'supabase/functions/_shared/template-sections.mjs');
   await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');

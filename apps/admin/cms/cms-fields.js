@@ -1,6 +1,7 @@
 import { publicMedia, storagePhotoUrl } from '../api.js';
 
 const fieldNames = {
+  moduleKey: ['Request form', 'Modulo di richiesta'],
   title: ['Title', 'Titolo'], sub: ['Subtitle', 'Sottotitolo'],
   lede: ['Introduction', 'Introduzione'], desc: ['Full description', 'Descrizione completa'],
   facts: ['Offer details', 'Dettagli della proposta'], factLabel: ['Detail', 'Dettaglio'], factValue: ['Value', 'Valore'],
@@ -53,6 +54,9 @@ const fieldNames = {
   founderLabel: ['Founder section label', 'Etichetta della sezione fondatrice'], quote: ['Quotation', 'Citazione'], quoteAttr: ['Quotation attribution', 'Attribuzione della citazione'],
   consultLink: ['Consultation link', 'Link alla consulenza'], closeLabel: ['Invitation label', 'Etichetta dell’invito'],
   closeTitleA: ['Invitation heading opening', 'Prima parte del titolo dell’invito'], closeTitleB: ['Invitation heading ending', 'Seconda parte del titolo dell’invito'],
+  journalTitle: ['Journal title','Titolo del Journal'], journalDescription: ['Journal description','Descrizione del Journal'],
+  journalOrder: ['Journal menu order','Ordine del Journal nel menu'], treeParent: ['Parent item','Elemento padre'],
+  parentId: ['Parent block','Blocco padre'],
   closeDek: ['Invitation text', 'Testo dell’invito'], closeCta: ['Contact button', 'Pulsante di contatto'],
   phone: ['Phone field label', 'Etichetta del telefono'], season: ['Season field label', 'Etichetta della stagione'], guests: ['Party field label', 'Etichetta del gruppo'],
   seasons: ['Season options', 'Opzioni di stagione'], guestOpts: ['Party options', 'Opzioni di gruppo'], option: ['Option', 'Opzione'],

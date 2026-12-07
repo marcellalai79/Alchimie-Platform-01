@@ -28,7 +28,9 @@ test('existing pages compose native actions and bilingual blocks in the publishe
       }
     }
     if (kind === 'book') {
-      slots.splice(1,0,slots.splice(slots.findIndex(slot => slot.id === 'purchase'),1)[0]);
+      // The purchase lives under the heading even though it is last in the array.
+      const purchase = slots.splice(slots.findIndex(slot => slot.id === 'purchase'),1)[0];
+      slots.push({...purchase, parentId:'heading'});
       slots.splice(slots.findIndex(slot => slot.id === 'author'),1);
     }
     slots.unshift({type:'quote',id:'added-'+kind,en:{body:'New '+kind+' {{ t.heading }} __CMS_LITERAL__'},it:{body:'Nuovo '+kind+' <script>'}});

@@ -13,7 +13,7 @@
 (() => {
   const url = new URL(location.href);
   const legacySection = url.searchParams.get('section');
-  if (legacySection === 'home' || legacySection === 'journal') {
+  if (legacySection === 'home' || (legacySection === 'journal' && !document.documentElement.dataset.journalWithdrawn)) {
     url.pathname = legacySection === 'journal' ? '/journal/' : '/';
     url.searchParams.delete('section');
     history.replaceState(null, '', url.href);
@@ -153,7 +153,7 @@
     </section>
     <!--/first-->
     <!--first:journal--><section class="alc-journal">
-      <h1><!--cms:navJournal--></h1>
+      <h1><!--cms:journalTitle--></h1>
       <!--cms:articles-->
     </section><!--/first-->
 </div>
@@ -269,7 +269,7 @@
 <!--part:journal-->
 <section class="alc-journal">
     <sc-if value="{{ isHome }}"><h2>{{ t.journalMeta }}</h2></sc-if>
-    <sc-if value="{{ isJournal }}"><h1>{{ t.navJournal }}</h1></sc-if>
+    <sc-if value="{{ isJournal }}"><h1>{{ t.journalTitle }}</h1></sc-if>
     <sc-for list="{{ articles }}" as="article">
       <article>
         <img loading="lazy" decoding="async" sc-camel-src="{{ article.image }}" alt="{{ article.photo }}">
@@ -348,8 +348,8 @@ class Component extends DCLogic {
 
   componentDidMount() {
     const t = COPY[this.state.lang];
-    document.title = this.state.route === 'journal' ? t.navJournal + ' · Alchimie' : t.pageTitle || 'Alchimie — ' + t.h1a + t.h1b;
-    document.querySelector('meta[name="description"]').content = this.state.route === 'journal' ? t.journalMeta : t.metaDescription || t.heroDek;
+    document.title = this.state.route === 'journal' ? (t.journalTitle || 'Journal') + ' · Alchimie' : t.pageTitle || (t.h1a ? 'Alchimie — ' + t.h1a + (t.h1b || '') : 'Alchimie');
+    document.querySelector('meta[name="description"]').content = (this.state.route === 'journal' ? t.journalDescription : t.metaDescription || t.heroDek) || '';
     const entry = document.getElementById('first-view');
     if (entry) {
       const current = entry.contains(document.activeElement) ? document.activeElement : null;
@@ -377,10 +377,10 @@ class Component extends DCLogic {
     const journalUrl = '/journal/?lang=' + lang;
     const navItems = [
       { label:'Home', href:'/?lang=' + lang },
-      { label:'Alchimie Offers', href:offersUrl },
+      ...(CMS.available.offers ? [{ label:'Alchimie Offers', href:offersUrl }] : []),
       ...(this.state.hasCatalog ? [{ label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
-      { label:t.navJournal, href:journalUrl },
-      { label:t.bookNav, href:bookUrl },
+      ...(CMS.available.journal ? [{ label:t.navJournal, href:journalUrl }] : []),
+      ...(CMS.available.book ? [{ label:t.bookNav, href:bookUrl }] : []),
     ];
     const offerings = CMS.offers[lang].map(offer => ({
         ...offer, action:'offer-' + offer.id,

@@ -20,7 +20,15 @@
   lang = lang === 'it' ? 'it' : 'en';
   document.documentElement.lang = lang;
   const italian = lang === 'it';
-  header.querySelector('.site-brand').setAttribute('aria-label', italian ? 'Alchimie, pagina iniziale' : 'Alchimie home');
+  const brand = header.querySelector('.site-brand');
+  brand.setAttribute('aria-label', brand.dataset?.menuEn ? 'Alchimie' : italian ? 'Alchimie, pagina iniziale' : 'Alchimie home');
+  if (header.dataset.section === 'journal') {
+    const edition = document.querySelector('.journal-standalone > [lang="' + lang + '"]');
+    if (edition?.dataset?.journalTitle) {
+      document.title = edition.dataset.journalTitle + ' · Alchimie';
+      document.querySelector('meta[name="description"]').content = edition.dataset.journalDescription;
+    }
+  }
   header.querySelector('.site-links').setAttribute('aria-label', italian ? 'Navigazione principale' : 'Main navigation');
   header.querySelector('.site-languages').setAttribute('aria-label', italian ? 'Lingua' : 'Language');
   for (const link of header.querySelectorAll('[data-site-link]')) {
@@ -31,12 +39,19 @@
   for (const link of header.querySelectorAll('[data-page-link]')) {
     link.href = '/p/' + lang + '/' + link.dataset.pageLink + '/';
   }
-  const menu = header.querySelector('.site-page-menu');
-  if (menu) {
+  for (const link of header.querySelectorAll('[data-menu-en]')) {
+    link.href = italian ? link.dataset.menuIt : link.dataset.menuEn;
+  }
+  const menus = Array.from(header.querySelectorAll('.site-page-menu'));
+  if (menus.length) {
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+      if (event.key !== 'Escape') return;
+      const menu = event.target.closest?.('.site-page-menu[open]') || menus.find(item => item.open);
+      if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
     });
-    document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+    document.addEventListener('click', event => {
+      for (const menu of menus) if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
   }
   for (const link of header.querySelectorAll('[data-language]')) {
     const code = link.dataset.language;

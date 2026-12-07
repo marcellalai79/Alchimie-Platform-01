@@ -1,4 +1,5 @@
 import { canonicalJson } from './book-revision.mjs';
+import { publishedLayout, stationaryIds } from './block-state.mjs';
 
 export const versionKey = row => row.kind + '/' + row.item_key;
 
@@ -9,33 +10,45 @@ export function readVersionIndex(manifest) {
   return versions;
 }
 
-export function editionState(row, index) {
+const routes = {home:'/',journal:'/journal/',book:'/book/',offers:'/offers/'};
+
+export function layoutDocument(doc, layout) {
+  if (!publishedLayout(doc,layout)) return null;
+  if (layout === 'journal') {
+    const journal = {journalOrder:doc.journalOrder ?? 20, journalBlocks:doc.journalBlocks};
+    for (const lang of ['en','it']) journal[lang] = {
+      journalTitle:doc[lang]?.journalTitle ?? doc[lang]?.navJournal,
+      journalDescription:doc[lang]?.journalDescription ?? doc[lang]?.journalMeta
+    };
+    return journal;
+  }
+  if (layout !== 'home') return doc;
+  const home = {...doc};
+  for (const field of ['journalOrder','journalBlocks','journalWithdrawn','homeWithdrawn']) delete home[field];
+  for (const lang of ['en','it']) {
+    home[lang] = {...doc[lang]};
+    delete home[lang].journalTitle; delete home[lang].journalDescription;
+  }
+  return home;
+}
+
+export function hiddenEdition(edition, layout) {
+  return edition.withdrawn || (layout === 'home' && edition.homeWithdrawn) ||
+    (layout === 'journal' && edition.journalWithdrawn) || false;
+}
+
+export function editionState(row, index, withdrawnRoutes = []) {
+  const layout = row.layout || row.kind;
   const live = index === null ? undefined : index[versionKey(row)] ?? null;
-  const draft = canonicalJson(row.draft) !== canonicalJson(row.published);
+  const published = layoutDocument(row.published, layout);
+  const draft = canonicalJson(layoutDocument(row.draft,layout)) !== canonicalJson(published);
   let publication;
   if (live === undefined) publication = 'unknown';
-  else if (row.published) publication = row.publication_version === live ? 'live' : 'pending';
+  else if (published) publication = row.publication_version === live ? 'live' : 'pending';
+  else if (row.published && (live === row.publication_version || withdrawnRoutes.includes(routes[layout]))) publication = 'absent';
   else if (live !== null) publication = 'pendingRemoval';
   else publication = 'absent';
   return { live, draft, publication };
-}
-
-// An insertion shifts the following indexes without moving those blocks. Find
-// an ordered subsequence shared by both lists to identify actual reorderings.
-function stationaryIds(left, right) {
-  const grid = Array.from({length: left.length + 1}, () => new Uint16Array(right.length + 1));
-  for (let i = left.length - 1; i >= 0; i--) {
-    for (let j = right.length - 1; j >= 0; j--) {
-      grid[i][j] = left[i] === right[j] ? 1 + grid[i + 1][j + 1] : Math.max(grid[i + 1][j], grid[i][j + 1]);
-    }
-  }
-  const ids = new Set();
-  for (let i = 0, j = 0; i < left.length && j < right.length;) {
-    if (left[i] === right[j]) { ids.add(left[i]); i++; j++; }
-    else if (grid[i + 1][j] >= grid[i][j + 1]) i++;
-    else j++;
-  }
-  return ids;
 }
 
 const blockFields = new Set(['blocks','journalBlocks']);
@@ -54,24 +67,35 @@ function fieldChanges(before, after, lang, path = [], changes = []) {
 }
 
 function blocksById(blocks) {
-  return new Map(blocks.map((block, position) => [block.id, { block, position: position + 1 }]));
+  const groups = new Map(), entries = new Map();
+  for (const block of blocks) {
+    const parent = block.parentId ?? null;
+    if (!groups.has(parent)) groups.set(parent,[]);
+    const position = groups.get(parent).push(block.id);
+    entries.set(block.id,{block,parent,position});
+  }
+  return {groups,entries};
 }
 
 export function compareDocuments(before, after, lang) {
   const fields = fieldChanges(before, after, lang);
   const blocks = [];
   for (const group of blockFields) {
-    const left = blocksById(before?.[group] ?? []);
-    const right = blocksById(after?.[group] ?? []);
-    const stationary = stationaryIds([...left.keys()], [...right.keys()]);
+    const {entries:left,groups:previous} = blocksById(before?.[group] ?? []);
+    const {entries:right,groups:currentGroups} = blocksById(after?.[group] ?? []);
+    const stationary = new Set();
+    for (const [parent,ids] of previous) {
+      for (const id of stationaryIds(ids,currentGroups.get(parent) ?? [])) stationary.add(id);
+    }
     for (const id of new Set([...right.keys(), ...left.keys()])) {
       const first = left.get(id), second = right.get(id);
       const old = first?.block, current = second?.block;
-      const items = fieldChanges(old, current, lang).filter(change => change.path[0] !== 'id' && change.path[0] !== 'type');
+      const items = fieldChanges(old, current, lang).filter(change => !['id','type','parentId'].includes(change.path[0]));
       const added = !first, removed = !second;
       const moved = !added && !removed && !stationary.has(id);
       if (added || removed || moved || items.length || old.type !== current.type) {
         blocks.push({ id, group, type: current?.type || old.type, before: first?.position, after: second?.position,
+          beforeParent:first?.parent, afterParent:second?.parent,
           added, removed, moved, modified: !added && !removed && (items.length > 0 || old.type !== current.type), fields: items });
       }
     }

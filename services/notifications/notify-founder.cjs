@@ -36,7 +36,8 @@ const claim = `
   )
   select row_to_json(details) from (
     select s.request_id, s.source, s.created_at at time zone 'UTC' as created_utc,
-      s.offer_id, s.edition_id, s.lang, s.email, s.name, s.phone, s.message, s.season, s.party_size, s.consent
+      s.offer_id, s.edition_id, s.lang, s.email, s.name, s.phone, s.message, s.season, s.party_size, s.consent,
+      s.module_title, s.module_answers
     from leased join alchimie_private.form_submissions s using (request_id)
   ) details;`;
 
@@ -49,6 +50,14 @@ function emailPayload(form, from, to) {
   const lines = Object.entries(labels)
     .filter(([key]) => form[key] != null)
     .map(([key, label]) => label + ': ' + form[key]);
+  if (form.source === 'Module') {
+    lines.push('Request form: ' + form.module_title[form.lang]);
+    for (const answer of form.module_answers) {
+      const value = typeof answer.value === 'boolean' ? (answer.value ? 'Yes' : 'No') :
+        answer.option?.[form.lang] ?? answer.value;
+      lines.push(answer[form.lang].label + ': ' + value);
+    }
+  }
   return { from, to: [to], subject: 'Alchimie | ' + form.source + ' | ' + form.request_id, text: lines.join('\n') };
 }
 

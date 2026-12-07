@@ -1,4 +1,5 @@
 import { richHtml, safeRichHref } from './rich-text.mjs';
+import { orderedBlocks } from './block-tree.mjs';
 
 const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
 const escape = text => typeof text === 'string' ? text.replace(/[&<>"']/g, char => entities[char]) : '';
@@ -14,49 +15,66 @@ export function safePageImage(path) {
   } catch { return null; }
 }
 
+export function validModuleKey(value) {
+  return typeof value === 'string' && value.length <= 96 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+}
+
 // The caller may resolve a validated local path to a pending upload in admin.
-// Publication uses the stored path and the same markup as the draft preview.
-export function renderPageBlocks(blocks, lang, { imageUrl = path => path, fallback = false } = {}) {
+export function renderPageBlock(block, lang, { imageUrl = path => path, lazy = false, allowLink = () => true, preview = false, layout = 'page' } = {}) {
+  const text = block[lang] || {};
+  const prose = () => `<div class="cms-prose">${richHtml(text.body || '', { media:false })}</div>`;
+  let content;
+  let classes = 'page-block page-' + block.type;
+  switch (block.type) {
+    case 'request-form': {
+      if (!validModuleKey(block.moduleKey)) return '';
+      if (preview) {
+        content = escape(lang === 'it' ? 'Modulo di richiesta' : 'Request form') + ' · ' + escape(block.moduleKey);
+        break;
+      }
+      return `<alchimie-request-form class="${classes}" data-layout="${escape(layout)}" lang="${lang}" data-block-id="${escape(block.id)}" data-module-key="${escape(block.moduleKey)}" hidden></alchimie-request-form>`;
+    }
+    case 'text': content = prose(); break;
+    case 'quote': {
+      const credit = text.attribution ? `<figcaption>${escape(text.attribution)}</figcaption>` : '';
+      content = `<figure><blockquote>${prose()}</blockquote>${credit}</figure>`;
+      break;
+    }
+    case 'image':
+    case 'image-text': {
+      const path = safePageImage(block.image);
+      const src = imageUrl(path, block);
+      const image = src ? `<img src="${escape(src)}" alt="${escape(text.alt)}" decoding="async"${lazy ? ' loading="lazy"' : ''}>` : '';
+      const caption = text.caption ? `<figcaption>${escape(text.caption)}</figcaption>` : '';
+      content = `<figure>${image}${caption}</figure>` + (block.type === 'image-text' ? prose() : '');
+      classes += block.size === 'medium' ? ' page-medium' : ' page-large';
+      if (block.fit === 'cover') classes += ' page-crop';
+      break;
+    }
+    case 'button': {
+      const href = safeRichHref(text.href);
+      if (!href || !text.label?.trim() || !allowLink(href)) return '';
+      content = `<a class="brand-button" href="${escape(href)}">${escape(text.label)}</a>`;
+      break;
+    }
+    default: return '';
+  }
+  return `<div class="${classes}" data-block-id="${escape(block.id)}">${content}</div>`;
+}
+
+export function renderPageBlocks(blocks, lang, { imageUrl, allowLink, fallbackAction, fallback = false, preview = false } = {}) {
   if (!['en','it'].includes(lang)) throw new TypeError('Unknown page language');
   const sections = [];
   let hasAction = false;
-  for (const block of blocks) {
-    const text = block[lang] || {};
-    const prose = () => `<div class="cms-prose">${richHtml(text.body || '', { media:false })}</div>`;
-    let content;
-    let classes = 'page-block page-' + block.type;
-    switch (block.type) {
-      case 'text': content = prose(); break;
-      case 'quote': {
-        const credit = text.attribution ? `<figcaption>${escape(text.attribution)}</figcaption>` : '';
-        content = `<figure><blockquote>${prose()}</blockquote>${credit}</figure>`;
-        break;
-      }
-      case 'image':
-      case 'image-text': {
-        const path = safePageImage(block.image);
-        const src = imageUrl(path, block);
-        const image = src ? `<img src="${escape(src)}" alt="${escape(text.alt)}" decoding="async"${sections.length ? ' loading="lazy"' : ''}>` : '';
-        const caption = text.caption ? `<figcaption>${escape(text.caption)}</figcaption>` : '';
-        content = `<figure>${image}${caption}</figure>` + (block.type === 'image-text' ? prose() : '');
-        classes += block.size === 'medium' ? ' page-medium' : ' page-large';
-        if (block.fit === 'cover') classes += ' page-crop';
-        break;
-      }
-      case 'button': {
-        const href = safeRichHref(text.href);
-        if (!href || !text.label?.trim()) continue;
-        hasAction = true;
-        content = `<a class="brand-button" href="${escape(href)}">${escape(text.label)}</a>`;
-        break;
-      }
-      default: continue;
-    }
-    sections.push(`<div class="${classes}" data-block-id="${escape(block.id)}">${content}</div>`);
+  for (const block of orderedBlocks(blocks)) {
+    const content = renderPageBlock(block, lang, { imageUrl, allowLink, lazy: sections.length > 0, preview });
+    if (!content) continue;
+    sections.push(content);
+    if (block.type === 'button') hasAction = true;
   }
-  if (fallback && !hasAction) {
-    const label = lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers';
-    sections.push(`<div class="page-block page-button"><a class="brand-button" href="/offers/?lang=${lang}">${label}</a></div>`);
+  if (fallback && !hasAction && blocks.length) {
+    const action = fallbackAction || { href:'/offers/?lang=' + lang, label:lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers' };
+    sections.push(`<div class="page-block page-button"><a class="brand-button" href="${escape(action.href)}">${escape(action.label)}</a></div>`);
   }
   return sections.join('\n');
 }

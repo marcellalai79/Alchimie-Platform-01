@@ -38,6 +38,21 @@ test('page markup shares draft layout, validates photos and supplies a local act
   assert.match(renderPageContent(doc, 'it'), /href="\/offers\/\?lang=it"/);
 });
 
+test('a request block exposes only its published lookup key and its admin preview is inert', async () => {
+  const { renderPageBlocks } = await import('../supabase/functions/_shared/page-blocks.mjs');
+  const block = {id:'stay', type:'request-form', moduleKey:'retreat-visit', en:{}, it:{}};
+  for (const lang of ['en','it']) {
+    const markup = renderPageBlocks([block], lang);
+    assert.match(markup, /<alchimie-request-form\b/);
+    assert.ok(markup.includes(`lang="${lang}" data-block-id="stay" data-module-key="retreat-visit" hidden`));
+    assert.doesNotMatch(markup, /<form|<input/);
+    const preview = renderPageBlocks([block], lang, {preview:true});
+    assert.ok(preview.includes(lang === 'it' ? 'Modulo di richiesta · retreat-visit' : 'Request form · retreat-visit'));
+    assert.doesNotMatch(preview, /alchimie-request-form|<form|<input/);
+  }
+  assert.equal(renderPageBlocks([{...block, moduleKey:'" onload="bad'}], 'en'), '');
+});
+
 test('each published page builds both translated routes and disappears from the next public release after withdrawal', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'alchimie-pages-'));
   t.after(() => rm(dir, { recursive:true, force:true }));
@@ -59,6 +74,7 @@ test('each published page builds both translated routes and disappears from the 
     });
   }
   const row = { kind:'page', item_key:'page-123', document:doc };
+  doc.blocks.push({ id:'visit', type:'request-form', moduleKey:'retreat-visit', en:{}, it:{} });
   const second = { kind:'page', item_key:'page-456', document:sample() };
   doc.showInMenu = true;
   second.document.slug = 'a-second-page';
@@ -78,6 +94,9 @@ test('each published page builds both translated routes and disappears from the 
     const page = await readFile(join(release, path, 'index.html'), 'utf8');
     assert.ok(page.includes(`<html lang="${lang}">`));
     assert.ok(page.includes(`<main>${renderPageContent(doc, lang)}</main>`));
+    for (const src of ['alchimie-submissions.js','request-modules.js']) {
+      assert.equal(page.split(`src="/${src}"`).length, 2);
+    }
     assert.ok(page.includes(`rel="canonical" href="https://alchimiejourney.com${path}"`));
     for (const code of ['en','it']) assert.match(page, new RegExp(`<a data-language="${code}"[^>]+href="/p/${code}/${doc.slug}/"`));
     assert.ok(page.includes('data-section="page"') && page.includes('class="site-legal"'));
@@ -93,6 +112,102 @@ test('each published page builds both translated routes and disappears from the 
   await assert.rejects(readFile(join(release, 'p/en', doc.slug, 'index.html')), { code:'ENOENT' });
   await assert.rejects(readFile(join(release, 'p/it', doc.slug, 'index.html')), { code:'ENOENT' });
   assert.match(await readFile(join(release, 'book/index.html'), 'utf8'), /data-book-action/);
+
+  const home = entries.find(entry => entry.kind === 'home').document;
+  const article = entries.find(entry => entry.kind === 'article').document;
+  const publicFile = route => readFile(join(release,route,'index.html'),'utf8');
+  await t.test('withdrawing individual native slots preserves their independent siblings', async () => {
+    const {templateBlocks} = await import('../supabase/functions/_shared/template-sections.mjs');
+    const book = entries.find(entry => entry.kind === 'book').document;
+    const offers = entries.find(entry => entry.kind === 'offers').document;
+    const omit = (item, kind, slots) => templateBlocks(item,kind).filter(block => !slots.includes(block.id));
+    try {
+      home.blocks = omit(home,'home',['hero']);
+      home.journalBlocks = omit(home,'journal',['stories']);
+      offers.blocks = omit(offers,'offers',['listing']);
+      book.blocks = omit(book,'book',['heading','purchase']);
+      await build([]);
+      const base = await publicFile('');
+      assert.doesNotMatch(base,/<section class="alc-cover|<link rel="preload"[^>]+as="image"/);
+      assert.match(base,/<section id="conversation"/);
+      const journal = await publicFile('journal');
+      assert.match(journal,/<div class="journal-first"><\/div>/);
+      const offerPage = await publicFile('offers');
+      assert.doesNotMatch(offerPage,/<article class="offer-card"/);
+      assert.match(offerPage,/data-offer-id="earth-to-heart" data-offer-mode="enquire"/);
+      const bookPage = await publicFile('book');
+      assert.match(bookPage,/<div class="book-intro">/);
+      assert.doesNotMatch(bookPage,/<h1>|data-book-action="buy"|data-book-action="retreat"/);
+    } finally {
+      delete home.blocks; delete home.journalBlocks; delete offers.blocks; delete book.blocks;
+    }
+  });
+  await t.test('withdrawing every block keeps only the published page shell', async () => {
+    const book = entries.find(entry => entry.kind === 'book').document;
+    const offers = entries.find(entry => entry.kind === 'offers').document;
+    const items = [home,book,offers,article,second.document];
+    const originals = items.map(item => structuredClone(item));
+    try {
+      for (const item of items) item.blocks = [];
+      home.journalBlocks = [];
+      home.en.heroDek = 'Redacted hero prose';
+      offers.en.dek = 'Redacted Offers lede';
+      book.en.heading = 'Redacted book heading';
+      book.en.buy = 'Redacted Amazon label';
+      // Publication may have already removed the localized native fields.
+      delete article.en.opening; delete article.it.opening;
+      delete article.en.closing; delete article.it.closing;
+      await build([second]);
+      const base = await publicFile('');
+      const firstPaint = html => html.slice(html.indexOf('<body>'), html.indexOf('<x-dc>'));
+      assert.doesNotMatch(base,/Redacted hero prose|<section class="alc-cover|<link rel="preload"[^>]+as="image"/);
+      assert.doesNotMatch(firstPaint(await publicFile('journal')),/<section class="alc-journal"/);
+      assert.doesNotMatch(await publicFile('offers'), /Redacted Offers lede|<article class="offer-card"/);
+      assert.doesNotMatch(await publicFile('book'), /Redacted book heading|Redacted Amazon label|data-book-action="buy"/);
+      const story = await publicFile(article.en.path);
+      assert.match(story,/<main><article><\/article><\/main>/);
+      const page = await publicFile('/p/it/' + second.document.slug);
+      assert.doesNotMatch(page,/<div class="page-block page-/);
+    } finally {
+      items.forEach((item,index) => {
+        for (const key of Object.keys(item)) delete item[key];
+        Object.assign(item,originals[index]);
+      });
+    }
+  });
+  home.homeWithdrawn = true;
+  home.en.h1a = 'Private Home heading';
+  home.en.journalTitle = 'Public Journal heading';
+  home.en.journalDescription = 'Published Journal description';
+  home.it.journalTitle = 'Titolo pubblico';
+  await build([]);
+  await assert.rejects(publicFile(''), {code:'ENOENT'});
+  const journal = await publicFile('journal');
+  assert.match(journal, /<title>Public Journal heading · Alchimie<\/title>/);
+  assert.match(journal, /<meta name="description" content="Published Journal description">/);
+  assert.ok(journal.includes('Titolo pubblico') && journal.includes(article.it.path));
+  assert.doesNotMatch(journal,/Private Home heading|data-site-link="home"|id="cms-data"/);
+
+  home.homeWithdrawn = false;
+  home.journalWithdrawn = true;
+  await build([]);
+  await assert.rejects(publicFile('journal'), {code:'ENOENT'});
+  const justHome = await publicFile('');
+  assert.match(justHome,/Private Home heading/);
+  assert.doesNotMatch(justHome,/Public Journal heading|Published Journal description|data-site-link="journal"|href="\/journal\/(?:[?#"][^"]*)?"/);
+  assert.ok((await publicFile(article.en.path)).includes('rel="alternate"'));
+
+  home.homeWithdrawn = true;
+  for (const kind of ['book','offers']) entries.find(entry => entry.kind === kind).document = {withdrawn:true,en:{},it:{}};
+  await build([second]);
+  for (const route of ['', 'book','offers','journal']) await assert.rejects(publicFile(route), {code:'ENOENT'});
+  for (const lang of ['en','it']) {
+    for (const route of [article[lang].path, '/p/' + lang + '/' + second.document.slug + '/']) {
+      const independent = await publicFile(route);
+      assert.match(independent,/href="mailto:info@alchimiejourney.com"/);
+      assert.doesNotMatch(independent,/<a\b[^>]*href="\/(?:book\/|offers\/|journal\/)?(?:[?#][^"]*)?"/);
+    }
+  }
 });
 
 test('a withdrawn page clears the offline copy on the first online 404 or 410', async () => {

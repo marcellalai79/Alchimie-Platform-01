@@ -8,6 +8,24 @@ const editableFields = {
   phone: ['phone', 'tel', 40], season: ['season', 'text', 80], party_size: ['party', 'text', 80],
 };
 
+export function submissionType(row, t) {
+  const lang = document.documentElement.lang;
+  return row.module_title?.[lang] || row.module_title?.[row.lang] || row.module_key || t(row.source);
+}
+
+export function moduleAnswers(row, t) {
+  if (!row.module_answers?.length) return null;
+  const lang = document.documentElement.lang;
+  const answers = element('dl', undefined, 'details module-answers');
+  for (const answer of row.module_answers) {
+    const label = answer[lang]?.label || answer[row.lang]?.label || answer.id;
+    const value = typeof answer.value === 'boolean' ? t(answer.value ? 'yes' : 'no') :
+      answer.option?.[lang] || answer.option?.[row.lang] || answer.value;
+    answers.append(element('dt',label),element('dd',value));
+  }
+  return answers;
+}
+
 function fieldsFor(source) {
   const fields = ['email', 'lang'];
   if (source !== 'Newsletter') fields.push('name', 'message');
@@ -46,7 +64,7 @@ export function createSubmissionEditor(root, { t, dateText, feedback, handleErro
     if (pending) return;
     if (remove) {
       const message = t('confirmDeleteSubmission', {
-        type: t(original.source), email: original.email, date: dateText(original.created_at)
+        type: submissionType(original,t), email: original.email, date: dateText(original.created_at)
       });
       const note = original.source === 'Newsletter' ? '\n\n' + t('deleteNewsletterRegistration') : '';
       if (!window.confirm(message + note)) return;
@@ -88,7 +106,7 @@ export function createSubmissionEditor(root, { t, dateText, feedback, handleErro
     back.type = 'button';
     back.addEventListener('click', () => { if (canLeave()) leave(); });
     header.append(title, back);
-    const context = element('p', [t(original.source), dateText(original.created_at)].join(' · '), 'meta submission-editor-meta');
+    const context = element('p', [submissionType(original,t), dateText(original.created_at)].join(' · '), 'meta submission-editor-meta');
     const form = element('form', undefined, 'mail-form');
     form.id = 'submission-form';
     if (original.source === 'Newsletter') form.append(element('p', t('newsletterRecordHint'), 'hint'));
@@ -131,7 +149,10 @@ export function createSubmissionEditor(root, { t, dateText, feedback, handleErro
     actions.append(save, del);
     form.append(actions);
     form.addEventListener('submit', event => { event.preventDefault(); void commit(false); });
-    root.replaceChildren(header, context, form);
+    root.replaceChildren(header, context);
+    const answers = moduleAnswers(original,t);
+    if (answers) root.append(answers);
+    root.append(form);
     if (pending) for (const control of [back, ...form.elements]) control.disabled = true;
   }
 
@@ -148,7 +169,7 @@ export function submissionRow(row, t, dateText) {
     title.append(element('span', t('newSubmission'), 'submission-new'));
   }
   summary.append(title);
-  summary.append(element('span', [t(row.source), dateText(row.created_at)].filter(Boolean).join(' · '), 'meta summary-meta'));
+  summary.append(element('span', [submissionType(row,t), dateText(row.created_at)].filter(Boolean).join(' · '), 'meta summary-meta'));
   const info = element('dl', undefined, 'details');
   const offer = Object.values(window.AlchimieOffers || {}).find(entry => entry.id === row.offer_id);
   const fields = [
@@ -166,5 +187,7 @@ export function submissionRow(row, t, dateText) {
     info.append(element('dt', t(label)), description);
   }
   details.append(summary, info);
+  const answers = moduleAnswers(row,t);
+  if (answers) details.append(answers);
   return details;
 }

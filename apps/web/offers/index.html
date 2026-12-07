@@ -239,7 +239,7 @@ class Component extends DCLogic {
     this.listing.addEventListener('click', this.handleOfferClick);
     const lang = this.lang();
     document.title = COPY[lang].pageTitle;
-    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek;
+    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek || '';
     this.followOfferLink();
   }
   componentWillUnmount() {
@@ -249,14 +249,15 @@ class Component extends DCLogic {
     const offerIndex = OFFERS[this.lang()].findIndex(offer => '#' + offer.id === window.location.hash);
     if (offerIndex < 0) return;
     const section = document.getElementById(OFFERS[this.lang()][offerIndex].id);
-    if (!section) return;
+    const invitation = this.listing.querySelector('.alc-' + this.lang() + ' [data-offer-id]');
+    if (!section && !invitation) return;
     const params = new URLSearchParams(location.search);
     const langSelector = '.alc-' + this.lang();
     if (params.get('waitlist') === '1' && (this.props.showWaitlist ?? true)) {
-      this.open(offerIndex, 'wait', section.querySelector('.offer-waitlist' + langSelector));
+      this.open(offerIndex, 'wait', section?.querySelector('.offer-waitlist' + langSelector) || invitation);
     } else if (params.get('enquire') === '1') {
-      this.open(offerIndex, 'enquire', section.querySelector('.offer-enquiry' + langSelector));
-    } else {
+      this.open(offerIndex, 'enquire', section?.querySelector('.offer-enquiry' + langSelector) || invitation);
+    } else if (section) {
       section.querySelector('.offer-details').open = true;
     }
   }

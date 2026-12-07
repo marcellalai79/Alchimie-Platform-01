@@ -1,4 +1,4 @@
-import { templateBlocks, renderTemplateBlock } from '../template-sections.mjs';
+import { orderedTemplateBlocks, renderTemplateBlock } from '../template-sections.mjs';
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
 import { coverSources } from './cms-fields.js';
@@ -31,10 +31,10 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   retreatActions.append(retreat);
   const native = {heading:title, cover:photo, intro, author, purchase:actions, retreat:hasRetreat ? retreatActions : null};
   function layout() {
-    const nodes = templateBlocks(draft,'book').map(block => {
+    const nodes = orderedTemplateBlocks(draft,'book').map(block => {
       if (block.type === 'section') return native[block.id];
       const section = el('div');
-      section.innerHTML = renderTemplateBlock(block,lang,{imageUrl});
+      section.innerHTML = renderTemplateBlock(block,lang,{imageUrl,preview:true});
       return section.firstElementChild;
     });
     page.replaceChildren(...nodes.filter(Boolean));

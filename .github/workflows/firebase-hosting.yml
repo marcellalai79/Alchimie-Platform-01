@@ -97,15 +97,31 @@ jobs:
             shared_styles+=("${font#dist/hosting/}")
           done
           public_files=(
-            index.html offers/index.html book/index.html journal/index.html catalog/index.html
+            catalog/index.html
             legal/index.html legal/it/index.html legal/legal.css catalog/catalog.css
             "${shared_styles[@]}"
-            'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
-            'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
             site-nav.css site-nav.js legacy-route.js sw.js
             analytics/analytics.js analytics/analytics.css analytics/actions.js analytics/frame.html
-            catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json rich-text.mjs
+            catalog/catalog.js alchimie-catalog.js alchimie-config.js alchimie-submissions.js request-modules.js media-release.json rich-text.mjs
           )
+          for page in index.html offers/index.html book/index.html journal/index.html; do
+            if [[ -f dist/hosting/$page ]]; then
+              public_files+=("$page")
+            else
+              route="/${page%index.html}"
+              jq -e --arg route "$route" '.withdrawnRoutes | index($route) != null' dist/hosting/media-release.json > /dev/null
+              for attempt in 1 2 3 4 5; do
+                status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' \
+                  "https://alchimie-platform-01.web.app$route?release=$GITHUB_SHA&attempt=$attempt") || status=000
+                if [[ "$status" == 404 || "$status" == 410 ]]; then break; fi
+                sleep 3
+              done
+              [[ "$status" == 404 || "$status" == 410 ]] || { echo "::error::Withheld page $page returned $status"; exit 1; }
+            fi
+          done
+          for alias in dist/hosting/*.dc.html; do
+            public_files+=("${alias#dist/hosting/}")
+          done
           # Every rendered translation in this release must be served, even when
           # the initial article has been withdrawn or the Journal is empty.
           for article in dist/hosting/{journal,p}/{en,it}/*/index.html; do
@@ -121,7 +137,7 @@ jobs:
             while IFS= read -r -d '' module; do
               check_file https://alchimie-platform-back.web.app dist/admin "${module#dist/admin/}"
             done < <(find dist/admin -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
-            for file in index.html styles.css mail/email-editor.css brand.css "${shared_styles[@]}"; do
+            for file in index.html help/{en,it}/{people,agents}.md styles.css mail/email-editor.css brand.css "${shared_styles[@]}"; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

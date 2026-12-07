@@ -1,0 +1,48 @@
+# Using the Alchimie panel
+
+Open the section you need to update the website, reply to a visitor or send a campaign.
+
+## Sign in
+
+1. Open `back.alchimiejourney.com`, choose **EN**, enter the email and password for your authorised account, then select **Sign in**.
+2. On your first invitation, follow the link and choose **Save password**. To recover your password, choose **Set or reset your password**, then **Send password link**.
+3. On a phone, tap **Menu** for navigation. **EN** and **IT** at the top change the panel language.
+
+## Find a page or a block
+
+1. Open [Content](https://back.alchimiejourney.com/#cms) under **Editorial CMS**. Select the triangle ▸ to the left of a page to see its children. For example, expand **Journal** to see its articles and the blocks on its landing page.
+2. Choose **Edit** on the row for the page or block you want. To create a page, choose **New page**.
+3. Use **English** and **Italiano** in the editor to review both translations. **Save draft** keeps your edits for the next publication.
+
+## Move, publish or withdraw content
+
+1. To move an editorial page, open **Position in the site** and choose its **Parent**. Lower numbers appear first. **After** and **Before** identify the neighbouring pages.
+2. To move a block, change its **Parent block**, or use **Move up** and **Move down** among blocks at the same level. Its children move with it in both languages. Choose **Add child block** to insert a block underneath it.
+3. Once the page and parent block are published, use **Publish block** to update just that block. To withdraw it, choose **Withdraw block** or **Withdraw block and children**. Drafts on other branches stay private.
+4. **Publish whole page** publishes the entire draft in both languages, including individually withdrawn blocks still in the draft. **Withdraw whole page** withdraws the page and keeps its draft. For an editorial page, review the affected links and choose an optional destination for the old address before confirming.
+
+## Check which edition visitors can see
+
+1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Absent from the website** after withdrawal.
+2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
+
+## Add a request form to a page
+
+1. If you want an automatic reply, open [Courtesy replies](https://back.alchimiejourney.com/#courtesy), choose **Create template** and select **Custom request form** as the reply type. Enter the language, name, subject and message, then choose **Save template**. You can also reuse an existing template in the same language.
+2. In [Request forms](https://back.alchimiejourney.com/#request-modules), choose **Create form**. Enter the EN and IT titles and an optional description. Use **Add field** for short text, long text, a dropdown list or a checkbox. Translate each label and option, select **Required field** where needed and arrange the fields in order. Each form already includes an optional name, a required email address and consent to be contacted.
+3. Under **Courtesy email**, choose a template for each language or select **No courtesy email**. Choose **Publish form**. In [Content](https://back.alchimiejourney.com/#cms), open the page, add a **Request form** block, select the form and publish the block or page.
+4. **Publish form** updates all pages that use it. **Withdraw form** withdraws it everywhere. To remove it from one page, use **Withdraw block**.
+
+## Read and reply to a submission
+
+Open [Form submissions](https://back.alchimiejourney.com/#inbox). Choose **Request form** in the **Form** filter to find custom form submissions. Open a submission to see contact details and answers. Choose **Reply and history** to check earlier replies, then **Write a reply** for a personal response. Check the address and message with **Review before sending**, then choose **Confirm and send reply**.
+
+## Publish a place in the catalogue
+
+In [Catalogue](https://back.alchimiejourney.com/#catalogue), choose **New place**. Enter the name and complete the location, description and founder’s personal note in EN and IT. Add the property’s HTTPS link and confirm the partner agreement. Set **Catalogue status** to **Published** and choose **Save place**. The public catalogue updates immediately. To withdraw a place, set it back to **Draft** and save.
+
+## Prepare and send a campaign
+
+1. Open [Newsletter subscribers](https://back.alchimiejourney.com/#subscribers) to find an address or add a subscriber who has agreed to receive the newsletter. Before adding someone who enquired about a retreat, check their newsletter consent.
+2. In [Distribution lists](https://back.alchimiejourney.com/#distribution-lists), choose **Create a list**, then enter a name and language. An automatic list includes current and future subscribers matching its filter. For a smaller group, select the recipients manually, then choose **Save list**.
+3. Open [Campaign history](https://back.alchimiejourney.com/#campaigns), choose **New campaign** and enter the list, subject and message. Choose **Review before sending**, check the content and recipient count, then choose **Confirm and send campaign**. The message enters the sending queue. Use **Refresh** in the history to check its progress.

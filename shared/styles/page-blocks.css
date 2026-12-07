@@ -33,6 +33,19 @@ body.editorial-page { margin: 0; background: var(--paper); }
 }
 .page-blocks.template-block { padding-block: clamp(1.25rem, 3%, 2.5rem); }
 .page-blocks.template-block .page-block { margin-block-start: 0; }
+.template-block:has(> alchimie-request-form[hidden]), alchimie-request-form[hidden] { display: none; }
+.page-request-form { display: block; }
+.page-request-form h2 { margin: 0 0 .55rem; font: 500 var(--heading-reading)/1.15 var(--font-display); }
+.page-request-form form { display: grid; gap: 1rem; margin-block-start: 1.5rem; max-width: 39rem; font: 400 1rem/1.5 var(--font-body); }
+.page-request-form label { display: grid; gap: .35rem; min-width: 0; }
+.page-request-form .request-check { display: flex; align-items: baseline; gap: .65rem; }
+.page-request-form input[type=checkbox] { flex: 0 0 auto; accent-color: var(--accent); }
+.page-request-form :is(textarea, select, input.brand-field) { width: 100%; min-width: 0; }
+.page-request-form textarea { min-height: 6rem; resize: vertical; }
+.page-request-form :is(button, a) { justify-self: start; }
+.page-request-form > button { margin: .75rem .75rem .75rem 0; }
+.page-request-form [role=alert]:empty { display: none; }
+.page-request-form [aria-invalid=true] { border-color: var(--accent); }
 .template-note { max-width: 46rem; margin-inline: auto; padding: clamp(2.5rem, 7vw, 6rem) var(--gutter); text-align: center; }
 .template-note h2 { font: 500 var(--heading-section)/1.08 var(--font-display); }
 .template-note .cms-prose { margin: 1.25rem auto; }

@@ -1,12 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { html } from '../../../scripts/hosting/cms-pages.mjs';
-import { renderPageContent, safePageImage } from '../../../supabase/functions/_shared/page-blocks.mjs';
+import { renderPageContent, safePageImage, validModuleKey } from '../../../supabase/functions/_shared/page-blocks.mjs';
 import { safeRichHref } from '../../../supabase/functions/_shared/rich-text.mjs';
+import { availableAction, linkAvailable, publishedTargets, sectionOf } from '../../../scripts/hosting/public-sections.mjs';
 
 const languages = ['en', 'it'];
 const required = {
-  text: ['body'], image: ['alt'], 'image-text': ['body','alt'], quote: ['body'], button: ['label','href']
+  text: ['body'], image: ['alt'], 'image-text': ['body','alt'], quote: ['body'], button: ['label','href'], 'request-form': []
 };
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -14,7 +15,7 @@ function validatePage(doc) {
   if (doc?.schemaVersion !== 1 || typeof doc.slug !== 'string' || doc.slug.length > 80 || !slugPattern.test(doc.slug)) {
     throw new Error('Unsupported page or invalid page route');
   }
-  if (!Array.isArray(doc.blocks) || !doc.blocks.length) throw new Error('Page has no blocks: ' + doc.slug);
+  if (!Array.isArray(doc.blocks)) throw new Error('Page has no block list: ' + doc.slug);
   function requireText(copy, keys, scope) {
     for (const key of keys) {
       if (typeof copy?.[key] !== 'string' || !copy[key].trim()) throw new Error(`Missing ${scope}.${key} in ${doc.slug}`);
@@ -27,6 +28,7 @@ function validatePage(doc) {
       throw new Error('Invalid or duplicate page block in ' + doc.slug);
     }
     ids.add(block.id);
+    if (block.type === 'request-form' && !validModuleKey(block.moduleKey)) throw new Error('Invalid request module in ' + doc.slug);
     if (['image', 'image-text'].includes(block.type) && !safePageImage(block.image)) throw new Error('Invalid page image in ' + doc.slug);
     for (const lang of languages) {
       requireText(block[lang], required[block.type], `${block.id}.${lang}`);
@@ -39,6 +41,7 @@ function validatePage(doc) {
 }
 
 export async function buildEditorialPages(directory, entries) {
+  const available = publishedTargets(entries);
   const pages = entries.filter(row => row.kind === 'page');
   const slugs = new Set();
   for (const { document } of pages) {
@@ -48,6 +51,7 @@ export async function buildEditorialPages(directory, entries) {
     const alternates = languages.map(code => `<link rel="alternate" hreflang="${code}" href="https://alchimiejourney.com/p/${code}/${document.slug}/">`).join('\n');
     for (const lang of languages) {
       const target = join(directory, 'p', lang, document.slug);
+      const targetPath = '/p/' + lang + '/' + document.slug + '/';
       const markup = `<!doctype html>
 <html lang="${lang}"><head>
 <meta charset="utf-8">
@@ -59,7 +63,7 @@ ${alternates}
 <link rel="icon" href="/assets/icon-192.png">
 </head><body class="editorial-page">
 <!-- alchimie-site-nav:page -->
-<main>${renderPageContent(document, lang)}</main>
+<main>${renderPageContent(document, lang, { allowLink:href => linkAvailable(href, available, targetPath), fallbackAction:availableAction(available,lang) })}</main>
 </body></html>\n`;
       await mkdir(target, { recursive:true });
       await writeFile(join(target, 'index.html'), markup);
@@ -71,12 +75,13 @@ ${alternates}
       throw new Error('Invalid retired page address');
     occupied.add(document.slug);
     for (const lang of languages) {
-      const href = document[lang]?.href;
+      const saved = document[lang]?.href;
       const sections = ['/', '/book/', '/journal/', '/offers/'].map(path => path + '?lang=' + lang);
-      if (!sections.includes(href) && ![...slugs].some(slug => href === '/p/' + lang + '/' + slug + '/'))
+      if (!sections.includes(saved) && ![...slugs].some(slug => saved === '/p/' + lang + '/' + slug + '/'))
         throw new Error('Invalid retired page destination');
+      if (available[sectionOf(saved)] === false) continue;
       const target = join(directory, 'p', lang, document.slug);
-      const escaped = html(href);
+      const escaped = html(saved);
       const label = lang === 'en' ? 'Continue to the new page' : 'Continua alla nuova pagina';
       const markup = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://alchimiejourney.com${escaped}"><noscript><meta http-equiv="refresh" content="0;url=${escaped}"></noscript><title>${label} · Alchimie</title></head><body data-destination="${escaped}"><main><a href="${escaped}">${label}</a></main><script src="/legacy-route.js"></script></body></html>\n`;
       await mkdir(target, {recursive:true});

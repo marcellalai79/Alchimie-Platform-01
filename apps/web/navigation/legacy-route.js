@@ -6,7 +6,7 @@
   url.pathname = destination.pathname;
   for (const [key, value] of destination.searchParams) url.searchParams.set(key, value);
   if (path === '/' && (section === 'home' || section === 'journal')) {
-    url.pathname = section === 'journal' ? '/journal/' : '/';
+    url.pathname = section === 'journal' && !document.body.dataset.journalWithdrawn ? '/journal/' : '/';
     url.searchParams.delete('section');
   }
   location.replace(url.href);

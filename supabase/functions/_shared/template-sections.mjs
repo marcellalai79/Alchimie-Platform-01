@@ -1,6 +1,7 @@
 import { plainText, richHtml } from './rich-text.mjs';
-import { renderPageBlocks } from './page-blocks.mjs';
+import { renderPageBlock } from './page-blocks.mjs';
 import { renderJournalClosing } from './journal-closing.mjs';
+import { orderedBlocks } from './block-tree.mjs';
 
 // Fields continue to live in their original EN/IT documents. A missing block
 // list represents the edition's original layout, independently for each draft.
@@ -21,7 +22,7 @@ export const templateSections = {
     section('conversation','The Conversation','The Conversation',['consultTitle','consultSummary'],true),
     section('journal','Journal stories','Storie del Journal',['journalMeta'])
   ],
-  journal: [section('stories','Published stories','Storie pubblicate',['navJournal'],true)],
+  journal: [section('stories','Published stories','Storie pubblicate',['journalTitle','journalDescription'],true)],
   offers: [
     section('intro','Introduction','Introduzione',['titleA','titleB','dek'],true),
     section('listing','Published offers and reservations','Proposte pubblicate e prenotazioni',[],true),
@@ -38,7 +39,25 @@ export const templateSections = {
 
 export const templateBlockKey = kind => kind === 'journal' ? 'journalBlocks' : 'blocks';
 export function templateBlocks(document, kind) {
-  return document[templateBlockKey(kind)] ?? templateSections[kind].map(({id}) => ({type:'section', id}));
+  const key = templateBlockKey(kind);
+  return Object.hasOwn(document, key) ? document[key] : templateSections[kind].map(({id}) => ({type:'section', id}));
+}
+
+// Iterate only the supplied edition. A published list can omit draft blocks or
+// native sections, while older editions with no list still use the seed layout.
+export function orderedTemplateBlocks(document, kind) {
+  return orderedBlocks(templateBlocks(document, kind));
+}
+
+export function hasNativeSection(document, kind, id) {
+  return templateBlocks(document, kind).some(block => block.type === 'section' && block.id === id);
+}
+
+export function journalCopy(copy) {
+  return {
+    journalTitle: copy.journalTitle || copy.navJournal,
+    journalDescription: copy.journalDescription || copy.journalMeta
+  };
 }
 
 const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
@@ -48,12 +67,12 @@ const prose = value => '<div class="cms-prose">' + richHtml(value || '', {media:
 const link = (href, label) => '<a class="brand-link" href="' + escape(href) + '">' + plain(label) + '</a>';
 
 export function renderTemplateBlock(block, lang, options) {
-  return '<div class="page-blocks template-block">' + renderPageBlocks([block], lang, options) + '</div>';
+  return '<div class="page-blocks template-block">' + renderPageBlock(block, lang, options) + '</div>';
 }
 
 // Also used by the CMS draft preview. It receives the related published offers
 // and articles so their stable identifiers, titles and available actions agree.
-export function renderNativeSection(kind, id, doc, lang, { offers = [], articles = [], imageUrl = url => url } = {}) {
+export function renderNativeSection(kind, id, doc, lang, { offers = [], articles = [], imageUrl = url => url, journalAction } = {}) {
   const t = doc[lang] || {};
   const url = '/offers/?lang=' + lang;
   const figure = (path, alt, lazy = true) => {
@@ -70,7 +89,7 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], articles
   }
   if (id === 'stories' && kind === 'journal' || id === 'journal' && kind === 'home') {
     const heading = kind === 'journal' ? 'h1' : 'h2';
-    return '<section class="alc-journal"><'+heading+'>' + plain(kind === 'journal' ? t.navJournal : t.journalMeta) + '</'+heading+'>' +
+    return '<section class="alc-journal"><'+heading+'>' + plain(kind === 'journal' ? journalCopy(t).journalTitle : t.journalMeta) + '</'+heading+'>' +
       articles.map(({document:a}) => '<article>' + figure(a.image,a[lang].photo) + '<div><h2 class="alc-story-title">' + link(a[lang].path,a[lang].title) + '</h2><p>' + plain(a[lang].description) + '</p></div></article>').join('') + '</section>';
   }
   if (kind === 'offers') {
@@ -88,7 +107,10 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], articles
     if (id === 'lead') return '<div class="lead'+(doc.image ? '' : ' without-photo')+'"><div><h1>'+plain(t.title)+'</h1><p>'+plain(t.description)+'</p></div>'+figure(doc.image,t.photo,false)+'</div>';
     if (id === 'opening') return prose(t.opening);
     if (id === 'sections') return (t.sections || []).map(([title,body]) => '<section><h2>'+plain(title)+'</h2>'+prose(body)+'</section>').join('');
-    if (id === 'closing') return '<footer><div class="cms-prose">'+renderJournalClosing(t.closing || '')+'</div><a href="/journal/?lang='+lang+'">'+(lang === 'it' ? 'Torna al Journal' : 'Back to the Journal')+'</a></footer>';
+    if (id === 'closing') {
+      const action = journalAction || { href:'/journal/?lang='+lang, label:lang === 'it' ? 'Torna al Journal' : 'Back to the Journal' };
+      return '<footer><div class="cms-prose">'+renderJournalClosing(t.closing || '')+'</div><a href="'+escape(action.href)+'">'+escape(action.label)+'</a></footer>';
+    }
   }
   return '';
 }
