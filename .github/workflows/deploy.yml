@@ -112,6 +112,14 @@ jobs:
             bash scripts/ci/deploy-cms-publish.sh
           fi
 
+      - name: Capture pending editorial changes before Hosting starts
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "${SUPABASE_DB_URL:?Missing production database connection}" -X -v ON_ERROR_STOP=1 -v run="$GITHUB_RUN_ID" <<'SQL'
+          select alchimie_private.begin_cms_build(:'run');
+          SQL
+
   mail:
     name: Deploy outbound mail to Supabase
     needs: supabase
@@ -153,6 +161,22 @@ jobs:
     uses: ./.github/workflows/firebase-hosting.yml
     with:
       sync_media: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_media }}
+
+  record_publication:
+    name: Record verified publication for the editor
+    needs: [supabase, firebase]
+    if: always() && needs.supabase.result == 'success'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Update the CMS after Hosting verification
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VERIFIED: ${{ needs.firebase.result == 'success' }}
+        run: |
+          psql "${SUPABASE_DB_URL:?Missing production database connection}" -X -v ON_ERROR_STOP=1 -v run="$GITHUB_RUN_ID" -v ok="$VERIFIED" <<'SQL'
+          select alchimie_private.finish_cms_build(:'run', :'ok'::boolean);
+          SQL
 
   report_dispatch_failure:
     name: Expose failed CMS publications for retry

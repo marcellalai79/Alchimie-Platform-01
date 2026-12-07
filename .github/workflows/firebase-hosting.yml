@@ -51,15 +51,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/check-release.sh
 
-      - name: Capture the pending editorial changes
-        id: capture
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -v run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" <<'SQL'
-          select alchimie_private.begin_cms_build(:'run');
-          SQL
-
       - name: Build and deploy the production site
         id: deploy
         env:
@@ -133,13 +124,3 @@ jobs:
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi
-
-      - name: Record verified publication for the editor
-        if: always() && steps.capture.outcome == 'success'
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          VERIFIED: ${{ job.status == 'success' }}
-        run: |
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -v run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -v ok="$VERIFIED" <<'SQL'
-          select alchimie_private.finish_cms_build(:'run', :'ok'::boolean);
-          SQL
