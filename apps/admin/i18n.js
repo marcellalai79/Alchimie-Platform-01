@@ -79,7 +79,7 @@ const labels = {
   restoredPage: ['Page restored as a draft.', 'Pagina ripristinata come bozza.'],
   confirmArchivePage: ['Move this saved page to the trash and withdraw it from the website?', 'Vuoi spostare la pagina salvata nel cestino e ritirarla dal sito?'],
   pageShowInMenu: ['Show in the main menu', 'Mostra nel menu principale'],
-  journal: ['Journal', 'Journal'],
+  journal: ['Journal', 'Journal'], journalIndex: ['Journal index', 'Indice del Journal'],
   pageWithdrawReview: ['Withdraw this page?', 'Ritirare questa pagina?'],
   pageAffectedLinks: ['Menu entries, editorial links and redirects that point to this page', 'Voci di menu, link editoriali e reindirizzamenti che portano a questa pagina'],
   pageMenuAffected: ['Main menu in English and Italian', 'Menu principale in inglese e in italiano'],

@@ -1,10 +1,11 @@
 import { element as el } from '../dom.js';
+import { withActionIcon } from '../action-icon.js';
 import { publicMedia, uploadPhoto } from '../api.js';
 import { richField, publicPreviewLinks } from '../rich-editor.js';
 import { plainText, safeRichHref } from '../rich-text.mjs';
 import { renderPageContent, safePageImage } from '../page-blocks.mjs';
 import { createMediaLibrary } from '../media-library.js';
-import { createPreviewViewport, previewDevices } from '../preview-devices.js';
+import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { coverSources, fieldName, slug } from './cms-fields.js';
 
@@ -14,6 +15,7 @@ const labels = { body:'pageText', alt:'pageAlt', caption:'pageCaption', attribut
 const max = { title:200, description:500, slug:80, body:20000, href:2048, alt:300, caption:300, label:300, attribution:300 };
 const locales = ['en','it'];
 const limit = 50;
+const actionIcons = { insert:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
 const hasImage = type => type === 'image' || type === 'image-text';
 
 function makeBlock(type) {
@@ -66,7 +68,7 @@ function actionButton(label, action, fn, className = 'quiet') {
   node.type = 'button';
   node.dataset.action = action;
   node.addEventListener('click', fn);
-  return node;
+  return withActionIcon(node, actionIcons[action] || action);
 }
 
 function field(title, control) {
@@ -272,7 +274,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       function index() { return blocks.indexOf(block); }
       const up = actionButton(t('pageUp'), 'up', () => move(-1));
       const down = actionButton(t('pageDown'), 'down', () => move(1));
-      const handle = el('span', '⠿', 'page-drag-handle');
+      const handle = withActionIcon(el('span', undefined, 'page-drag-handle'), 'grip');
       handle.title = t('pageDrag');
       handle.setAttribute('aria-hidden', 'true');
       handle.addEventListener('pointerdown', event => {
@@ -486,11 +488,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       viewport.scrollTop = 0;
       viewport.setWidth(previewDevices.find(option => option.id === id).width);
     }
-    for (const {id,label,width} of previewDevices) {
-      const button = actionButton(displayName(label) + ' · ' + width + ' px','device', () => switchDevice(id));
-      button.dataset.device = id;
-      toggles.append(button);
-    }
+    for (const option of previewDevices) toggles.append(previewDeviceButton(option, displayName, switchDevice));
     section.append(toggles, viewport); switchDevice(device);
     return section;
   }

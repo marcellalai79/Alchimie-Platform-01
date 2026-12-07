@@ -1,5 +1,6 @@
 import { publicMedia, rpc, uploadPhoto } from '../api.js';
 import { byId, element } from '../dom.js';
+import { withActionIcon } from '../action-icon.js';
 import { richField } from '../rich-editor.js';
 
 export function createCatalogEditor({ t, language, dateText, canEdit, showEditor, loadPage, feedback, handleError, lock }) {
@@ -30,7 +31,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     copy.append(element('h2', row.name));
     const subtitle = [t(row.status), row['location_' + language()], t('updated') + ' ' + dateText(row.updated_at)];
     copy.append(element('p', subtitle.filter(Boolean).join(' · '), 'meta'));
-    const edit = element('button', t('edit'), 'secondary brand-button brand-button--secondary');
+    const edit = withActionIcon(element('button', t('edit'), 'secondary brand-button brand-button--secondary'), 'edit');
     edit.type = 'button';
     edit.setAttribute('aria-label', t('edit') + ' · ' + row.name);
     edit.addEventListener('click', () => openEditor(row));

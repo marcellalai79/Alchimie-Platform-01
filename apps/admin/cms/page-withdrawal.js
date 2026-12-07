@@ -1,4 +1,5 @@
 import { element as el, button, field, select } from '../dom.js';
+import { withActionIcon } from '../action-icon.js';
 import { inboundPages } from '../page-links.mjs';
 
 export function reviewWithdrawal({root, page, rows, aliases, t, title, action, dirty, confirm}) {
@@ -19,11 +20,13 @@ export function reviewWithdrawal({root, page, rows, aliases, t, title, action, d
   const pick = select('replacement', '', options);
   if (aliases.length) { pick.options[0].disabled = true; pick.required = true; }
   const actions = el('div', undefined, 'actions');
-  actions.append(button(t('cancel'), () => dialog.close(), 'quiet'),
-    button(t(action === 'archive' ? 'archivePage' : 'unpublishCms'), () => {
-      if (!pick.reportValidity()) return;
-      dialog.close(); confirm(pick.value);
-    }, 'primary brand-button'));
+  const cancel = button(t('cancel'), () => dialog.close(), 'quiet');
+  const archive = action === 'archive';
+  const apply = button(t(archive ? 'archivePage' : 'unpublishCms'), () => {
+    if (!pick.reportValidity()) return;
+    dialog.close(); confirm(pick.value);
+  }, 'primary brand-button');
+  actions.append(withActionIcon(cancel,'close'), withActionIcon(apply,archive ? 'trash' : 'withdraw'));
   dialog.append(heading);
   if (action === 'archive' && dirty) dialog.append(el('p',t('confirmArchiveEdits')));
   dialog.append(el('p',t('pageAffectedLinks')), list.childElementCount ? list : el('p',t('pageNoKnownLinks'),'hint'),

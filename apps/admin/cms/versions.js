@@ -1,4 +1,5 @@
 import { element as el, button, field, select } from '../dom.js';
+import { withActionIcon } from '../action-icon.js';
 import { rpc, publicMedia } from '../api.js';
 import { formattedCopy } from '../rich-editor.js';
 import { parseRichText } from '../rich-text.mjs';
@@ -254,7 +255,8 @@ export function createVersionView(root, { t, language, handleError }) {
     const back = el('a',t('returnContent'),'secondary brand-button brand-button--secondary'); back.href = '#cms';
     const refresh = button(t('refresh'),() => void load());
     refresh.disabled = pending;
-    actions.append(back,refresh); head.append(heading,actions); root.append(head);
+    actions.append(withActionIcon(back,'back'),withActionIcon(refresh,'refresh'));
+    head.append(heading,actions); root.append(head);
     if (records.length) {
       const titles = new Map();
       for (const record of records) titles.set(title(record),(titles.get(title(record)) ?? 0) + 1);

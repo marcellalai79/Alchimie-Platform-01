@@ -1,3 +1,6 @@
+import { withActionIcon } from './action-icon.js';
+import { button, element } from './dom.js';
+
 // CSS viewport widths used by the page and email previews.
 export const previewDevices = [
   { id: 'mobile', label: 'compactMobile', width: 320 },
@@ -5,6 +8,18 @@ export const previewDevices = [
   { id: 'android', label: 'android', width: 360 },
   { id: 'desktop', label: 'desktop', width: 1200 }
 ];
+
+export function previewDeviceButton({id, label, width}, name, chooseDevice) {
+  const control = button(undefined, () => chooseDevice(id), 'quiet');
+  const widthLabel = name('previewWidth') + ' ' + width + ' px';
+  const deviceLabel = name(label);
+  control.append(withActionIcon(element('span', deviceLabel), id === 'desktop' ? 'desktop' : 'phone'),
+    element('small', widthLabel));
+  control.setAttribute('aria-label', deviceLabel + ', ' + widthLabel);
+  control.dataset.action = 'device';
+  control.dataset.device = id;
+  return control;
+}
 
 export function createPreviewViewport(canvas, className, label) {
   const tag = 'alchimie-device-preview';

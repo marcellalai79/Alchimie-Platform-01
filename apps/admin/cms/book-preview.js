@@ -3,7 +3,7 @@ import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
 import { coverSources } from './cms-fields.js';
 import { publicPreviewLinks } from '../rich-editor.js';
-import { createPreviewViewport, previewDevices } from '../preview-devices.js';
+import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 
 export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice, imageUrl }) {
   const root = el('section', undefined, 'book-preview');
@@ -51,16 +51,7 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
     viewport.scrollTop = 0;
     viewport.setWidth(previewDevices.find(option => option.id === device).width);
   }
-  for (const { id, label, width } of previewDevices) {
-    const toggle = el('button', undefined, 'quiet');
-    const widthLabel = name('previewWidth') + ' ' + width + ' px';
-    toggle.append(el('span', name(label)), el('small', widthLabel));
-    toggle.setAttribute('aria-label', name(label) + ', ' + widthLabel);
-    toggle.type = 'button';
-    toggle.dataset.device = id;
-    toggle.addEventListener('click', () => switchDevice(id));
-    controls.append(toggle);
-  }
+  for (const option of previewDevices) controls.append(previewDeviceButton(option, name, switchDevice));
   switchDevice(device);
   let currentSource;
   function update(key) {

@@ -9,6 +9,7 @@ import { createReplies } from './inbox/replies.js';
 import { createSignatures } from './mail/signatures.js';
 import { createCourtesy } from './mail/courtesy.js';
 import { byId, element } from './dom.js';
+import { withActionIcon } from './action-icon.js';
 import { translate } from './i18n.js';
 import { installFieldHelp } from './field-help.js';
 
@@ -526,6 +527,7 @@ byId('retry-access').addEventListener('click', checkAccess);
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
 async function init() {
+  for (const control of document.querySelectorAll('[data-icon]')) withActionIcon(control, control.dataset.icon);
   if (!window.AlchimieConfig?.supabaseUrl || !window.AlchimieConfig?.supabaseKey) {
     render();
     feedback('misconfigured', 'error');

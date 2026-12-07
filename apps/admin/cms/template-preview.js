@@ -1,6 +1,6 @@
-import { element as el, button } from '../dom.js';
+import { element as el } from '../dom.js';
 import { publicPreviewLinks } from '../rich-editor.js';
-import { createPreviewViewport, previewDevices } from '../preview-devices.js';
+import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 import { templateBlocks, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
 import { coverSources } from './cms-fields.js';
 
@@ -24,10 +24,7 @@ export function templatePreview({ kind, draft, lang, records, name, editor, devi
     viewport.setWidth(previewDevices.find(option => option.id === id).width);
     chooseDevice(id);
   }
-  for (const {id,label,width} of previewDevices) {
-    const control = button(name(label)+' · '+width+' px',() => select(id),'quiet');
-    control.dataset.device = id; controls.append(control);
-  }
+  for (const option of previewDevices) controls.append(previewDeviceButton(option, name, select));
   section.append(controls,viewport);
   select(device);
   return section;

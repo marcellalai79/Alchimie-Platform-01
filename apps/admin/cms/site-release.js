@@ -1,5 +1,6 @@
 import { rpc } from '../api.js';
 import { button, element } from '../dom.js';
+import { withActionIcon } from '../action-icon.js';
 
 const copy = {
   it:{live:'Sito aggiornato', waiting:'Pubblicazione in attesa', queued:'Pubblicazione in coda', building:'Pubblicazione in corso',
@@ -29,7 +30,7 @@ class SiteRelease extends HTMLElement {
       }
       if (phase === 'failed' || phase === 'scheduled') {
         const again = button(words.retry, () => { again.disabled = true; void refresh(true); }, 'quiet');
-        this.append(again);
+        this.append(withActionIcon(again,'refresh'));
       }
       this.timer = setTimeout(refresh, phase === 'live' ? 60000 : 15000);
     };

@@ -25,7 +25,7 @@
         <button type="button" lang="en" aria-label="English" data-lang="en">EN</button>
         <button type="button" lang="it" aria-label="Italiano" data-lang="it">IT</button>
       </div>
-      <button type="button" id="logout" class="brand-button brand-button--secondary" hidden data-text="signOut" data-label="signOutAccount"></button>
+      <button type="button" id="logout" class="brand-button brand-button--secondary" hidden data-icon="logout" data-label="signOutAccount"><span data-text="signOut"></span></button>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -88,8 +88,8 @@
         <div class="section-head">
           <h1 id="page-title" tabindex="-1"></h1>
           <div class="actions">
-            <button type="button" id="refresh" class="secondary brand-button brand-button--secondary" data-text="refresh"></button>
-            <button type="button" id="create" class="primary brand-button" data-text="create" hidden></button>
+            <button type="button" id="refresh" class="secondary brand-button brand-button--secondary" data-icon="refresh"><span data-text="refresh"></span></button>
+            <button type="button" id="create" class="primary brand-button" data-icon="add" hidden><span data-text="create"></span></button>
           </div>
         </div>
         <form id="inbox-filters" class="inbox-filters" data-label="filterSubmissions" hidden>
@@ -106,15 +106,15 @@
             <option value="oldest" data-text="oldestSubmission"></option><option value="email_asc" data-text="emailAscending"></option>
             <option value="email_desc" data-text="emailDescending"></option></select></label>
           <div class="actions">
-            <button type="submit" class="secondary brand-button brand-button--secondary" data-text="searchInbox"></button>
-            <button id="reset-inbox" type="reset" class="quiet" data-text="resetInbox"></button>
+            <button type="submit" class="secondary brand-button brand-button--secondary" data-icon="search"><span data-text="searchInbox"></span></button>
+            <button id="reset-inbox" type="reset" class="quiet" data-icon="undo"><span data-text="resetInbox"></span></button>
           </div>
         </form>
         <div id="records" class="records"></div>
         <nav id="pagination" class="pagination" data-label="pages" hidden>
-          <button type="button" id="previous" class="secondary brand-button brand-button--secondary" data-text="previous"></button>
+          <button type="button" id="previous" class="secondary brand-button brand-button--secondary" data-icon="back"><span data-text="previous"></span></button>
           <span id="page-range"></span>
-          <button type="button" id="next" class="secondary brand-button brand-button--secondary" data-text="next"></button>
+          <button type="button" id="next" class="secondary brand-button brand-button--secondary" data-icon="arrow-right"><span data-text="next"></span></button>
         </nav>
       </section>
       <section id="editor" class="editor" hidden>
@@ -133,7 +133,7 @@
               <p class="hint" id="photo-hint" data-text="photoHint"></p>
               <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="photo-hint photo-feedback">
               <p id="photo-feedback" aria-live="polite" aria-atomic="true"></p>
-              <button type="button" class="secondary brand-button brand-button--secondary" id="retry-photo" data-text="retry" hidden></button>
+              <button type="button" class="secondary brand-button brand-button--secondary" id="retry-photo" data-icon="refresh" hidden><span data-text="retry"></span></button>
             </div>
             <fieldset class="publication">
               <legend data-text="publication"></legend>
@@ -143,9 +143,9 @@
             </fieldset>
           </fieldset>
           <div class="editor-actions">
-            <button id="save" class="primary brand-button" data-text="save"></button>
-            <button type="button" id="cancel" class="secondary brand-button brand-button--secondary" data-text="cancel"></button>
-            <button type="button" id="delete" class="danger brand-button brand-button--secondary" data-text="delete" hidden></button>
+            <button id="save" class="primary brand-button" data-icon="save"><span data-text="save"></span></button>
+            <button type="button" id="cancel" class="secondary brand-button brand-button--secondary" data-icon="close"><span data-text="cancel"></span></button>
+            <button type="button" id="delete" class="danger brand-button brand-button--secondary" data-icon="trash" hidden><span data-text="delete"></span></button>
           </div>
         </form>
       </section>
