@@ -26,7 +26,7 @@ const words = {
 };
 const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
 const fieldLabels = { alt:'pageAlt', caption:'pageCaption', attribution:'pageAttribution', href:'pageLinkUrl',
-  fit:'pageFit', size:'pageSize', slug:'pageSlug', showInMenu:'pageShowInMenu' };
+  fit:'pageFit', size:'pageSize', slug:'pageSlug', showInMenu:'pageShowInMenu', gridSpan:'pageGridSpan', newRow:'pageNewRow' };
 const empty = 'empty', draft = 'draft';
 const releaseUrl = new URL('/media-release.json', publicMedia);
 

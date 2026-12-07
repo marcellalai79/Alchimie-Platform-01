@@ -4,7 +4,7 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 ## Contenido editorial
 
-El menú lateral incluye **Editorial CMS / CMS editoriale** para el contenido de la web y el catálogo, **Marketing** para campañas, listas y suscriptores, y **Visitor enquiries / Richieste e risposte** para formularios, bandeja de entrada, respuestas de cortesía y firmas.
+El menú lateral incluye **Editorial CMS / CMS editoriale** para el contenido de la web, los formularios de petición y el catálogo, **Marketing** para campañas, listas y suscriptores, y **Visitor enquiries / Richieste e risposte** para la bandeja de entrada, las respuestas de cortesía y las firmas.
 
 En **Help / Aiuto**, abre **Panel guide / Guida al pannello** para seguir los pasos de una tarea, o **AI agent guide / Guida per agenti IA** para consultar los procedimientos técnicos. Puedes cambiar el idioma con **EN** o **IT** y descargar la guía abierta en Markdown. [Guía del panel en italiano](help/it/people.md) · [Guía para agentes en italiano](help/it/agents.md)
 
@@ -13,6 +13,8 @@ En **Content / Contenuti** encontrarás la portada, la introducción de Offers, 
 El árbol parte de las entradas del menú. Despliega **Pagina delle proposte** para ver sus ofertas y los bloques de la página, o **Journal** para ver sus artículos. **Modifica** abre el registro o el bloque de su misma fila. En **Posizione nel sito** puedes cambiar el **Elemento padre** de una página editorial, oferta o artículo y elegir su orden entre los hermanos. Se muestra primero el número más bajo. Mover un registro conserva sus direcciones en ambos idiomas. Las páginas editoriales tienen también la opción de aparecer en el menú público.
 
 Dentro de una página, **Blocco padre** cambia el padre de un bloque y **Sposta su / Sposta giù** cambia su posición entre hermanos. **Aggiungi blocco figlio** inserta contenido en el nivel seleccionado. Al mover un bloque se mueven también sus descendientes y sus dos traducciones.
+
+Para poner dos bloques en una fila, dales el mismo padre, colócalos consecutivamente y asigna **Larghezza (colonne su 12)** de **6** a cada uno. Tres bloques de **4** también caben en una fila. **Inizia una nuova riga** fuerza un salto antes de ese bloque. La vista previa muestra cómo se apilan en pantallas estrechas. La posición se guarda para los dos idiomas y se publica con el bloque o con la página completa.
 
 Usa **Pubblica blocco** para publicar los textos y la posición de ese bloque. La página y el bloque padre deben estar publicados. **Ritira blocco** retira el bloque y sus descendientes visibles. Los textos se conservan en el borrador y los hermanos conservan su edición pública. Para publicar toda la composición del borrador, incluidos los bloques que se retiraron individualmente, usa **Pubblica pagina completa** en las acciones de la página.
 
@@ -118,7 +120,7 @@ La inscripción pública disponible hoy es la del boletín. Las altas de suscrip
 ### Módulos de petición en el CMS
 
 1. En **Risposte di cortesia**, crea las plantillas EN e IT que quieras usar, con su asunto y cuerpo. Para una plantilla dedicada elige **Modulo di richiesta personalizzato**. También puedes reutilizar una plantilla existente del idioma correspondiente.
-2. En **Moduli di richiesta → Crea modulo**, escribe el título y, si quieres, una introducción en ambos idiomas. Añade preguntas de texto corto, texto largo, selección o casilla. Define sus etiquetas y opciones EN/IT, su orden y cuáles son obligatorias. El formulario incluye el nombre opcional, el correo y el consentimiento de contacto.
+2. En **CMS editoriale → Moduli di richiesta → Crea modulo**, escribe el título y, si quieres, una introducción en ambos idiomas. Añade preguntas de texto corto, texto largo, selección o casilla. Define sus etiquetas y opciones EN/IT, su orden y cuáles son obligatorias. El formulario incluye el nombre opcional, el correo y el consentimiento de contacto.
 3. En **Email di cortesia**, selecciona una plantilla para cada idioma que deba recibir respuesta y pulsa **Pubblica modulo**. Dejar un idioma sin plantilla permite recibir las peticiones de ese idioma sin enviar un acuse automático.
 4. En **Contenuti**, abre una página, añade el bloque **Modulo di richiesta** y elige el módulo. Puedes mover, anidar y publicar el bloque como los demás. Cuando la página se sincroniza con Firebase, el formulario aparece en sus traducciones.
 5. Abre **Richieste dai moduli**, filtra por **Modulo di richiesta** y abre la petición para ver sus respuestas. Las preguntas y las opciones conservan el texto que tenían en el momento del envío.

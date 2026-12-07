@@ -1,4 +1,4 @@
-import { orderedTemplateBlocks, renderTemplateBlock } from '../template-sections.mjs';
+import { renderTemplateGrid, renderTemplateBlock } from '../template-sections.mjs';
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
 import { coverSources } from './cms-fields.js';
@@ -30,17 +30,16 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   const retreatActions = el('div', undefined, 'book-actions');
   retreatActions.append(retreat);
   const native = {heading:title, cover:photo, intro, author, purchase:actions, retreat:hasRetreat ? retreatActions : null};
+  let currentSource;
   function layout() {
-    const nodes = orderedTemplateBlocks(draft,'book').map(block => {
-      if (block.type === 'section') return native[block.id];
-      const section = el('div');
-      section.innerHTML = renderTemplateBlock(block,lang,{imageUrl,preview:true});
-      return section.firstElementChild;
+    page.innerHTML = renderTemplateGrid(draft,'book',block => {
+      if (block.type !== 'section') return renderTemplateBlock(block,lang,{imageUrl,preview:true,layout:'book'});
+      if (!Object.hasOwn(native,block.id) || !native[block.id] || (block.id === 'cover' && !currentSource)) return '';
+      return '<template data-book-native="' + block.id + '"></template>';
     });
-    page.replaceChildren(...nodes.filter(Boolean));
+    for (const slot of page.querySelectorAll('template[data-book-native]')) slot.replaceWith(native[slot.dataset.bookNative]);
     publicPreviewLinks(page);
   }
-  layout();
   screen.append(page);
   root.append(heading, controls, viewport);
 
@@ -53,9 +52,8 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   }
   for (const option of previewDevices) controls.append(previewDeviceButton(option, name, switchDevice));
   switchDevice(device);
-  let currentSource;
   function update(key) {
-    if (key === 'blocks') layout();
+    const hadCover = Boolean(currentSource);
     const copy = draft[lang];
     if (!key || key === 'image') {
       const [src, fallback] = coverSources(draft.image, localUrl());
@@ -67,6 +65,7 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
       }
       photo.hidden = !src;
     }
+    if (!key || key === 'blocks' || hadCover !== Boolean(currentSource)) layout();
     if (!key || key === 'coverSize') page.dataset.coverSize = draft.coverSize === 'medium' ? 'medium' : 'large';
     if (!key || key === 'heading') title.textContent = plainText(copy.heading || '', { media: false });
     if (!key || key === 'photo') photo.alt = plainText(copy.photo || '', { media: false });

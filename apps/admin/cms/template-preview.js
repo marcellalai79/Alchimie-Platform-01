@@ -1,7 +1,7 @@
 import { element as el } from '../dom.js';
 import { publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
-import { orderedTemplateBlocks, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
+import { renderTemplateGrid, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
 import { coverSources } from './cms-fields.js';
 
 export function templatePreview({ kind, draft, lang, records, name, editor, device, chooseDevice }) {
@@ -14,8 +14,8 @@ export function templatePreview({ kind, draft, lang, records, name, editor, devi
     .sort((a,b) => (a.document.order || 0) - (b.document.order || 0) || a.item_key.localeCompare(b.item_key,'en'));
   const options = {offers:published('offer'), articles:published('article'), imageUrl:path => coverSources(path)[0]};
   screen.lang = lang;
-  screen.innerHTML = orderedTemplateBlocks(draft,kind).map(block => block.type === 'section'
-    ? renderNativeSection(kind,block.id,draft,lang,options) : renderTemplateBlock(block,lang,{imageUrl:editor.imageUrl,preview:true})).join('');
+  screen.innerHTML = renderTemplateGrid(draft,kind,block => block.type === 'section'
+    ? renderNativeSection(kind,block.id,draft,lang,options) : renderTemplateBlock(block,lang,{imageUrl:editor.imageUrl,preview:true,layout:kind}));
   publicPreviewLinks(screen);
   const viewport = createPreviewViewport(screen,'book-viewport',name('bookPreview'));
   function select(id) {

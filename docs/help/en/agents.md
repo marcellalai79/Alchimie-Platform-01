@@ -13,6 +13,8 @@ Use the authorised session in the current panel tab. If you need to sign in, ope
 3. Call `admin_save_cms_item(item_kind, item_key, expected_revision, document, action)` with the revision you read, the full draft as `document` and `draft` as the action. Use revision `0` to create a new item. Take the next revision from the returned row.
 4. On `PT409`, reload the row and compare the latest draft to the one you started from. Reapply compatible edits and resolve overlapping changes with the editor. After an interrupted response, check the stored result before retrying.
 
+To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
+
 ## Publish the requested scope
 
 - **One block.** Call `admin_set_cms_block_publication(item_kind, item_key, expected_revision, document, block_field, block_id, action)` with `publish` or `unpublish`. Use `blocks` for the page and `journalBlocks` for the Journal index. The page and any parent block must already be published. If either is a draft, tell the editor which parent needs publication before proceeding. Withdrawing a block also withdraws its published descendants.
@@ -25,7 +27,7 @@ Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock us
 
 ## Operate request forms and courtesy replies
 
-1. Open [Request forms](https://back.alchimiejourney.com/#request-modules) or call `admin_list_request_modules()`. Use `admin_save_request_module(module_key, expected_revision, document, action)` with `draft`, `publish` or `unpublish`. Keep field and option IDs stable. Create or edit templates in [Courtesy replies](https://back.alchimiejourney.com/#courtesy). In the form editor, select a template for each language that needs a reply.
+1. Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) or call `admin_list_request_modules()`. Use `admin_save_request_module(module_key, expected_revision, document, action)` with `draft`, `publish` or `unpublish`. Keep field and option IDs stable. Create or edit templates in [Courtesy replies](https://back.alchimiejourney.com/#courtesy). In the form editor, select a template for each language that needs a reply.
 2. Place the published module in a `request-form` block using its `moduleKey`. Publishing that block makes it available after Hosting updates. Once placed, the form reads `public_request_module(module_key)` at runtime. Republishing or withdrawing the module affects all its placements.
 3. When testing against an isolated backend, use the public form client. It calls `submit_module_request(entry)` with `moduleKey`, the public `moduleRevision`, language in `lang`, email, explicit consent, answers keyed by field ID and a fresh `requestId`. Retry an uncertain submission with the original ID and payload. Give a genuinely new action a new ID.
 4. Check the submission reference, translated labels and answers in the inbox. A queued courtesy message keeps its saved recipient and content when the template changes.

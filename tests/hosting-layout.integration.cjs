@@ -6,6 +6,15 @@ const { test } = require('node:test');
 
 const admin = resolve(__dirname, '../dist/admin');
 
+test('the request form editor has a single sidebar link under Editorial CMS', async () => {
+  const html = await readFile(resolve(admin, 'index.html'), 'utf8');
+  const groups = [...html.matchAll(/<div class="nav-group">([\s\S]*?)<\/div>/g)];
+  const owners = groups.filter(([, group]) => group.includes('data-section="request-modules"'));
+  assert.equal(owners.length, 1);
+  assert.match(owners[0][1], /<h2 data-text="editorialCms"/);
+  assert.match(owners[0][1], /href="#request-modules" data-section="request-modules"/);
+});
+
 test('Help ships a guide and its original Markdown for each audience and panel language', async () => {
   const html = await readFile(resolve(admin, 'index.html'), 'utf8');
   for (const [guide, route] of [['people', 'help'], ['agents', 'help-agents']]) {

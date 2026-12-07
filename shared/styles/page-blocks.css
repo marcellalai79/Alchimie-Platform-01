@@ -1,5 +1,30 @@
 /* The live page and its scaled CMS preview adapt to the width of the composition. */
 body.editorial-page { margin: 0; background: var(--paper); }
+.page-grid { container: page-grid / inline-size; min-width: 0; width: 100%; }
+.page-grid-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3cqi, 2rem);
+}
+.page-grid-row + .page-grid-row { margin-block-start: clamp(1rem, 3cqi, 2rem); }
+.page-grid-cell { container-type: inline-size; min-width: 0; overflow-wrap: anywhere; }
+.page-grid-cell > .page-grid:not(:first-child) { margin-block-start: 1rem; }
+.page-grid-cell[data-grid-form]:has(alchimie-request-form[hidden]):not(:has(alchimie-request-form:not([hidden]))) { display: none; }
+@container page-grid (min-width: 40rem) {
+  .page-grid > .page-grid-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .page-grid-row > [data-grid-span="1"] { grid-column: span 1; }
+  .page-grid-row > [data-grid-span="2"] { grid-column: span 2; }
+  .page-grid-row > [data-grid-span="3"] { grid-column: span 3; }
+  .page-grid-row > [data-grid-span="4"] { grid-column: span 4; }
+  .page-grid-row > [data-grid-span="5"] { grid-column: span 5; }
+  .page-grid-row > [data-grid-span="6"] { grid-column: span 6; }
+  .page-grid-row > [data-grid-span="7"] { grid-column: span 7; }
+  .page-grid-row > [data-grid-span="8"] { grid-column: span 8; }
+  .page-grid-row > [data-grid-span="9"] { grid-column: span 9; }
+  .page-grid-row > [data-grid-span="10"] { grid-column: span 10; }
+  .page-grid-row > [data-grid-span="11"] { grid-column: span 11; }
+}
 .page-blocks {
   container-type: inline-size;
   box-sizing: border-box;
@@ -15,6 +40,9 @@ body.editorial-page { margin: 0; background: var(--paper); }
   text-wrap: balance; letter-spacing: -.03em;
 }
 .page-blocks .page-block { margin-block-start: clamp(1.75rem, 5cqi, 3.5rem); }
+.page-blocks > .page-grid { margin-block-start: clamp(1.75rem, 5cqi, 3.5rem); }
+.page-blocks .page-grid-cell > .page-block:first-child { margin-block-start: 0; }
+.page-grid-cell .template-block { padding-inline: 0; }
 .page-blocks .page-block p, .page-blocks figure, .page-blocks blockquote { margin: 0; }
 .page-blocks .page-block .cms-prose > * + * { margin-block-start: .7em; }
 .page-blocks .cms-prose a { color: var(--link); }
@@ -60,7 +88,7 @@ body.editorial-page { margin: 0; background: var(--paper); }
 .template-preview .lead img, .template-preview .alc-journal img { display: block; width: 100%; object-fit: cover; }
 .template-preview .lead img { aspect-ratio: 2 / 1; }
 .template-preview .alc-journal img { max-height: 27rem; }
-.template-preview > :is(.cms-prose, footer, section:not(.template-note, .template-founder, .alc-journal)) { max-width: 64ch; margin: 2rem auto; padding-inline: 1.25rem; }
+:is(.template-preview, .template-preview .page-grid-cell) > :is(.cms-prose, footer, section:not(.template-note, .template-founder, .alc-journal)) { max-width: 64ch; margin: 2rem auto; padding-inline: 1.25rem; }
 @container (min-width: 42.5rem) {
   .template-preview :is(.lead:not(.without-photo), .alc-journal article, .offers-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .template-preview .lead img { aspect-ratio: 4 / 5; }

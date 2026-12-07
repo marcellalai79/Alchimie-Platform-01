@@ -21,6 +21,12 @@ Apri la sezione che ti serve per aggiornare il sito, rispondere a una richiesta 
 3. Con la pagina e il blocco padre già pubblicati, scegli **Pubblica blocco** per aggiornare solo quel blocco. Per ritirarlo, scegli **Ritira blocco** o **Ritira il blocco e i suoi figli**. Le bozze degli altri rami restano private.
 4. **Pubblica pagina completa** pubblica l’intera bozza in entrambe le lingue, compresi i blocchi ritirati singolarmente ma ancora in bozza. **Ritira pagina completa** ritira la pagina e conserva la bozza. Per una pagina editoriale, controlla i collegamenti interessati e scegli un’eventuale destinazione per il vecchio indirizzo prima di confermare.
 
+## Disporre più blocchi sulla stessa riga
+
+In [Contenuti](https://back.alchimiejourney.com/#cms), apri la pagina e scegli due blocchi con lo stesso **Blocco padre**. Imposta **Larghezza (colonne su 12)** a **6** su entrambi e disponili uno dopo l’altro. Per tre blocchi uguali scegli **4** per ciascuno. Puoi anche combinare larghezze diverse, per esempio **8** per il testo e **4** per una foto.
+
+Quando lo spazio sulla riga finisce, il blocco successivo va a capo. Seleziona **Inizia una nuova riga** sul blocco che deve andare a capo prima. A **12** il blocco occupa tutta la riga. I figli seguono la disposizione all’interno del proprio genitore. Controlla **Anteprima** in entrambe le lingue e nelle viste desktop e mobile. Sui piccoli schermi i blocchi si leggono uno sotto l’altro. Salva la bozza e pubblica i blocchi modificati o la pagina completa.
+
 ## Controllare la versione visibile sul sito
 
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli **Pagina o articolo**. Cerca **Visibile sul sito** per l’edizione servita da Firebase, **In attesa di pubblicazione** per una modifica in attesa, **Assente dal sito** dopo il ritiro.
@@ -29,7 +35,7 @@ Apri la sezione che ti serve per aggiornare il sito, rispondere a una richiesta 
 ## Inserire un modulo di richiesta
 
 1. Se desideri una risposta automatica, apri [Risposte di cortesia](https://back.alchimiejourney.com/#courtesy), scegli **Crea modello** e il tipo **Modulo di richiesta personalizzato**. Inserisci lingua, nome, oggetto e messaggio, poi scegli **Salva modello**. Puoi riutilizzare un modello esistente della stessa lingua.
-2. In [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules), scegli **Crea modulo**. Inserisci i titoli EN e IT e, se serve, una descrizione. Con **Aggiungi campo** scegli testo breve, testo lungo, elenco a discesa o casella di spunta. Traduci le etichette e ogni opzione, imposta **Campo obbligatorio** dove serve e ordina i campi. Ogni modulo include già nome facoltativo, email obbligatoria e consenso al contatto.
+2. Nel **CMS editoriale**, apri [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules) e scegli **Crea modulo**. Inserisci i titoli EN e IT e, se serve, una descrizione. Con **Aggiungi campo** scegli testo breve, testo lungo, elenco a discesa o casella di spunta. Traduci le etichette e ogni opzione, imposta **Campo obbligatorio** dove serve e ordina i campi. Ogni modulo include già nome facoltativo, email obbligatoria e consenso al contatto.
 3. In **Email di cortesia** scegli un modello per ciascuna lingua oppure **Nessuna email di cortesia**. Premi **Pubblica modulo**. In [Contenuti](https://back.alchimiejourney.com/#cms), apri la pagina, aggiungi un blocco **Modulo di richiesta**, selezionalo e pubblica il blocco o la pagina.
 4. **Pubblica modulo** aggiorna tutte le pagine che lo usano. **Ritira modulo** lo ritira ovunque. Per toglierlo da una sola pagina, usa **Ritira blocco**.
 

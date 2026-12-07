@@ -1,5 +1,5 @@
 import { richHtml, safeRichHref } from './rich-text.mjs';
-import { orderedBlocks } from './block-tree.mjs';
+import { blockTree } from './block-tree.mjs';
 
 const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
 const escape = text => typeof text === 'string' ? text.replace(/[&<>"']/g, char => entities[char]) : '';
@@ -62,21 +62,61 @@ export function renderPageBlock(block, lang, { imageUrl = path => path, lazy = f
   return `<div class="${classes}" data-block-id="${escape(block.id)}">${content}</div>`;
 }
 
+// Full-width blocks keep the original template markup. A narrow block owns
+// its cell and the layout of its children; only siblings can share a row.
+export function renderBlockGrid(blocks, renderBlock) {
+  let index = 0;
+  function renderSiblings(nodes) {
+    const parts = [];
+    const rows = [];
+    let cells = [];
+    function finishRow() {
+      if (cells.length) rows.push('<div class="page-grid-row">' + cells.join('\n') + '</div>');
+      cells = [];
+    }
+    function finishGrid() {
+      finishRow();
+      if (rows.length) parts.push('<div class="page-grid">' + rows.join('\n') + '</div>');
+      rows.length = 0;
+    }
+    for (const { block, children } of nodes) {
+      const own = renderBlock(block, index++);
+      const nested = renderSiblings(children);
+      if (!own && !nested) continue;
+      const span = block.gridSpan ?? 12;
+      if (span === 12) {
+        finishGrid();
+        if (own) parts.push(own);
+        if (nested) parts.push(nested);
+      } else {
+        if (block.newRow) finishRow();
+        const form = block.type === 'request-form' && !nested ? ' data-grid-form' : '';
+        cells.push(`<div class="page-grid-cell" data-grid-span="${span}"${form}>${[own, nested].filter(Boolean).join('\n')}</div>`);
+      }
+    }
+    finishGrid();
+    return parts.join('\n');
+  }
+  return renderSiblings(blockTree(blocks));
+}
+
 export function renderPageBlocks(blocks, lang, { imageUrl, allowLink, fallbackAction, fallback = false, preview = false } = {}) {
   if (!['en','it'].includes(lang)) throw new TypeError('Unknown page language');
-  const sections = [];
-  let hasAction = false;
-  for (const block of orderedBlocks(blocks)) {
-    const content = renderPageBlock(block, lang, { imageUrl, allowLink, lazy: sections.length > 0, preview });
-    if (!content) continue;
-    sections.push(content);
-    if (block.type === 'button') hasAction = true;
-  }
+  let hasAction = false, hasContent = false;
+  const sections = renderBlockGrid(blocks, block => {
+    const content = renderPageBlock(block, lang, { imageUrl, allowLink, lazy: hasContent, preview });
+    if (content) {
+      hasContent = true;
+      if (block.type === 'button') hasAction = true;
+    }
+    return content;
+  });
   if (fallback && !hasAction && blocks.length) {
     const action = fallbackAction || { href:'/offers/?lang=' + lang, label:lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers' };
-    sections.push(`<div class="page-block page-button"><a class="brand-button" href="${escape(action.href)}">${escape(action.label)}</a></div>`);
+    const link = `<div class="page-block page-button"><a class="brand-button" href="${escape(action.href)}">${escape(action.label)}</a></div>`;
+    return [sections, link].filter(Boolean).join('\n');
   }
-  return sections.join('\n');
+  return sections;
 }
 
 export function renderPageContent(document, lang, options) {

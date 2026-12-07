@@ -1,5 +1,5 @@
 import { plainText, richHtml } from './rich-text.mjs';
-import { renderPageBlock } from './page-blocks.mjs';
+import { renderBlockGrid, renderPageBlock } from './page-blocks.mjs';
 import { renderJournalClosing } from './journal-closing.mjs';
 import { orderedBlocks } from './block-tree.mjs';
 
@@ -49,6 +49,10 @@ export function orderedTemplateBlocks(document, kind) {
   return orderedBlocks(templateBlocks(document, kind));
 }
 
+export function renderTemplateGrid(document, kind, renderBlock) {
+  return renderBlockGrid(templateBlocks(document, kind), renderBlock);
+}
+
 export function hasNativeSection(document, kind, id) {
   return templateBlocks(document, kind).some(block => block.type === 'section' && block.id === id);
 }
@@ -67,7 +71,8 @@ const prose = value => '<div class="cms-prose">' + richHtml(value || '', {media:
 const link = (href, label) => '<a class="brand-link" href="' + escape(href) + '">' + plain(label) + '</a>';
 
 export function renderTemplateBlock(block, lang, options) {
-  return '<div class="page-blocks template-block">' + renderPageBlock(block, lang, options) + '</div>';
+  const content = renderPageBlock(block, lang, options);
+  return content ? '<div class="page-blocks template-block">' + content + '</div>' : '';
 }
 
 // Also used by the CMS draft preview. It receives the related published offers

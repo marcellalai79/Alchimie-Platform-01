@@ -1,5 +1,5 @@
 import { canonicalJson } from './book-revision.mjs';
-import { publishedLayout, stationaryIds } from './block-state.mjs';
+import { publishedLayout, stationaryIds, withGridDefaults } from './block-state.mjs';
 
 export const versionKey = row => row.kind + '/' + row.item_key;
 
@@ -15,7 +15,8 @@ const routes = {home:'/',journal:'/journal/',book:'/book/',offers:'/offers/'};
 export function layoutDocument(doc, layout) {
   if (!publishedLayout(doc,layout)) return null;
   if (layout === 'journal') {
-    const journal = {journalOrder:doc.journalOrder ?? 20, journalBlocks:doc.journalBlocks};
+    const journal = {journalOrder:doc.journalOrder ?? 20};
+    if (doc.journalBlocks) journal.journalBlocks = doc.journalBlocks;
     for (const lang of ['en','it']) journal[lang] = {
       journalTitle:doc[lang]?.journalTitle ?? doc[lang]?.navJournal,
       journalDescription:doc[lang]?.journalDescription ?? doc[lang]?.journalMeta
@@ -41,7 +42,7 @@ export function editionState(row, index, withdrawnRoutes = []) {
   const layout = row.layout || row.kind;
   const live = index === null ? undefined : index[versionKey(row)] ?? null;
   const published = layoutDocument(row.published, layout);
-  const draft = canonicalJson(layoutDocument(row.draft,layout)) !== canonicalJson(published);
+  const draft = comparable(layoutDocument(row.draft,layout)) !== comparable(published);
   let publication;
   if (live === undefined) publication = 'unknown';
   else if (published) publication = row.publication_version === live ? 'live' : 'pending';
@@ -52,6 +53,13 @@ export function editionState(row, index, withdrawnRoutes = []) {
 }
 
 const blockFields = new Set(['blocks','journalBlocks']);
+function comparable(doc) {
+  if (!doc) return null;
+  const copy = {...doc};
+  for (const key of blockFields) if (copy[key]) copy[key] = copy[key].map(withGridDefaults);
+  return canonicalJson(copy);
+}
+
 function fieldChanges(before, after, lang, path = [], changes = []) {
   if (before === after) return changes;
   const objects = [before, after].filter(v => v != null);
@@ -90,8 +98,10 @@ export function compareDocuments(before, after, lang) {
     for (const id of new Set([...right.keys(), ...left.keys()])) {
       const first = left.get(id), second = right.get(id);
       const old = first?.block, current = second?.block;
-      const items = fieldChanges(old, current, lang).filter(change => !['id','type','parentId'].includes(change.path[0]));
       const added = !first, removed = !second;
+      const changes = added || removed ? fieldChanges(old,current,lang) :
+        fieldChanges(withGridDefaults(old),withGridDefaults(current),lang);
+      const items = changes.filter(change => !['id','type','parentId'].includes(change.path[0]));
       const moved = !added && !removed && !stationary.has(id);
       if (added || removed || moved || items.length || old.type !== current.type) {
         blocks.push({ id, group, type: current?.type || old.type, before: first?.position, after: second?.position,

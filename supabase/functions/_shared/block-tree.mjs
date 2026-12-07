@@ -7,6 +7,12 @@ export function blockTree(blocks) {
     if (typeof id !== 'string' || id.length > 96 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || nodes.has(id)) {
       throw new TypeError('Invalid or duplicate block ID');
     }
+    if (Object.hasOwn(block, 'gridSpan') && (!Number.isInteger(block.gridSpan) || block.gridSpan < 1 || block.gridSpan > 12)) {
+      throw new TypeError('Invalid column width for block ' + id);
+    }
+    if (Object.hasOwn(block, 'newRow') && typeof block.newRow !== 'boolean') {
+      throw new TypeError('Invalid row break for block ' + id);
+    }
     nodes.set(id, { block, children: [], depth: 0 });
   }
   const roots = [];

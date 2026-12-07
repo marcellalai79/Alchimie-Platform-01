@@ -110,6 +110,13 @@
   .alc-journal p{font:400 var(--text-body)/1.6 var(--font-body);max-width:44ch;margin:16px 0 0}
   html[data-entry-away=journal] .home-first,html:not([data-entry-away=journal]) .journal-first{display:none}
   html:lang(it) .template-copy.alc-it,html:lang(en) .template-copy.alc-en{display:block}
+  @container (max-width:35rem){
+    .page-grid-cell .alc-cover-inner{min-width:0;padding-inline:min(var(--gutter),5cqi)}
+    .page-grid-cell .alc-hero-top{flex-wrap:wrap;justify-content:center}
+    .page-grid-cell .alc-hero-top .alc-cover-logo{max-width:min(100%,5rem);height:auto}
+    .page-grid-cell .alc-cover-place{flex-wrap:wrap}
+    .page-grid-cell :is(.alc-consult,.alc-journal){padding-inline:min(var(--gutter),5cqi)}
+  }
 </style>
 <script defer src="/alchimie-config.js"></script>
 <script defer src="/alchimie-catalog.js"></script>

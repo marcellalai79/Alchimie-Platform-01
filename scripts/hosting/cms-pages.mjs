@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
-import { hasNativeSection, journalCopy, orderedTemplateBlocks, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
+import { hasNativeSection, journalCopy, renderTemplateGrid, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
 import { filterSectionLinks, publishedTargets } from './public-sections.mjs';
 
 const languages = ['en', 'it'];
@@ -185,20 +185,21 @@ function firstArticles(articles) {
 
 function compose(context, kind, slots, liveCopy) {
   const {document, offers, articles} = context;
-  return orderedTemplateBlocks(document, kind).map((block, index) => {
+  return renderTemplateGrid(document, kind, (block, index) => {
     if (block.type === 'section' && Object.hasOwn(slots, block.id)) return slots[block.id];
-    const chunk = lang => block.type === 'section'
+    const chunks = localized(lang => block.type === 'section'
       ? renderNativeSection(kind, block.id, document, lang, {offers,articles})
-      : renderTemplateBlock(block, lang, {layout:kind});
+      : renderTemplateBlock(block, lang, {layout:kind}));
+    if (!chunks.en && !chunks.it) return '';
     if (liveCopy) {
       // Only trusted bindings enter the DC template. User text, including
       // literal handlebars, stays in the already-sanitized JSON payload.
       const key = 'section_' + kind + '_' + index;
-      for (const lang of languages) liveCopy[lang].prose[key] = { __html:chunk(lang) };
+      for (const lang of languages) liveCopy[lang].prose[key] = { __html:chunks[lang] };
       return `<div sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.${key} }}"></div>`;
     }
-    return languages.map(lang => `<div class="template-copy alc-${lang}" lang="${lang}">${chunk(lang)}</div>`).join('');
-  }).join('\n');
+    return languages.map(lang => chunks[lang] ? `<div class="template-copy alc-${lang}" lang="${lang}">${chunks[lang]}</div>` : '').join('');
+  });
 }
 
 function templateParts(source, name) {
@@ -210,6 +211,7 @@ function composeTemplates(template, data, context) {
   return template.replace(/<!--template:(home|book)-->([\s\S]*?)<!--\/template-->/g, (_,kind,source) => {
     const slots = templateParts(source,'part');
     if (kind === 'book') {
+      if (!data.image.src) slots.cover = '';
       if (!data.hasRetreat) slots.retreat = '';
       return compose(context, kind, slots, data.copy);
     }
@@ -258,8 +260,8 @@ async function buildStandaloneJournal(staging, context) {
   const styles = template.match(/<style>[\s\S]*?<\/style>/)[0];
   const stories = languages.map(lang => {
     const copy = journalCopy(context.document[lang]);
-    const sections = orderedTemplateBlocks(context.document,'journal').map(block => block.type === 'section'
-      ? renderNativeSection('journal',block.id,context.document,lang,context) : renderTemplateBlock(block,lang,{layout:'journal'})).join('\n');
+    const sections = renderTemplateGrid(context.document,'journal',block => block.type === 'section'
+      ? renderNativeSection('journal',block.id,context.document,lang,context) : renderTemplateBlock(block,lang,{layout:'journal'}));
     return `<div lang="${lang}" data-journal-title="${html(editorialText(copy.journalTitle))}" data-journal-description="${html(editorialText(copy.journalDescription))}">${sections}</div>`;
   }).join('\n');
   const journal = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

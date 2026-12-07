@@ -10,8 +10,12 @@ export function publishedLayout(document, layout) {
   return !flag || document[flag] !== true;
 }
 
+export function withGridDefaults(block) {
+  return { ...block, gridSpan:block.gridSpan ?? 12, newRow:block.newRow ?? false };
+}
+
 function snapshot(block, doc, section, layout) {
-  const data = { ...block, parentId:block.parentId ?? null };
+  const data = { ...withGridDefaults(block), parentId:block.parentId ?? null };
   if (block.type !== 'section' || !section) return data;
   for (const lang of ['en','it']) {
     const text = doc[lang] || {};

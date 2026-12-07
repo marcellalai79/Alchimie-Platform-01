@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { editorialText, html, photo } from '../../../scripts/hosting/cms-pages.mjs';
 
-import { orderedTemplateBlocks, renderTemplateBlock, renderNativeSection } from '../../../supabase/functions/_shared/template-sections.mjs';
+import { orderedTemplateBlocks, renderTemplateGrid, renderTemplateBlock, renderNativeSection } from '../../../supabase/functions/_shared/template-sections.mjs';
 import { availableAction, filterSectionLinks, publishedTargets } from '../../../scripts/hosting/public-sections.mjs';
 
 const origin = 'https://alchimiejourney.com';
@@ -30,13 +30,13 @@ function articlePage(lang, document, image, available) {
   const article = document[lang];
   const alternate = languages.map(code =>
     `<link rel="alternate" hreflang="${code}" href="${origin}${document[code].path}">`).join('\n');
-  const sections = orderedTemplateBlocks(document, 'article').map(block => {
-    if (block.type !== 'section') return renderTemplateBlock(block, lang);
+  const sections = renderTemplateGrid(document, 'article', block => {
+    if (block.type !== 'section') return renderTemplateBlock(block, lang, {layout:'article'});
     const section = renderNativeSection('article', block.id, document, lang, {
       imageUrl:() => image.src, journalAction:available.journal ? null : availableAction(available,lang)
     });
     return block.id === 'lead' ? section : '<div class="prose">' + section + '</div>';
-  }).join('\n');
+  });
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -68,6 +68,10 @@ h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; 
 @media (max-width: 42.5rem) {
   .lead { grid-template-columns: 1fr; }
   .lead img { aspect-ratio: 2/1; object-position: 50% 52%; }
+}
+@container (max-width: 42.5rem) {
+  .page-grid-cell .lead { grid-template-columns: minmax(0, 1fr); }
+  .page-grid-cell .lead img { aspect-ratio: 2/1; }
 }
 </style>
 <link rel="stylesheet" href="/page-blocks.css">

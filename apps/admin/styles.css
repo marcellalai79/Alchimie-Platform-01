@@ -312,6 +312,8 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-block-details summary strong { margin-inline-end: .7rem; }
 #cms .page-block-details summary .meta { font-family: var(--font-body); overflow-wrap: anywhere; }
 #cms .page-block-fields { padding: .35rem 0 1rem; }
+#cms .page-grid-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.25rem; }
+#cms .page-grid-settings > .hint { flex-basis: 100%; }
 #cms .page-block-actions { justify-content: flex-start; }
 #cms .page-drag-handle { float: right; display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--muted); font: 1.4rem var(--font-ui); cursor: grab; touch-action: none; user-select: none; }
 #cms .page-entry.is-dragging .page-drag-handle { cursor: grabbing; color: var(--accent); }

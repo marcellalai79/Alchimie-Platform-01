@@ -339,6 +339,41 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       announce.textContent = t('pagePosition', {type:blockName(block), position:siblings.indexOf(block)+1, total:siblings.length});
     }
 
+    function gridControls(block) {
+      const group = el('div', undefined, 'page-grid-settings');
+      const width = choice('gridSpan', Array.from({length:12}, (_, i) => [i+1, String(i+1)]), block.gridSpan ?? 12);
+      const start = el('input');
+      start.type = 'checkbox';
+      start.name = 'newRow';
+      start.checked = block.newRow === true;
+      const startLabel = el('label', undefined, 'checkbox');
+      startLabel.append(start, el('span', t('pageNewRow')));
+      const hint = el('p', t('pageGridHint'), 'hint');
+      hint.id = 'grid-hint-' + (templateKind || 'page') + '-' + block.id;
+      for (const control of [width,start]) control.setAttribute('aria-describedby',hint.id);
+      width.addEventListener('change', () => {
+        const span = Number(width.value);
+        if (span === 12) delete block.gridSpan; else block.gridSpan = span;
+      });
+      start.addEventListener('change', () => {
+        if (start.checked) block.newRow = true; else delete block.newRow;
+      });
+      group.addEventListener('change', () => {
+        if (templateKind) {
+          const key = templateBlockKey(templateKind);
+          // Restoring an implicit published layout should also clear its draft change.
+          const inherited = !Object.hasOwn(row().published ?? {}, key) && blocks.length === native.length &&
+            blocks.every((entry, i) => entry.type === 'section' && entry.id === native[i].id && Object.keys(entry).length === 2);
+          if (inherited) delete doc()[key]; else doc()[key] = blocks;
+        }
+        touch();
+        onStructure?.();
+        updateButtons();
+      });
+      group.append(field(t('pageGridSpan'), width), startLabel, hint);
+      return group;
+    }
+
     function publicationButton(action, block) {
       const publishing = action === 'publish';
       let label = copy.publish;
@@ -468,7 +503,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       }
       function mount() {
         if (area.childNodes.length) return;
-        area.append(field(copy.parent, parent), actions, publicationHint);
+        area.append(field(copy.parent, parent), gridControls(block), actions, publicationHint);
         if (block.type === 'section') {
           area.append(...nativeFields(native.find(section => section.id === block.id)));
           return;

@@ -32,6 +32,26 @@ test('only legacy templates with no composition inherit native sections', async 
   assert.throws(() => orderedTemplateBlocks({blocks:null}, 'book'), TypeError);
 });
 
+test('only consecutive siblings share a grid; full width, row breaks and children retain reading order', async () => {
+  const { renderBlockGrid } = await import('../supabase/functions/_shared/page-blocks.mjs');
+  const render = items => renderBlockGrid(items, item => item.id === 'hidden' ? '' : item.id).replaceAll('\n', '');
+  const cell = (span, html) => `<div class="page-grid-cell" data-grid-span="${span}">${html}</div>`;
+  const row = html => '<div class="page-grid-row">' + html + '</div>';
+  const grid = rows => '<div class="page-grid">' + rows + '</div>';
+  assert.equal(render([{id:'a'}, {id:'c',parentId:'a'}, {id:'b',gridSpan:12,newRow:true}]), 'acb');
+  const blocks = [
+    {id:'intro'}, {id:'a',gridSpan:6},
+    {id:'left',parentId:'a',gridSpan:4}, {id:'right',parentId:'a',gridSpan:8},
+    {id:'hidden',gridSpan:12}, {id:'b',gridSpan:6}, {id:'c',gridSpan:3,newRow:true},
+    {id:'closing'}, {id:'last',gridSpan:8}
+  ];
+  const children = grid(row(cell(4,'left') + cell(8,'right')));
+  assert.equal(render(blocks), 'intro' + grid(row(cell(6,'a' + children) + cell(6,'b')) + row(cell(3,'c'))) +
+    'closing' + grid(row(cell(8,'last'))));
+  for (const invalid of [-1, 0, 13, 1.5, '6', null]) assert.throws(() => render([{id:'a',gridSpan:invalid}]), TypeError);
+  for (const invalid of [0, 'true', null]) assert.throws(() => render([{id:'a',newRow:invalid}]), TypeError);
+});
+
 test('moving an intact subtree before another sibling, into a child group, and back to the root', async () => {
   const { moveBlock } = await tree;
   const blocks = [{id:'a'}, {id:'child',parentId:'a',it:{body:'Testo'}}, {id:'b'}, {id:'c'}];
