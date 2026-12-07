@@ -122,8 +122,8 @@ begin
   rev := (item->>'revision')::int;
   published := pg_temp.snapshot('home');
   if published is distinct from jsonb_build_object('homeWithdrawn',true,'journalOrder',17,'journalBlocks',doc->'journalBlocks',
-    'en',jsonb_build_object('journalTitle','Journal title','journalDescription',initial#>>'{en,journalMeta}'),
-    'it',jsonb_build_object('journalDescription','JOURNAL_NEW','journalTitle',initial#>>'{it,navJournal}')) then
+    'en',jsonb_build_object('journalTitle','Journal title','journalDescription',doc#>>'{en,journalDescription}'),
+    'it',jsonb_build_object('journalDescription','JOURNAL_NEW','journalTitle',doc#>>'{it,journalTitle}')) then
     raise exception 'Public Home withdrawal projected excess/missing fields: %',published; end if;
   begin
     perform public.admin_set_cms_block_publication('home','home',rev,doc,'blocks','hero','publish');
