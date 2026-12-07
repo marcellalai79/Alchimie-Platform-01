@@ -106,6 +106,8 @@ test('example resorts can be found from home and published individually in the c
     assert.equal(await group.locator('.note,.property-link,[rel=sponsored]').count(),0);
     assert.equal(await cards.locator('img[alt*="Concept"]').count(),6);
     assert.equal(await cards.first().locator('img').getAttribute('src'),'/assets/resort-stories/casa-del-basalto-thumb.webp');
+    const thumbnail = await cards.first().locator('img').boundingBox();
+    assert.ok(Math.abs(thumbnail.width/thumbnail.height - 4/3) < .01);
     assert.equal(await cards.locator('a[href*="?resort="]').count(),6);
     assert.equal(await cards.locator('video,.description,.founder-note').count(),0);
     assert.deepEqual(media,[]);
@@ -226,9 +228,20 @@ test('example resorts can be found from home and published individually in the c
       assert.equal(calls.filter(call=>call.rpc === 'get_published_catalogue_item').length,previousCalls+(id === 'invalid-id' ? 0 : 1));
       assert.equal(await page.locator('.intro .catalogue-back').getAttribute('href'),'/catalog/?lang='+lang);
     }
-    // Items beyond the first batch still have a direct return to their own card.
-    for (const row of rows) row.status = 'published';
+    // Exactly twelve public resorts fit on one page. A thirteenth enables pagination.
+    for (const row of rows) row.status = row.entry_kind === 'example' ? 'published' : 'draft';
     await page.goto(publicOrigin + '/catalog/?lang=' + lang);
+    await cards.nth(11).waitFor();
+    assert.equal(await cards.count(),12);
+    assert.ok(await page.locator('#load-button').isHidden());
+    await cards.nth(11).getByRole('link').click();
+    await story.waitFor();
+    assert.equal(await page.locator('main h1').textContent(),'Concept 12');
+    await page.locator('.intro .catalogue-back').click();
+    await cards.nth(11).waitFor();
+    assert.ok(await cards.nth(11).getByRole('link').evaluate(node=>node === document.activeElement));
+    rows.at(-1).status = 'published';
+    await page.reload();
     await page.locator('#load-button').click();
     await partners.getByRole('link',{name:'Partner inn'}).click();
     await story.waitFor();

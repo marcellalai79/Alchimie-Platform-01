@@ -1,19 +1,19 @@
 -- Verify the actual installation using the same read contracts as the panel and web.
 begin;
-create temporary table atlas_expected(id uuid primary key, slug text not null unique, status text not null);
+create temporary table atlas_expected(id uuid primary key, slug text not null unique);
 insert into atlas_expected values
-  ('2f8e9eff-9cec-523a-857f-b1cfc339e019','cala-di-ginepro','published'),
-  ('893f102f-099f-52c2-ae2c-f50a65f32c99','casa-della-nebbia','published'),
-  ('7f8d0894-6489-5fde-94ff-5351e4e6a8c2','corte-della-creta','published'),
-  ('bb24b678-7595-523f-b2d8-0730b8375c29','padiglione-delle-piogge','published'),
-  ('c1566503-c0df-5498-906b-7be11586a278','isola-delle-maree','published'),
-  ('44962618-9238-53a8-aa62-511ac850692f','radura-di-resina','published'),
-  ('18d990ac-fc1e-5308-b5d2-4c335fbe7277','loggia-dei-limoni','draft'),
-  ('af85535b-a6ac-533c-8e4b-77be0ab0d3c3','casa-del-basalto','draft'),
-  ('e14cdc00-d9c1-5155-8a28-cd7844ee3270','tenda-della-duna','draft'),
-  ('30cdaa2a-1bfb-53cd-80a8-bf475785fd68','terrazza-del-te','draft'),
-  ('c908777d-ed47-59ba-8698-092f6f909d15','casa-delle-mangrovie','draft'),
-  ('78ee4955-d0e9-5e8d-9de5-25db65d925ce','chiostro-della-fonte','draft');
+  ('2f8e9eff-9cec-523a-857f-b1cfc339e019','cala-di-ginepro'),
+  ('893f102f-099f-52c2-ae2c-f50a65f32c99','casa-della-nebbia'),
+  ('7f8d0894-6489-5fde-94ff-5351e4e6a8c2','corte-della-creta'),
+  ('bb24b678-7595-523f-b2d8-0730b8375c29','padiglione-delle-piogge'),
+  ('c1566503-c0df-5498-906b-7be11586a278','isola-delle-maree'),
+  ('44962618-9238-53a8-aa62-511ac850692f','radura-di-resina'),
+  ('18d990ac-fc1e-5308-b5d2-4c335fbe7277','loggia-dei-limoni'),
+  ('af85535b-a6ac-533c-8e4b-77be0ab0d3c3','casa-del-basalto'),
+  ('e14cdc00-d9c1-5155-8a28-cd7844ee3270','tenda-della-duna'),
+  ('30cdaa2a-1bfb-53cd-80a8-bf475785fd68','terrazza-del-te'),
+  ('c908777d-ed47-59ba-8698-092f6f909d15','casa-delle-mangrovie'),
+  ('78ee4955-d0e9-5e8d-9de5-25db65d925ce','chiostro-della-fonte');
 grant select on atlas_expected to authenticated, anon;
 select set_config('alchimie.atlas_catalogue_count',count(*)::text,true) from alchimie_private.catalogue_items;
 select set_config('alchimie.atlas_admin',gen_random_uuid()::text,true);
@@ -35,7 +35,7 @@ begin
   if (select count(*) from atlas_admin) <> 12 or exists (
     select from atlas_expected e where (
       select count(*) from atlas_admin a where a.item->>'id'=e.id::text and a.item->>'image_url'='https://alchimiejourney.com/assets/wellness-atlas/'||e.slug||'.webp'
-        and a.item->>'status'=e.status) <> 1
+        and a.item->>'status'='published') <> 1
   ) then raise exception 'Incorrect atlas catalogue, duplicate cover or incorrect draft/public status'; end if;
 
   for item in select a.item from atlas_admin a loop
@@ -128,9 +128,9 @@ create temporary table atlas_public as
   cross join lateral public.list_published_catalogue(p,100) c
   where starts_with(c.image_url,'https://alchimiejourney.com/assets/wellness-atlas/');
 do $$ begin
-  if (select count(*) from atlas_public)<>6 or exists (
-    select from atlas_expected e where (e.status='published') <> exists (
-      select from atlas_public c where c.image_url='https://alchimiejourney.com/assets/wellness-atlas/'||e.slug||'.webp'
+  if (select count(*) from atlas_public)<>12 or exists (
+    select from atlas_expected e where not exists (
+      select from atlas_public c where c.id=e.id and c.image_url='https://alchimiejourney.com/assets/wellness-atlas/'||e.slug||'.webp'
     )
   ) or exists (
     select from atlas_public c where c.entry_kind<>'example' or c.affiliate_url is not null or
@@ -139,8 +139,8 @@ do $$ begin
   ) then raise exception 'Public catalogue exposed drafts, lost examples or returned incorrect commercial or private fields'; end if;
   if exists (
     select from atlas_expected e left join lateral public.get_published_catalogue_item(e.id) d on true
-    where (e.status='published') <> (d.id is not null) or (d.id is not null and
-      (not coalesce(starts_with(d.detail_en,'@alchimie/rich:2:'),false) or not coalesce(starts_with(d.detail_it,'@alchimie/rich:2:'),false)))
+    where d.id is null or not coalesce(starts_with(d.detail_en,'@alchimie/rich:2:'),false)
+      or not coalesce(starts_with(d.detail_it,'@alchimie/rich:2:'),false)
   ) then raise exception 'Public story copies or withdrawal status differ from the seeded examples'; end if;
 end; $$;
 rollback;

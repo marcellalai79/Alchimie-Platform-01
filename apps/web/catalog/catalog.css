@@ -44,6 +44,7 @@ h2 { font-size: var(--heading-section); }
 .place-photo {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   margin-block-end: 1rem;
