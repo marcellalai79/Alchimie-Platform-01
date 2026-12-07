@@ -1,4 +1,17 @@
 begin;
+-- A hosted migration owner can create these routines without permission to
+-- configure server parameters. Publication scope is carried by SQL arguments.
+do $$
+begin
+  if exists (select from pg_proc p cross join lateral unnest(p.proconfig) setting
+    where p.oid in ('public.admin_save_cms_item(text,text,integer,jsonb,text)'::regprocedure,
+      'public.admin_set_cms_block_publication(text,text,integer,jsonb,text,text,text)'::regprocedure,
+      'public.admin_set_cms_layout_publication(text,text,integer,jsonb,text,text)'::regprocedure)
+      and setting like 'alchimie.%') then
+    raise exception 'An editorial RPC requires privileges on a custom configuration parameter';
+  end if;
+end;
+$$;
 select set_config('alchimie.admin', gen_random_uuid()::text, true);
 insert into auth.users(id) values (current_setting('alchimie.admin')::uuid);
 insert into alchimie_private.platform_admins(user_id) values (current_setting('alchimie.admin')::uuid);
@@ -140,6 +153,22 @@ begin
     then raise exception 'Implicit template sections lost in partial withdrawal'; end if;
   result := public.admin_set_cms_block_publication('book','book',(result->>'revision')::int,doc,'blocks','heading','unpublish');
   if result#>'{published,blocks}' @> '[{"id":"heading"}]' then raise exception 'Could not withdraw a required native block'; end if;
+  -- The partial snapshot is valid. Neither full-publication entry point can
+  -- use it as a complete draft, even later in this same transaction.
+  rev := (result->>'revision')::int;
+  composition := jsonb_set(doc,'{blocks}',result#>'{published,blocks}');
+  begin
+    perform public.admin_set_cms_layout_publication('book','book',rev,composition,'blocks','publish');
+    raise exception 'Whole layout publication accepted a missing required section';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.admin_save_cms_item('book','book',rev,composition,'publish');
+    raise exception 'Legacy whole publication accepted a missing required section';
+  exception when invalid_parameter_value then null;
+  end;
+  result := public.admin_set_cms_layout_publication('book','book',rev,doc,'blocks','publish');
+  if result->'published' is distinct from doc then raise exception 'Valid whole publication failed after partial withdrawal'; end if;
   result := public.admin_cms_versions('home','home');
   doc := result->'draft'; before_doc := result->'published'; rev := (result->>'revision')::int;
   composition := jsonb_build_array('{"id":"stories","type":"section"}'::jsonb, pg_temp.block('journal-note','stories'));

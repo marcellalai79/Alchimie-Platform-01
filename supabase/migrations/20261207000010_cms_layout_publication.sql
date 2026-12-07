@@ -112,7 +112,7 @@ $$;
 
 create function public.admin_set_cms_layout_publication(item_kind text, item_key text, expected_revision integer,
   document jsonb, block_field text, action text)
-returns jsonb language plpgsql security definer set search_path = '' set alchimie.individual_block = 'off' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   saved alchimie_private.cms_items%rowtype;
   publication jsonb; home_part jsonb; journal_part jsonb; old_flags jsonb; flag text; lang text;
@@ -159,10 +159,8 @@ $$;
 
 -- Old clients can still save drafts. A legacy publish of Home now publishes
 -- only Home, and reopening a withdrawn root requires the explicit layout RPC.
-alter function public.admin_save_cms_item(text,text,integer,jsonb,text) set schema alchimie_private;
-revoke all on function alchimie_private.admin_save_cms_item(text,text,integer,jsonb,text) from public, anon, authenticated;
-create function public.admin_save_cms_item(item_kind text, item_key text, expected_revision integer, document jsonb, action text)
-returns jsonb language plpgsql security definer set search_path = '' set alchimie.individual_block = 'off' as $$
+create or replace function public.admin_save_cms_item(item_kind text, item_key text, expected_revision integer, document jsonb, action text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare hidden boolean;
 begin
   perform alchimie_private.require_platform_admin();
@@ -176,7 +174,7 @@ begin
       return public.admin_set_cms_layout_publication(item_kind,item_key,expected_revision,document,'blocks','publish');
     end if;
   end if;
-  if action='publish' and item_kind='page' then perform alchimie_private.validate_page_document(document,true); end if;
+  if action='publish' and item_kind='page' then perform alchimie_private.validate_page_content(document,true); end if;
   if action='publish' and item_kind='article' then perform alchimie_private.validate_template_sections(document,'article',true); end if;
   return alchimie_private.admin_save_cms_item(item_kind,item_key,expected_revision,document,action);
 end;

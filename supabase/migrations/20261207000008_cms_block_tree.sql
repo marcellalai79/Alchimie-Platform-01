@@ -1,12 +1,12 @@
--- Withdrawing an individual block may leave just the page title and its
--- available action. An explicit whole-page publication keeps the full content
--- requirements. Function-local settings restore the caller's mode on return.
+-- The page table trigger validates the stored snapshot. Withdrawing its last
+-- block keeps the bilingual page metadata and its reserved route. A whole-page
+-- publication uses the strict content validator before it writes the snapshot.
 alter function alchimie_private.validate_page_document(jsonb,boolean) rename to validate_page_content;
 create function alchimie_private.validate_page_document(doc jsonb, publishing boolean)
 returns void language plpgsql stable set search_path = '' as $$
 declare lang text;
 begin
-  if publishing and doc->'blocks' = '[]'::jsonb and coalesce(current_setting('alchimie.individual_block',true),'')='on' then
+  if publishing and doc->'blocks' = '[]'::jsonb then
     perform alchimie_private.validate_page_content(doc,false);
     if not alchimie_private.page_field(doc,'slug',80,true) or doc->>'slug' !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
       raise exception using errcode='22023', message='Invalid page address';
@@ -23,7 +23,7 @@ end;
 $$;
 revoke all on function alchimie_private.validate_page_document(jsonb,boolean) from public, anon, authenticated;
 
-create or replace function alchimie_private.validate_template_sections(doc jsonb, kind text, publishing boolean)
+create function alchimie_private.validate_template_sections(doc jsonb, kind text, publishing boolean, partial_snapshot boolean)
 returns void language plpgsql stable set search_path = '' as $$
 declare
   field_name text := case when kind = 'journal' then 'journalBlocks' else 'blocks' end;
@@ -64,8 +64,7 @@ begin
       custom := custom || jsonb_build_array(block);
     end if;
   end loop;
-  if not required <@ natives and not (publishing and
-      coalesce(current_setting('alchimie.individual_block', true), '') = 'on') then
+  if not required <@ natives and not (publishing and partial_snapshot) then
     raise exception using errcode = '22023', message = 'Missing essential template section';
   end if;
   if jsonb_array_length(custom) > 0 then
@@ -76,22 +75,45 @@ begin
 end;
 $$;
 
+-- Existing callers validate a draft or an entire layout. Only the table
+-- trigger requests snapshot validation for a set of published blocks.
+create or replace function alchimie_private.validate_template_sections(doc jsonb, kind text, publishing boolean)
+returns void language sql stable set search_path = '' as $$
+  select alchimie_private.validate_template_sections(doc,kind,publishing,false)
+$$;
+revoke all on function alchimie_private.validate_template_sections(jsonb,text,boolean,boolean) from public,anon,authenticated;
+
 create or replace function alchimie_private.check_template_sections()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   perform alchimie_private.validate_template_sections(new.draft, new.kind, false);
   if tg_op='INSERT' or (new.published->'blocks') is distinct from (old.published->'blocks') then
-    perform alchimie_private.validate_template_sections(new.published, new.kind, true);
+    perform alchimie_private.validate_template_sections(new.published, new.kind, true, true);
   end if;
   if new.kind = 'home' then
     perform alchimie_private.validate_template_sections(new.draft, 'journal', false);
     if tg_op='INSERT' or (new.published->'journalBlocks') is distinct from (old.published->'journalBlocks') then
-      perform alchimie_private.validate_template_sections(new.published, 'journal', true);
+      perform alchimie_private.validate_template_sections(new.published, 'journal', true, true);
     end if;
   end if;
   return new;
 end;
 $$;
+
+-- Preserve the whole-page rules as soon as the partial-publication RPC is
+-- installed. Table writes and the underlying save routine remain private.
+alter function public.admin_save_cms_item(text,text,integer,jsonb,text) set schema alchimie_private;
+revoke all on function alchimie_private.admin_save_cms_item(text,text,integer,jsonb,text) from public,anon,authenticated;
+create function public.admin_save_cms_item(item_kind text, item_key text, expected_revision integer, document jsonb, action text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform alchimie_private.require_platform_admin();
+  if action='publish' and item_kind='page' then perform alchimie_private.validate_page_content(document,true); end if;
+  return alchimie_private.admin_save_cms_item(item_kind,item_key,expected_revision,document,action);
+end;
+$$;
+revoke all on function public.admin_save_cms_item(text,text,integer,jsonb,text) from public,anon,authenticated;
+grant execute on function public.admin_save_cms_item(text,text,integer,jsonb,text) to authenticated;
 
 -- An absent parentId keeps existing flat layouts at the root. Array positions
 -- order siblings. A recursive walk also checks that every node reaches a root.
@@ -209,7 +231,7 @@ $$;
 
 create function public.admin_set_cms_block_publication(item_kind text, item_key text, expected_revision integer,
   document jsonb, block_field text, block_id text, action text)
-returns jsonb language plpgsql security definer set search_path = '' set alchimie.individual_block = 'on' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   saved alchimie_private.cms_items%rowtype;
   publication jsonb;
