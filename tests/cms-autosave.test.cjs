@@ -67,6 +67,7 @@ test('withdrawal review detects bilingual block links and rich text across CMS d
   const page = {kind:'page',item_key:'old',published:{slug:'old-title'}};
   const source = {kind:'book',item_key:'book',published:{it:{intro:'@alchimie/rich:2:[["p",["Leggi",0,"/p/it/old-title/#a"]]]'}}, draft:{en:{cta:'https://elsewhere.test/p/en/old-title/'}}};
   const pending = {kind:'page',item_key:'next',draft:{blocks:[{it:{href:'https://alchimiejourney.com/p/en/old-title?ref=it'}}]}};
-  assert.deepEqual(inboundPages([page,source,pending,{...pending,archived:true}], page), [
-    {row:source,published:true,draft:false},{row:pending,published:false,draft:true}]);
+  const journal = {kind:'article',item_key:'journal',published:{it:{closing:'Scopri [la pratica](/p/it/old-title/).'}}};
+  assert.deepEqual(inboundPages([page,source,pending,journal,{...pending,archived:true}], page), [
+    {row:source,published:true,draft:false},{row:pending,published:false,draft:true},{row:journal,published:true,draft:false}]);
 });
