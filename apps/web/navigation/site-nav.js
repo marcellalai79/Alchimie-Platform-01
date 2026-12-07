@@ -28,6 +28,16 @@
     target.searchParams.set('lang', lang);
     link.href = target.pathname + target.search;
   }
+  for (const link of header.querySelectorAll('[data-page-link]')) {
+    link.href = '/p/' + lang + '/' + link.dataset.pageLink + '/';
+  }
+  const menu = header.querySelector('.site-page-menu');
+  if (menu) {
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+    document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  }
   for (const link of header.querySelectorAll('[data-language]')) {
     const code = link.dataset.language;
     const target = new URL(url);

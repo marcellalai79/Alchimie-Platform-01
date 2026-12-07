@@ -94,9 +94,9 @@ async function checkEditorialMedia(staging, entries) {
   const required = new Set();
   for (const { kind, document } of entries) {
     const fields = kind === 'offers' ? ['founderImage'] : ['image', 'founderImage'];
-    const photos = kind === 'page'
-      ? document.blocks.filter(block => ['image', 'image-text'].includes(block.type)).map(block => ({ src:block.image }))
-      : fields.map(field => photo(document[field]));
+    const blocks = [...(document.blocks || []), ...(document.journalBlocks || [])];
+    const photos = [...fields.map(field => photo(document[field])),
+      ...blocks.filter(block => ['image', 'image-text'].includes(block.type)).map(block => ({src:block.image}))];
     for (const { src, srcset } of photos) {
       const variants = srcset ? srcset.split(', ').map(candidate => candidate.split(' ')[0]) : [];
       for (const address of [src, ...variants]) {
@@ -143,12 +143,12 @@ async function buildPublic(staging, config) {
   }
   // Earlier installed service workers still request the original offer identifiers at this URL.
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
-  const { entries, contentRevision, bookRevision } = process.argv.includes('--sync-cms')
+  const { entries, contentRevision, bookRevision, cmsVersions } = process.argv.includes('--sync-cms')
     ? await readPublishedContent(config)
     : await readInitialContent();
   if (process.argv.includes('--sync-media')) {
     const { revision, files } = await syncPublishedMedia(staging, config);
-    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision };
+    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision, cmsVersions };
     await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
     console.log('Prepared ' + files.length + ' images from web-media.');
   } else {
@@ -181,7 +181,7 @@ async function buildPublic(staging, config) {
   await buildJournal(staging, entries);
   const editorialSlugs = await buildEditorialPages(staging, entries);
   await buildLegal(staging);
-  await buildNavigation(staging, editorialSlugs);
+  await buildNavigation(staging, editorialSlugs, entries.filter(row => row.kind === 'page' && row.document.showInMenu === true).map(row => row.document));
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
@@ -203,7 +203,7 @@ async function buildAdmin(staging) {
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
     'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js', 'cms/pages.js',
-    'cms/publication-status.js', 'cms/book-revision.mjs',
+    'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
     'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js',
@@ -211,6 +211,8 @@ async function buildAdmin(staging) {
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
+  await copyAsset(staging, 'page-links.mjs', 'supabase/functions/_shared/page-links.mjs');
+  await copyAsset(staging, 'template-sections.mjs', 'supabase/functions/_shared/template-sections.mjs');
   await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');
   await copyAsset(staging, 'page-blocks.mjs', 'supabase/functions/_shared/page-blocks.mjs');
   await copyAsset(staging, 'email-html.mjs', 'supabase/functions/_shared/email-html.mjs');

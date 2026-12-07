@@ -50,6 +50,11 @@ html:lang(en) [data-legal-lang='it'], html:lang(it) [data-legal-lang='en'] { dis
 .site-brand img { display: block; width: auto; height: clamp(18px, 2.2vw, 26px); max-width: 100%; }
 .site-links, .site-languages { display: flex; align-items: center; }
 .site-links { justify-content: center; column-gap: clamp(1rem, 3vw, 2.8rem); flex-wrap: wrap; }
+.site-page-menu { position: relative; }
+.site-page-menu summary { padding-block: .75rem; cursor: pointer; min-height: var(--control-height); box-sizing: border-box; }
+.site-page-menu summary:focus-visible { outline: 2px solid var(--accent); }
+.site-page-menu div { position: absolute; z-index: 1; inset-inline-end: 0; width: min(17rem, 68vw); max-height: 55vh; overflow-y: auto; padding: .3rem .9rem; border: 1px solid var(--line); background: var(--paper); }
+.site-page-menu a { display: flex; white-space: normal; overflow-wrap: anywhere; }
 .site-languages { justify-self: end; gap: .15rem; font-size: .73rem; }
 .site-languages a { justify-content: center; min-width: 30px; }
 .site-languages span { color: var(--muted); }

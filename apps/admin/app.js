@@ -1,6 +1,7 @@
 import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, restoreSession, rpc, setPassword, signIn, signOut } from './api.js';
 import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
+import { createVersionView } from './cms/versions.js';
 import { createCatalogEditor } from './cms/catalogue.js';
 import { createSubmissionEditor, submissionRow } from './inbox/submissions.js';
 import { createMarketing } from './marketing/workspace.js';
@@ -33,7 +34,7 @@ let section = 'inbox';
 let activeRoute = 'inbox';
 let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adminIndex : 0;
 const marketingRoutes = ['campaigns', 'distribution-lists', 'subscribers'];
-const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', campaigns: 'mailCampaignHistory',
+const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', versions: 'cmsVersions', campaigns: 'mailCampaignHistory',
   'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage' };
 const locationRoute = () => Object.hasOwn(routeTitles, location.hash.slice(1)) ? location.hash.slice(1) : 'inbox';
 let offset = 0;
@@ -57,6 +58,7 @@ const catalog = createCatalogEditor({
   loadPage, feedback, handleError, lock
 });
 const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
+const cmsVersions = createVersionView(byId('cms'), { t, language: () => lang, handleError });
 const marketing = createMarketing(byId('marketing-workspace'), { t, dateText, feedback, handleError });
 const replies = createReplies(byId('inbox-replies'), { t, dateText, feedback, handleError, renderShell: render });
 const signatures = createSignatures(byId('signatures'), {t,feedback,handleError});
@@ -153,7 +155,7 @@ function render() {
   for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', t(node.dataset.label));
   for (const button of document.querySelectorAll('[data-lang]')) button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   for (const link of document.querySelectorAll('[data-section]')) {
-    if (link.dataset.section === activeRoute) link.setAttribute('aria-current', 'page');
+    if (link.dataset.section === activeRoute || (activeRoute === 'versions' && link.dataset.section === 'cms')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     if (busy) link.setAttribute('aria-disabled', 'true');
     else link.removeAttribute('aria-disabled');
@@ -202,6 +204,7 @@ function resetAccess(key = '') {
   version++;
   signatures.reset();
   courtesy.reset();
+  cmsVersions.reset();
   cms.reset();
   replies.reset();
   marketing.reset();
@@ -363,7 +366,8 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
     return;
   }
   if (section === 'cms') {
-    await cms.load(() => current === version);
+    if (activeRoute === 'versions') await cmsVersions.load();
+    else await cms.load(() => current === version);
     if (current === version) loading = false;
     return;
   }
@@ -398,9 +402,10 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
 }
 
 function openPage(route, success = '') {
-  const nextSection = marketingRoutes.includes(route) ? 'marketing' : route;
+  const nextSection = route === 'versions' ? 'cms' : marketingRoutes.includes(route) ? 'marketing' : route;
   replies.reset();
   if (nextSection !== 'marketing' || section !== 'marketing') marketing.reset();
+  cmsVersions.reset();
   cms.reset();
   signatures.reset();
   courtesy.reset();
@@ -490,7 +495,8 @@ for (const node of document.querySelectorAll('[data-lang]')) {
     try { localStorage.setItem('alchimie-admin-lang', lang); } catch {}
     for (const field of document.querySelectorAll('input, textarea, select')) field.setCustomValidity('');
     render();
-    if (section === 'cms') cms.render();
+    if (activeRoute === 'versions') cmsVersions.render();
+    else if (section === 'cms') cms.render();
   });
 }
 

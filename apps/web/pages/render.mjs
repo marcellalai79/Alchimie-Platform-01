@@ -65,5 +65,23 @@ ${alternates}
       await writeFile(join(target, 'index.html'), markup);
     }
   }
+  const occupied = new Set(slugs);
+  for (const { document } of entries.filter(row => row.kind === 'page_redirect')) {
+    if (!slugPattern.test(document.slug) || typeof document.slug !== 'string' || document.slug.length > 80 || occupied.has(document.slug))
+      throw new Error('Invalid retired page address');
+    occupied.add(document.slug);
+    for (const lang of languages) {
+      const href = document[lang]?.href;
+      const sections = ['/', '/book/', '/journal/', '/offers/'].map(path => path + '?lang=' + lang);
+      if (!sections.includes(href) && ![...slugs].some(slug => href === '/p/' + lang + '/' + slug + '/'))
+        throw new Error('Invalid retired page destination');
+      const target = join(directory, 'p', lang, document.slug);
+      const escaped = html(href);
+      const label = lang === 'en' ? 'Continue to the new page' : 'Continua alla nuova pagina';
+      const markup = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://alchimiejourney.com${escaped}"><noscript><meta http-equiv="refresh" content="0;url=${escaped}"></noscript><title>${label} · Alchimie</title></head><body data-destination="${escaped}"><main><a href="${escaped}">${label}</a></main><script src="/legacy-route.js"></script></body></html>\n`;
+      await mkdir(target, {recursive:true});
+      await writeFile(join(target, 'index.html'), markup);
+    }
+  }
   return [...slugs];
 }

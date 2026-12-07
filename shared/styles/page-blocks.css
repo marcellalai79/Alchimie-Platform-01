@@ -31,3 +31,24 @@ body.editorial-page { margin: 0; background: var(--paper); }
 @container (min-width: 40rem) {
   .page-blocks .page-image-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+.page-blocks.template-block { padding-block: clamp(1.25rem, 3%, 2.5rem); }
+.page-blocks.template-block .page-block { margin-block-start: 0; }
+.template-note { max-width: 46rem; margin-inline: auto; padding: clamp(2.5rem, 7vw, 6rem) var(--gutter); text-align: center; }
+.template-note h2 { font: 500 var(--heading-section)/1.08 var(--font-display); }
+.template-note .cms-prose { margin: 1.25rem auto; }
+.template-founder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: center; gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(2rem, 5vw, 5rem); }
+.template-founder img { display: block; width: 100%; max-height: 34rem; object-fit: cover; filter: grayscale(1); }
+.template-founder blockquote { margin-inline: 0; font: italic 400 clamp(1.3rem, 3vw, 2rem)/1.45 var(--font-reading); }
+.template-founder nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-block-start: 1rem; }
+.template-preview { container-type: inline-size; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+.template-preview img { max-width: 100%; height: auto; }
+.template-preview :is(.lead, .alc-journal, .offers-intro, .offers-grid) { padding: clamp(1.25rem, 5cqi, 4rem); }
+.template-preview :is(.lead, .alc-journal article, .offers-grid) { display: grid; align-items: center; gap: clamp(1rem, 4cqi, 3rem); }
+.template-preview .lead img, .template-preview .alc-journal img { display: block; width: 100%; object-fit: cover; }
+.template-preview .lead img { aspect-ratio: 2 / 1; }
+.template-preview .alc-journal img { max-height: 27rem; }
+.template-preview > :is(.cms-prose, footer, section:not(.template-note, .template-founder, .alc-journal)) { max-width: 64ch; margin: 2rem auto; padding-inline: 1.25rem; }
+@container (min-width: 42.5rem) {
+  .template-preview :is(.lead:not(.without-photo), .alc-journal article, .offers-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .template-preview .lead img { aspect-ratio: 4 / 5; }
+}

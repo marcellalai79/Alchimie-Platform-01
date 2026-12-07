@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
+import { templateBlocks, renderTemplateBlock, renderNativeSection } from '../../supabase/functions/_shared/template-sections.mjs';
+
 const languages = ['en', 'it'];
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const htmlEscapes = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
@@ -96,7 +98,7 @@ function offerAction(id, copy, mode) {
   }).join('\n');
 }
 
-function offerListing({ copy, offers }) {
+function offerListing({ copy, offers }, context) {
   const cards = offers.en.map((offer, i) => {
     const translated = key => bilingual(lang => offers[lang][i][key]);
     const facts = languages.map(lang => {
@@ -125,29 +127,29 @@ function offerListing({ copy, offers }) {
 </article>`;
   });
   const empty = bilingual(lang => lang === 'it' ? 'Al momento non ci sono offerte disponibili.' : 'There are currently no offers available.');
-  return `<main class="offers-listing">
-  <header class="offers-intro">
+  const intro = `<header class="offers-intro">
     <h1>${bilingual(lang => copy[lang].titleA + copy[lang].titleB)}</h1>
     <div class="offers-dek">${bilingualProse(lang => copy[lang].prose.dek)}</div>
-  </header>
-  ${cards.length ? `<div class="offers-grid">${cards.join('\n')}</div>` : `<p class="offers-empty">${empty}</p>`}
-</main>`;
+  </header>`;
+  const listing = cards.length ? `<div class="offers-grid">${cards.join('\n')}</div>` : `<p class="offers-empty">${empty}</p>`;
+  return '<main class="offers-listing">' + compose(context, 'offers', {intro,listing}) + '</main>';
 }
 
-function bookOpening({ copy, coverSize, image, hasRetreat, bookAmazonUrl }) {
-  const links = languages.map(lang => {
-    const buy = bookAmazonUrl ? `<a class="brand-button" data-book-action="buy" href="${html(bookAmazonUrl)}">${html(copy[lang].buy)}</a>` : copy[lang].prose.availability.__html;
-    const retreat = hasRetreat ? `<a class="brand-link" data-book-action="retreat" href="/offers/?lang=${lang}#earth-to-heart">${html(copy[lang].retreat)}</a>` : '';
-    return `<div class="book-actions alc-${lang}" lang="${lang}">${buy}${retreat}</div>`;
-  }).join('');
+function bookOpening({ copy, coverSize, image, hasRetreat, bookAmazonUrl }, context) {
+  function action(render) {
+    return languages.map(lang => `<div class="book-actions alc-${lang}" lang="${lang}">${render(lang)}</div>`).join('');
+  }
   const responsive = image.srcset ? ` srcset="${html(image.srcset)}" sizes="${html(image.sizes)}"` : '';
   const dimensions = image.width && image.height ? ` width="${html(image.width)}" height="${html(image.height)}"` : '';
-  const photoTag = image.src ? languages.map(lang =>
-    `<img class="book-photo alc-${lang}" lang="${lang}" src="${html(image.src)}"${responsive}${dimensions} alt="${html(copy[lang].photo)}">`
-  ).join('') : '';
-  return `<main class="book-main" data-cover-size="${coverSize}" id="book-first-view"><h1>${bilingual(lang => copy[lang].heading)}</h1>${photoTag}
-    <div class="book-intro">${bilingualProse(lang => copy[lang].prose.intro)}</div>
-    <div class="book-author">${bilingualProse(lang => copy[lang].prose.author)}</div>${links}</main>`;
+  const slots = {
+    heading:`<h1>${bilingual(lang => copy[lang].heading)}</h1>`,
+    cover:image.src ? languages.map(lang => `<img class="book-photo alc-${lang}" lang="${lang}" src="${html(image.src)}"${responsive}${dimensions} alt="${html(copy[lang].photo)}">`).join('') : '',
+    intro:`<div class="book-intro">${bilingualProse(lang => copy[lang].prose.intro)}</div>`,
+    author:`<div class="book-author">${bilingualProse(lang => copy[lang].prose.author)}</div>`,
+    purchase:action(lang => bookAmazonUrl ? `<a class="brand-button" data-book-action="buy" href="${html(bookAmazonUrl)}">${html(copy[lang].buy)}</a>` : copy[lang].prose.availability.__html),
+    retreat:hasRetreat ? action(lang => `<a class="brand-link" data-book-action="retreat" href="/offers/?lang=${lang}#earth-to-heart">${html(copy[lang].retreat)}</a>`) : ''
+  };
+  return `<main class="book-main" data-cover-size="${coverSize}" id="book-first-view">${compose(context, 'book', slots)}</main>`;
 }
 
 function firstArticles(articles) {
@@ -161,15 +163,55 @@ function firstArticles(articles) {
   }).join('\n');
 }
 
-async function render(staging, filename, data, tokens) {
+function compose(context, kind, slots, liveCopy) {
+  const {document, offers, articles} = context;
+  return templateBlocks(document, kind).map((block, index) => {
+    if (block.type === 'section' && Object.hasOwn(slots, block.id)) return slots[block.id];
+    const chunk = lang => block.type === 'section'
+      ? renderNativeSection(kind, block.id, document, lang, {offers,articles})
+      : renderTemplateBlock(block, lang);
+    if (liveCopy) {
+      // Only trusted bindings enter the DC template. User text, including
+      // literal handlebars, stays in the already-sanitized JSON payload.
+      const key = 'section_' + kind + '_' + index;
+      for (const lang of languages) liveCopy[lang].prose[key] = { __html:chunk(lang) };
+      return `<div sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.${key} }}"></div>`;
+    }
+    return languages.map(lang => `<div class="template-copy alc-${lang}" lang="${lang}">${chunk(lang)}</div>`).join('');
+  }).join('\n');
+}
+
+function templateParts(source, name) {
+  const pattern = new RegExp('<!--'+name+':([a-z]+)-->([\\s\\S]*?)<!--/'+name+'-->', 'g');
+  return Object.fromEntries([...source.matchAll(pattern)].map(match => [match[1], match[2].trim()]));
+}
+
+function composeTemplates(template, data, context) {
+  return template.replace(/<!--template:(home|book)-->([\s\S]*?)<!--\/template-->/g, (_,kind,source) => {
+    const slots = templateParts(source,'part');
+    if (kind === 'book') return compose(context, kind, slots, data.copy);
+    return '<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}"><div>' + compose(context,'home',slots,data.copy) +
+      '</div></sc-if><sc-if value="{{ isJournal }}"><div>' + compose(context,'journal',{stories:slots.journal},data.copy) + '</div></sc-if>';
+  });
+}
+
+function composeHomeOpening(template, context) {
+  return template.replace(/<!--first:hero-->[\s\S]*?<!--first:journal-->[\s\S]*?<!--\/first-->/, source => {
+    const slots = templateParts(source,'first');
+    return '<div class="home-first">' + compose(context,'home',{hero:slots.hero}) + '</div><div class="journal-first">' +
+      compose(context,'journal',{stories:slots.journal}) + '</div>';
+  });
+}
+
+async function render(staging, filename, data, tokens, context) {
   const file = join(staging, filename);
-  const template = await readFile(file, 'utf8');
+  const template = composeTemplates(await readFile(file, 'utf8'), data, context);
   // Script elements are parsed as raw text, even when their MIME type is JSON.
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const result = template.replace(/<!--cms:([a-zA-Z]+)-->|__CMS_([A-Z_]+)__/g, (_, section, field) => {
     if (section === 'data') return `<script type="application/json" id="cms-data">${json}</script>`;
-    if (section === 'offerListing') return offerListing(data);
-    if (section === 'bookOpening') return bookOpening(data);
+    if (section === 'offerListing') return offerListing(data, context);
+    if (section === 'bookOpening') return bookOpening(data, context);
     if (section === 'heroDek') return bilingualProse(lang => data.copy[lang].prose.heroDek);
     if (section === 'featured') return firstOffers(data.offers);
     if (section === 'articles') return firstArticles(data.articles);
@@ -178,7 +220,7 @@ async function render(staging, filename, data, tokens) {
     if (!Object.hasOwn(tokens, field)) throw new Error(`Unknown CMS template field ${field}`);
     return html(editorialText(tokens[field]));
   });
-  await writeFile(file, result);
+  await writeFile(file, filename === 'index.html' ? composeHomeOpening(result, context) : result);
 }
 
 // Input is one consistent snapshot containing published versions only.
@@ -190,6 +232,7 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
   }
   const home = page('home'), offers = page('offers'), book = page('book');
   const offerEntries = sorted(entries, 'offer'), articleEntries = sorted(entries, 'article');
+  const context = document => ({document, offers:offerEntries, articles:articleEntries});
   const homeData = {
     copy:localized(lang => copyForPage(home[lang], ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody'])),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, true))),
@@ -199,11 +242,11 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
     TITLE:homeData.copy.en.pageTitle || 'Alchimie — ' + homeData.copy.en.h1a + homeData.copy.en.h1b,
     DESCRIPTION:homeData.copy.en.metaDescription || homeData.copy.en.heroDek,
     HERO_IMAGE:photo(home.image).src,
-  });
+  }, context(home));
   await render(staging, 'offers/index.html', {
     copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
-  }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek });
+  }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek }, context(offers));
   const coverSize = book.coverSize === 'medium' ? 'medium' : 'large';
   const image = { ...(bookImage ?? photo(book.image)) };
   // Match the reading-column gutters and cover widths in shared/styles/book.css.
@@ -213,5 +256,5 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
   await render(staging, 'book/index.html', {
     copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), coverSize, image, bookAmazonUrl,
     hasRetreat:offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
-  }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro });
+  }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro }, context(book));
 }

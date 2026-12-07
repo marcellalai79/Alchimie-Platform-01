@@ -1,10 +1,11 @@
+import { templateBlocks, renderTemplateBlock } from '../template-sections.mjs';
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
 import { coverSources } from './cms-fields.js';
 import { publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDevices } from '../preview-devices.js';
 
-export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice }) {
+export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice, imageUrl }) {
   const root = el('section', undefined, 'book-preview');
   const controls = el('div', undefined, 'languages book-devices');
   const heading = el('h2', name('bookPreview'));
@@ -26,8 +27,20 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   retreat.href = 'https://alchimiejourney.com/offers/?lang=' + lang + '#earth-to-heart';
   for (const link of [buy, retreat]) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
   actions.append(amazon ? buy : availability);
-  if (hasRetreat) actions.append(retreat);
-  page.append(title, photo, intro, author, actions);
+  const retreatActions = el('div', undefined, 'book-actions');
+  retreatActions.append(retreat);
+  const native = {heading:title, cover:photo, intro, author, purchase:actions, retreat:hasRetreat ? retreatActions : null};
+  function layout() {
+    const nodes = templateBlocks(draft,'book').map(block => {
+      if (block.type === 'section') return native[block.id];
+      const section = el('div');
+      section.innerHTML = renderTemplateBlock(block,lang,{imageUrl});
+      return section.firstElementChild;
+    });
+    page.replaceChildren(...nodes.filter(Boolean));
+    publicPreviewLinks(page);
+  }
+  layout();
   screen.append(page);
   root.append(heading, controls, viewport);
 
@@ -51,6 +64,7 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   switchDevice(device);
   let currentSource;
   function update(key) {
+    if (key === 'blocks') layout();
     const copy = draft[lang];
     if (!key || key === 'image') {
       const [src, fallback] = coverSources(draft.image, localUrl());

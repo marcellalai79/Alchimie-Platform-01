@@ -108,20 +108,21 @@
   .alc-journal .alc-story-title{font:560 clamp(26px,3.8vw,46px)/1.1 var(--font-display);letter-spacing:-.02em;text-wrap:balance;margin:0}
   .alc-story-title a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em;text-decoration-color:#AB888A}
   .alc-journal p{font:400 var(--text-body)/1.6 var(--font-body);max-width:44ch;margin:16px 0 0}
-  #first-view .alc-journal{display:none}
-  html[data-entry-away=journal] #first-view .alc-journal{display:block}
+  html[data-entry-away=journal] .home-first,html:not([data-entry-away=journal]) .journal-first{display:none}
+  html:lang(it) .template-copy.alc-it,html:lang(en) .template-copy.alc-en{display:block}
 </style>
 <script defer src="/alchimie-config.js"></script>
 <script defer src="/alchimie-catalog.js"></script>
 <script defer src="/alchimie-submissions.js"></script>
 <script defer src="/support.js"></script>
 <!--cms:data-->
+<link rel="stylesheet" href="/page-blocks.css">
 </head>
 <body>
 <!-- alchimie-site-nav:home -->
 <div class="alc-entry" id="first-view">
 
-    <section class="alc-cover alc-media alc-hero">
+    <!--first:hero--><section class="alc-cover alc-media alc-hero">
       <img src="__CMS_HERO_IMAGE__" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
@@ -150,10 +151,11 @@
         </div>
       </div>
     </section>
-    <section class="alc-journal">
+    <!--/first-->
+    <!--first:journal--><section class="alc-journal">
       <h1><!--cms:navJournal--></h1>
       <!--cms:articles-->
-    </section>
+    </section><!--/first-->
 </div>
 <script>
   // Keep the first painted links usable even before the DC runtime mounts.
@@ -176,9 +178,9 @@
   <div key="{{ route }}">
 
   <!-- ================= HOME ================= -->
-  <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
-  <div>
-    <section class="alc-cover alc-media alc-hero">
+<!--template:home-->
+<!--part:hero-->
+<section class="alc-cover alc-media alc-hero">
       <img src="__CMS_HERO_IMAGE__" alt="" width="735" height="1109" fetchpriority="high" class="alc-cover-image">
       <div class="alc-tint"></div><div class="alc-tint2"></div>
       <div class="alc-cover-shade"></div>
@@ -211,14 +213,17 @@
         </div>
       </div>
     </section>
-
-    <section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
+<!--/part-->
+<!--part:founder-->
+<section style="max-width:760px;margin:0 auto;padding:clamp(64px,10vw,150px) clamp(24px,5vw,48px);text-align:center">
       <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 34px;text-wrap:pretty;font-variation-settings:'opsz' 15">{{ t.founderTitle }}</h2>
       <div style="width:48px;height:1px;background:#BD868A;margin:0 auto 34px"></div>
       <div class="cms-prose" style="font-family:var(--font-body);font-weight:300;font-size:var(--text-body);line-height:1.7;opacity:.82;margin:0;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.founderBody }}"></div>
       <a class="brand-link" style="display:inline-block;margin-top:24px" href="{{ bookUrl }}">{{ t.bookLink }}</a>
     </section>
-    <section style="border-top:1px solid rgba(52,42,43,.14)">
+<!--/part-->
+<!--part:offers-->
+<section style="border-top:1px solid rgba(52,42,43,.14)">
       <div style="max-width:1280px;margin:0 auto;padding:clamp(40px,7vw,90px) var(--gutter)">
         <div style="text-align:center;margin-bottom:clamp(46px,6vw,80px)">
           <h2 style="font-family:var(--font-display);font-weight:560;font-size:var(--heading-section);line-height:1.02;margin:0 0 18px;font-variation-settings:'opsz' 15">{{ t.offeringsTitleA }}<span>{{ t.offeringsTitleB }}</span></h2>
@@ -242,7 +247,9 @@
         </div>
       </div>
     </section>
-    <section id="conversation" class="alc-consult">
+<!--/part-->
+<!--part:conversation-->
+<section id="conversation" class="alc-consult">
       <h2>{{ consultTitle }}</h2>
       <div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.consultSummary }}"></div>
       <sc-if value="{{ consultOpen }}" hint-placeholder-val="{{ true }}">
@@ -258,10 +265,9 @@
       </sc-if>
       <sc-if value="{{ consultDone }}"><p role="status">{{ t.consultReceived }}</p></sc-if>
     </section>
-  </div>
-  </sc-if>
-
-  <section class="alc-journal">
+<!--/part-->
+<!--part:journal-->
+<section class="alc-journal">
     <sc-if value="{{ isHome }}"><h2>{{ t.journalMeta }}</h2></sc-if>
     <sc-if value="{{ isJournal }}"><h1>{{ t.navJournal }}</h1></sc-if>
     <sc-for list="{{ articles }}" as="article">
@@ -275,6 +281,8 @@
       </article>
     </sc-for>
   </section>
+<!--/part-->
+<!--/template-->
   </div>
 
   <!-- FOOTER -->

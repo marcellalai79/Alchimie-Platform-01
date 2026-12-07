@@ -2,7 +2,9 @@
   const url = new URL(location.href);
   const path = document.body.dataset.destination;
   const section = url.searchParams.get('section');
-  url.pathname = path;
+  const destination = new URL(path, url.origin);
+  url.pathname = destination.pathname;
+  for (const [key, value] of destination.searchParams) url.searchParams.set(key, value);
   if (path === '/' && (section === 'home' || section === 'journal')) {
     url.pathname = section === 'journal' ? '/journal/' : '/';
     url.searchParams.delete('section');

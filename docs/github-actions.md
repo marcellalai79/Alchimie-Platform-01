@@ -88,3 +88,11 @@ La condición de confianza identifica al repositorio y a su propietario mediante
 La migración `20261202000000` ya se aplicó en el editor SQL de Alchimie. En una base sin historial, `supabase/deploy.sh` utiliza `supabase/baseline-signature.sql` para comprobar la definición y los permisos existentes antes de registrar esa versión como aplicada. En una base vacía, la CLI crea el esquema desde las migraciones del repositorio. Si hay diferencias en la base existente, consulta el error del trabajo **Apply Supabase migrations** y compara el esquema con el SQL versionado antes de continuar.
 
 Añade los siguientes cambios de esquema como nuevos archivos en `supabase/migrations/`. Cada despliegue publica primero los cambios de base de datos. Diseña las migraciones para que la versión anterior de la web siga funcionando si falla el paso de Firebase. Un nuevo despliegue retoma las migraciones pendientes y comprueba el contenido servido por Hosting. [Migraciones de Supabase](https://supabase.com/docs/guides/deployment/managing-environments)
+
+## Publicación desde el CMS
+
+Una edición publicada o retirada genera una solicitud en Supabase. Los cambios recibidos mientras GitHub prepara la web se agrupan. Si una edición llega después de empezar la compilación, queda pendiente de la siguiente. El panel registra la hora de verificación cuando Hosting sirve los archivos compilados. Guardar un borrador no inicia el despliegue.
+
+En **Settings → Environments → production → Environment secrets**, guarda `CMS_PUBLISH_DISPATCH_TOKEN`. Usa un token de GitHub limitado al repositorio `marcellalai79/Alchimie-Platform-01` con **Actions → Read and write**. Al añadirlo o renovarlo, ejecuta **Validate and deploy Alchimie → Run workflow → configure_cms_publish** en `main`. El workflow instala la función `cms-publish` y guarda la credencial en su entorno privado. Para retirarla, revócala también en GitHub.
+
+Si falta la credencial, el CMS indica que espera la sincronización programada. Ante un fallo, **Retry publication / Riprova pubblicazione** vuelve a solicitarla. El workflow de sincronización sigue comparando la edición de Firebase con el contenido publicado.

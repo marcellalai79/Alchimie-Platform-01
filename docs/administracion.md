@@ -17,13 +17,25 @@ Para publicar en el Journal, usa **New article / Nuovo articolo**. En cada idiom
 
 **Withdraw / Ritira** retira una oferta o un artículo y conserva su borrador. En cuanto se desactiva un modo o se retira una oferta, Supabase deja de aceptar peticiones nuevas para esa opción. Las peticiones anteriores conservan la oferta y la edición seleccionada, y un reintento idéntico mantiene su referencia. Si otro administrador guardó cambios en el mismo elemento, copia los tuyos, actualiza la lista y vuelve a abrirlo.
 
-La comprobación automática de GitHub está programada para los minutos 11 y 41 de cada hora. GitHub puede retrasarla. Al detectar cambios, inicia la compilación y publicación en Firebase. Para adelantarla, abre la sincronización editorial y pulsa **Run workflow** en `main`. [Sincronización editorial](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/sync-web-media.yml) · [Estado del despliegue](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml)
+Después de **Publish / Pubblica** o **Withdraw / Ritira**, abre **Content / Contenuti** para consultar el estado y la última verificación de Firebase. **Versions / Versioni** permite comparar lo que se ve en la web con el borrador o con otra edición. El historial empieza con el contenido publicado al activar esta función. Si el panel muestra **Waiting for the scheduled sync / In attesa della sincronizzazione programmata**, la comprobación de respaldo está programada para los minutos 11 y 41 de cada hora. GitHub puede retrasarla. [Estado del despliegue](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml)
+
+### Versiones y cambios
+
+Abre **Content → Versions / Contenuti → Versioni**. El selector sitúa primero las páginas con una publicación o retirada pendiente y después los borradores con cambios. Cada edición tiene su propio número y fecha. **Start of history / Inizio dello storico** indica cuándo se incorporó al historial la edición existente. Las publicaciones anteriores a ese momento no se pueden reconstruir.
+
+Elige dos ediciones en **Before / Prima** y **After / Dopo**, o compara el borrador guardado con la última publicación. Cambia el idioma para leer los textos y destinos de los botones en EN o IT. Los cambios de imagen y posición compartidos aparecen en ambos idiomas. El historial conserva cada publicación y retirada con cambios.
+
+La pantalla consulta el índice de ediciones que Firebase sirve en `/media-release.json`. Con la pantalla abierta lo comprueba cada 30 segundos. **Refresh / Aggiorna** consulta también los borradores y publicaciones de otras sesiones. Cuando Firebase sirve la nueva edición, el borrador posterior sigue disponible para compararlo. Si el índice aún no está disponible, el panel lo indica.
 
 ### Editor visual de textos
 
 Para una página independiente, abre **New page / Nuova pagina** en **Content / Contenuti** y elige una plantilla. Completa el título y el resumen en EN e IT. Usa **Insert here / Inserisci qui** entre secciones para añadir texto, imagen, imagen con texto, cita o botón. Cada bloque se puede subir, bajar, duplicar o quitar. Puedes deshacer una eliminación durante la edición. Mover un bloque conserva sus dos traducciones.
 
 Revisa el resultado en **Preview / Anteprima** y pulsa **Save draft / Salva bozza** para guardar el borrador o **Publish / Pubblica** para enviarlo a publicación. La página recibe dos direcciones, `/p/en/<slug>/` y `/p/it/<slug>/`. Desde la primera publicación quedan reservadas. Puedes retirar la página o moverla a **Trash / Cestino** y restaurarla después como borrador.
+
+El estado de guardado indica cuándo se ha conservado el borrador. Para cambiar el orden, arrastra un bloque o usa sus botones de subir y bajar. Antes de retirar una página que recibe enlaces, revisa el menú y las referencias que muestra el panel. Puedes dirigir sus antiguas direcciones en inglés e italiano a otra página publicada.
+
+En el libro, la portada, Offers y el Journal puedes mover las secciones existentes e insertar bloques entre ellas. El índice del Journal se configura desde la portada. Las acciones principales, como comprar el libro o abrir las propuestas disponibles, tienen su propia sección. Revisa cada idioma y dispositivo antes de publicar.
 
 En los textos largos de la portada, el libro, las ofertas, el Journal y el catálogo, usa el selector de estilo para convertir un párrafo en título, subtítulo o cita. Puedes combinar negrita, cursiva y subrayado, alinear párrafos, crear listas y deshacer o rehacer la última edición. En pantallas estrechas, el botón **···** (**More tools / Altri strumenti**) despliega las herramientas adicionales. Los mismos controles están disponibles al corregir el mensaje de una solicitud.
 

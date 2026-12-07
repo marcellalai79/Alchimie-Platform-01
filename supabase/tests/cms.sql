@@ -14,7 +14,7 @@ begin
     raise exception 'Missing initial pages, articles or offers';
   end if;
   if exists (select from jsonb_array_elements(public.public_cms_content()) as entry
-    where entry - array['kind', 'item_key', 'document'] <> '{}'::jsonb) then
+    where entry - array['kind', 'item_key', 'document','version'] <> '{}'::jsonb) then
     raise exception 'Private CMS columns in the Hosting snapshot';
   end if;
   if has_function_privilege(current_user, 'public.admin_list_cms_items()', 'execute') or
@@ -323,6 +323,39 @@ begin
         where s.offer_id = 'cms-test-offer') <> 2 then
     raise exception 'Retry or rejected form changed submissions or notification counts';
   end if;
+end;
+$$;
+-- Adding a layout does not change the other edition or its native copy. A
+-- required transactional section cannot be deleted or impersonated by a block.
+do $$
+declare
+  current_book alchimie_private.cms_items%rowtype;
+  copy jsonb;
+  custom jsonb := '{"type":"text","id":"note","en":{"body":"New"},"it":{"body":"Nuovo"}}';
+  slots jsonb := '[{"type":"section","id":"purchase"},{"type":"section","id":"heading"},{"type":"section","id":"intro"}]';
+begin
+  select * into strict current_book from alchimie_private.cms_items where kind='book';
+  copy := current_book.draft || jsonb_build_object('blocks',slots || custom);
+  update alchimie_private.cms_items set draft=copy where kind='book';
+  if (select published is distinct from current_book.published from alchimie_private.cms_items where kind='book') then
+    raise exception 'Changing book draft layout modified the published edition';
+  end if;
+  perform alchimie_private.validate_template_sections(copy,'book',true);
+  begin
+    perform alchimie_private.validate_template_sections(jsonb_build_object('blocks',slots - 0),'book',true);
+    raise exception 'Accepted a book without its purchase action';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform alchimie_private.validate_template_sections(jsonb_build_object('blocks',slots || (custom || '{"id":"cover"}')),'book',false);
+    raise exception 'Allowed a custom block to take a native template ID';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform alchimie_private.validate_template_sections(jsonb_build_object('blocks',slots || (custom - 'it')),'book',true);
+    raise exception 'Published a template block without an Italian edition';
+  exception when invalid_parameter_value then null;
+  end;
 end;
 $$;
 rollback;

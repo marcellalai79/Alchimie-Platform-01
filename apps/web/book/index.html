@@ -29,6 +29,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 :where(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 ::selection{background:var(--accent);color:#fff}
 </style>
+<link rel="stylesheet" href="/page-blocks.css">
 </head>
 <body>
 <!-- alchimie-site-nav:book -->
@@ -36,18 +37,20 @@ button,a{-webkit-tap-highlight-color:transparent}
 <x-dc>
 
 <main class="book-main" data-cover-size="{{ coverSize }}">
-  <h1>{{ t.heading }}</h1>
-  <sc-if value="{{ image }}">
+<!--template:book-->
+<!--part:heading--><h1>{{ t.heading }}</h1><!--/part-->
+<!--part:cover--><sc-if value="{{ image }}">
     <img class="book-photo" sc-camel-src="{{ image }}" sc-camel-src-set="{{ imageSet }}" sizes="{{ imageSizes }}"
          width="{{ imageWidth }}" height="{{ imageHeight }}" alt="{{ t.photo }}">
-  </sc-if>
-  <div class="cms-prose book-intro" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.intro }}"></div>
-  <div class="cms-prose book-author" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.author }}"></div>
-  <div class="book-actions">
+  </sc-if><!--/part-->
+<!--part:intro--><div class="cms-prose book-intro" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.intro }}"></div><!--/part-->
+<!--part:author--><div class="cms-prose book-author" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.author }}"></div><!--/part-->
+<!--part:purchase--><div class="book-actions">
     <sc-if value="{{ available }}"><a class="brand-button" data-book-action="buy" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
     <sc-if value="{{ comingSoon }}"><div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.availability }}"></div></sc-if>
-    <sc-if value="{{ hasRetreat }}"><a class="brand-link" data-book-action="retreat" href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
-  </div>
+  </div><!--/part-->
+<!--part:retreat--><sc-if value="{{ hasRetreat }}"><div class="book-actions"><a class="brand-link" data-book-action="retreat" href="{{ retreatUrl }}">{{ t.retreat }}</a></div></sc-if><!--/part-->
+<!--/template-->
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script>

@@ -11,6 +11,14 @@ on:
         description: Publish Storage photos to the public site
         type: boolean
         default: false
+      cms_ticket:
+        description: CMS publication ticket
+        type: string
+        default: ''
+      configure_cms_publish:
+        description: Install the CMS publication function and refresh its dedicated Actions credential
+        type: boolean
+        default: false
       deploy_mail:
         description: Redeploy the outbound mail function, secrets and Supabase Cron job
         type: boolean
@@ -67,7 +75,9 @@ jobs:
           elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
             if ! git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null ||
                ! git diff --no-renames --quiet "$BEFORE" "$GITHUB_SHA" -- \
-                supabase/functions supabase/config.toml 'supabase/migrations/*mail*.sql' scripts/ci/deploy-mail.sh; then
+                supabase/functions supabase/config.toml 'supabase/migrations/*mail*.sql' scripts/ci/deploy-mail.sh \
+                ':(exclude)supabase/functions/cms-publish' ':(exclude)supabase/functions/_shared/page-*.mjs' \
+                ':(exclude)supabase/functions/_shared/template-sections.mjs'; then
               mode=deploy
             elif ! git diff --no-renames --quiet "$BEFORE" "$GITHUB_SHA" -- 'supabase/mail-cron-*.sql'; then
               mode=verify
@@ -88,6 +98,19 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: bash supabase/deploy.sh
+
+      - name: Configure the CMS publication service when changed or requested
+        env:
+          BEFORE: ${{ github.event.before }}
+          REQUESTED: ${{ inputs.configure_cms_publish }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CMS_PUBLISH_DISPATCH_TOKEN: ${{ secrets.CMS_PUBLISH_DISPATCH_TOKEN }}
+        run: |
+          if [[ "$REQUESTED" == true ]] || { [[ "$GITHUB_EVENT_NAME" == push ]] &&
+             { ! git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null ||
+               ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/functions/cms-publish scripts/ci/deploy-cms-publish.sh; }; }; then
+            bash scripts/ci/deploy-cms-publish.sh
+          fi
 
   mail:
     name: Deploy outbound mail to Supabase
@@ -130,3 +153,20 @@ jobs:
     uses: ./.github/workflows/firebase-hosting.yml
     with:
       sync_media: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_media }}
+
+  report_dispatch_failure:
+    name: Expose failed CMS publications for retry
+    needs: [validate, supabase, mail, firebase]
+    if: failure() && github.event_name == 'workflow_dispatch' && inputs.cms_ticket != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Mark only the originating ticket
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DELIVERY_TICKET: ${{ inputs.cms_ticket }}
+        run: |
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -v ticket="$DELIVERY_TICKET" <<'SQL'
+          update alchimie_private.cms_release set phase='failed'
+            where ticket=:'ticket'::uuid and phase in ('waiting','dispatching','queued');
+          SQL

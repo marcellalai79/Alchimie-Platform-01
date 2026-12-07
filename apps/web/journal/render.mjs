@@ -2,13 +2,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { editorialText, html, photo } from '../../../scripts/hosting/cms-pages.mjs';
 
-import { richHtml } from '../../../supabase/functions/_shared/rich-text.mjs';
-import { renderJournalClosing } from '../../../supabase/functions/_shared/journal-closing.mjs';
+import { templateBlocks, renderTemplateBlock, renderNativeSection } from '../../../supabase/functions/_shared/template-sections.mjs';
 
 const origin = 'https://alchimiejourney.com';
 const languages = ['en', 'it'];
 
-function validateArticle(article, lang, paths) {
+function validateArticle(document, lang, paths) {
+  const article = document?.[lang];
+  const native = new Set(templateBlocks(document, 'article').filter(block => block.type === 'section').map(block => block.id));
   const pattern = new RegExp('^/journal/' + lang + '/[a-z0-9]+(?:-[a-z0-9]+)*/$');
   if (typeof article?.path !== 'string' || article.path.length > 200 || !pattern.test(article.path)) {
     throw new Error('Invalid CMS article path for ' + lang);
@@ -16,21 +17,23 @@ function validateArticle(article, lang, paths) {
   if (paths.has(article.path)) throw new Error('Duplicate CMS article path: ' + article.path);
   paths.add(article.path);
   const text = value => typeof value === 'string' && value.trim() !== '';
-  for (const field of ['title', 'description', 'opening', 'closing']) {
+  for (const field of ['title', 'description', 'closing', ...(native.has('opening') ? ['opening'] : [])]) {
     if (!text(article[field])) throw new Error('Missing CMS article ' + field + ' at ' + article.path);
   }
-  if (!Array.isArray(article.sections) || !article.sections.length || article.sections.some(pair =>
+  if (native.has('sections') && (!Array.isArray(article.sections) || !article.sections.length || article.sections.some(pair =>
     !Array.isArray(pair) || pair.length !== 2 || !pair.every(text)
-  )) throw new Error('Invalid CMS article sections at ' + article.path);
+  ))) throw new Error('Invalid CMS article sections at ' + article.path);
 }
 
 function articlePage(lang, document, image) {
   const article = document[lang];
-  const journal = '/journal/?lang=' + lang;
   const alternate = languages.map(code =>
     `<link rel="alternate" hreflang="${code}" href="${origin}${document[code].path}">`).join('\n');
-  const sections = article.sections.map(([title, body]) =>
-    `<section><h2>${html(editorialText(title))}</h2><div class="cms-prose">${richHtml(body, { media: false })}</div></section>`).join('\n');
+  const sections = templateBlocks(document, 'article').map(block => {
+    if (block.type !== 'section') return renderTemplateBlock(block, lang);
+    const section = renderNativeSection('article', block.id, document, lang, {imageUrl:() => image.src});
+    return block.id === 'lead' ? section : '<div class="prose">' + section + '</div>';
+  }).join('\n');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -64,15 +67,11 @@ h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; 
   .lead img { aspect-ratio: 2/1; object-position: 50% 52%; }
 }
 </style>
+<link rel="stylesheet" href="/page-blocks.css">
 </head>
 <body>
 <!-- alchimie-site-nav:article -->
-<main><article>
-<div class="lead${image.src ? '' : ' without-photo'}"><div><h1>${html(editorialText(article.title))}</h1><p>${html(editorialText(article.description))}</p></div>${image.src ? `<img src="${html(image.src)}" alt="${html(editorialText(article.photo))}">` : ''}</div>
-<div class="prose"><div class="cms-prose">${richHtml(article.opening, { media: false })}</div>
-${sections}
-<footer><div class="cms-prose">${renderJournalClosing(article.closing)}</div><a href="${journal}">${lang === 'it' ? 'Torna al Journal' : 'Back to the Journal'}</a></footer>
-</div></article></main>
+<main><article>${sections}</article></main>
 </body></html>
 `;
 }
@@ -82,7 +81,7 @@ export async function buildJournal(directory, entries) {
   const paths = new Set();
   const pages = [];
   for (const { document } of articles) {
-    for (const lang of languages) validateArticle(document?.[lang], lang, paths);
+    for (const lang of languages) validateArticle(document, lang, paths);
     const image = photo(document.image);
     for (const lang of languages) {
       pages.push({ path:document[lang].path, markup:articlePage(lang, document, image) });

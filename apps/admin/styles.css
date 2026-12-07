@@ -263,6 +263,12 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-block-details summary .meta { font-family: var(--font-body); overflow-wrap: anywhere; }
 #cms .page-block-fields { padding: .35rem 0 1rem; }
 #cms .page-block-actions { justify-content: flex-start; }
+#cms .page-drag-handle { float: right; display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--muted); font: 1.4rem var(--font-ui); cursor: grab; touch-action: none; user-select: none; }
+#cms .page-entry.is-dragging .page-drag-handle { cursor: grabbing; color: var(--accent); }
+#cms .page-entry.drag-target { outline: 2px solid var(--accent); outline-offset: -2px; }
+#cms .page-withdrawal { max-width: min(36rem, 90vw); color: var(--ink); background: var(--surface); padding: 1.4rem; border: 1px solid var(--field-border); }
+#cms .page-withdrawal::backdrop { background: rgb(30 22 22 / 45%); }
+#cms .page-withdrawal .actions { margin-top: 1rem; }
 #cms .page-insert, #cms .page-presentation { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; }
 #cms .page-insert { background: var(--paper); padding: .7rem; }
 #cms .page-photo img:not([hidden]) { max-width: min(100%, 20rem); max-height: 12rem; object-fit: contain; }
@@ -270,3 +276,21 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-block-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 #cms .page-block-status p:empty, #cms .page-photo > .hint:empty { display: none; }
 #cms .page-preview { margin-top: 1rem; }
+
+.edition-overview, .edition-comparison { margin-block: 1.65rem; }
+.edition-overview h2, .edition-comparison h2 { margin-bottom: .65rem; }
+.edition-history { padding-inline-start: 1.4rem; margin-block: .6rem; }
+.edition-history li + li { margin-top: .35rem; }
+.edition-selects, .edition-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem 1rem; }
+.edition-selects select { width: 100%; }
+.edition-select { grid-template-columns: minmax(0,1fr); min-width: 0; }
+.edition-select select { overflow: hidden; text-overflow: ellipsis; }
+.edition-selects > :last-child { grid-column: 1 / -1; max-width: 16rem; }
+.edition-changes { margin-top: 1rem; overflow-wrap: anywhere; }
+.edition-field { border-top: 1px solid var(--line); padding-block: .7rem; }
+.edition-field h4 { margin: 0 0 .4rem; }
+.edition-pair > div { min-width: 0; white-space: pre-wrap; }
+.edition-pair > div > small { display: block; }
+@media (max-width: 640px) {
+  .edition-selects, .edition-pair { grid-template-columns: minmax(0,1fr); }
+}

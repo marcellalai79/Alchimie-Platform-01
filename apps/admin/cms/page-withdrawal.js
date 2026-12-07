@@ -1,0 +1,33 @@
+import { element as el, button, field, select } from '../dom.js';
+import { inboundPages } from '../page-links.mjs';
+
+export function reviewWithdrawal({root, page, rows, aliases, t, title, action, dirty, confirm}) {
+  const dialog = el('dialog', undefined, 'page-withdrawal');
+  dialog.setAttribute('aria-labelledby','withdraw-page-title');
+  const heading = el('h2', t('pageWithdrawReview')); heading.id = 'withdraw-page-title';
+  const list = el('ul');
+  if (page.published.showInMenu) list.append(el('li', t('pageMenuAffected')));
+  for (const {row,published,draft} of inboundPages(rows, page)) {
+    const badge = [published && t('published'), draft && t('draft')].filter(Boolean).join(' / ');
+    list.append(el('li', title(row) + ' · ' + badge));
+  }
+  for (const slug of aliases) list.append(el('li', '/p/en/' + slug + '/ · /p/it/' + slug + '/'));
+  const options = [['',t('pageNoReplacement')], ...['home','offers','journal','book'].map(key => ['section:' + key,t(key)])];
+  for (const row of rows.filter(row => row.kind === 'page' && row.published && row.item_key !== page.item_key)) {
+    options.push(['page:' + row.item_key, title({...row,draft:row.published})]);
+  }
+  const pick = select('replacement', '', options);
+  if (aliases.length) { pick.options[0].disabled = true; pick.required = true; }
+  const actions = el('div', undefined, 'actions');
+  actions.append(button(t('cancel'), () => dialog.close(), 'quiet'),
+    button(t(action === 'archive' ? 'archivePage' : 'unpublishCms'), () => {
+      if (!pick.reportValidity()) return;
+      dialog.close(); confirm(pick.value);
+    }, 'primary brand-button'));
+  dialog.append(heading);
+  if (action === 'archive' && dirty) dialog.append(el('p',t('confirmArchiveEdits')));
+  dialog.append(el('p',t('pageAffectedLinks')), list.childElementCount ? list : el('p',t('pageNoKnownLinks'),'hint'),
+    field(t('pageReplacement'),pick), actions);
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  root.append(dialog); dialog.showModal();
+}

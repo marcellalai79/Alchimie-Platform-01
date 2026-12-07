@@ -60,10 +60,12 @@ test('each published page builds both translated routes and disappears from the 
   }
   const row = { kind:'page', item_key:'page-123', document:doc };
   const second = { kind:'page', item_key:'page-456', document:sample() };
+  doc.showInMenu = true;
   second.document.slug = 'a-second-page';
   const invalidHref = 'https://not-a-valid-host:99999/';
   second.document.blocks.at(-1).it.href = invalidHref;
-  const { stderr } = await build([second, row]);
+  const redirect = {kind:'page_redirect', item_key:'older', document:{slug:'old-address',en:{href:'/p/en/earth-to-heart/'},it:{href:'/p/it/earth-to-heart/'}}};
+  const { stderr } = await build([second, row, redirect]);
   assert.match(stderr, /Omitting invalid button destination on page "a-second-page", block "action", language "it"/);
   const release = join(dir, 'dist/hosting');
   const secondIt = await readFile(join(release, 'p/it/a-second-page/index.html'), 'utf8');
@@ -80,6 +82,10 @@ test('each published page builds both translated routes and disappears from the 
     for (const code of ['en','it']) assert.match(page, new RegExp(`<a data-language="${code}"[^>]+href="/p/${code}/${doc.slug}/"`));
     assert.ok(page.includes('data-section="page"') && page.includes('class="site-legal"'));
     assert.ok(!page.includes('alchimie-site-nav:page'));
+    assert.ok(page.includes(`data-page-link="${doc.slug}" href="${path}" aria-current="page"`));
+    assert.ok(page.includes('Sardinia &amp; movement') && !page.includes('data-page-link="a-second-page"'));
+    const alias = await readFile(join(release, 'p', lang, 'old-address/index.html'), 'utf8');
+    assert.ok(alias.includes('noindex') && alias.includes(`data-destination="${path}"`));
   }
   doc.blocks[0].image = '/media/missing-photo.png';
   await assert.rejects(build([row]), /Missing editorial photo/);

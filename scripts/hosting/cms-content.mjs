@@ -3,7 +3,7 @@ import { contentDigest } from '../../apps/admin/cms/book-revision.mjs';
 
 const seedFile = new URL('../../supabase/migrations/20261203000006_cms_initial_content.sql', import.meta.url);
 const singletonKinds = ['home', 'offers', 'book'];
-const kinds = new Set([...singletonKinds, 'offer', 'article', 'page']);
+const kinds = new Set([...singletonKinds, 'offer', 'article', 'page', 'page_redirect']);
 
 export function isPublicKey(key) {
   if (typeof key !== 'string') return false;
@@ -24,6 +24,7 @@ function isObject(value) {
 async function snapshot(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid public CMS snapshot');
   const stored = new Map();
+  const cmsVersions = {};
   for (const entry of entries) {
     if (!isObject(entry) || !kinds.has(entry.kind) || typeof entry.item_key !== 'string' ||
         !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.item_key) || entry.item_key.length > 96 ||
@@ -34,6 +35,10 @@ async function snapshot(entries) {
     if (singletonKinds.includes(kind) && item_key !== kind) throw new Error('Unexpected CMS page identifier');
     const key = kind + '/' + item_key;
     if (stored.has(key)) throw new Error('Duplicate CMS entry: ' + key);
+    if (kind !== 'page_redirect' && entry.version !== undefined) {
+      if (!Number.isSafeInteger(entry.version) || entry.version < 1) throw new Error('Invalid public CMS edition: ' + key);
+      cmsVersions[key] = entry.version;
+    }
     stored.set(key, { kind, item_key, document });
   }
   for (const kind of singletonKinds) {
@@ -41,10 +46,14 @@ async function snapshot(entries) {
   }
 
   const sorted = [...stored.keys()].sort().map(key => stored.get(key));
+  const versionCount = Object.keys(cmsVersions).length;
+  if (versionCount && versionCount !== sorted.filter(row => row.kind !== 'page_redirect').length) {
+    throw new Error('Incomplete public CMS edition index');
+  }
   const [contentRevision, bookRevision] = await Promise.all([
-    contentDigest(sorted), contentDigest(stored.get('book/book').document)
+    contentDigest(versionCount ? { entries: sorted, cmsVersions } : sorted), contentDigest(stored.get('book/book').document)
   ]);
-  return { entries: sorted, contentRevision, bookRevision };
+  return { entries: sorted, contentRevision, bookRevision, cmsVersions: versionCount ? cmsVersions : undefined };
 }
 
 export async function readInitialContent() {

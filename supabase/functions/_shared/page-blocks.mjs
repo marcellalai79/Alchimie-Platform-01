@@ -16,12 +16,11 @@ export function safePageImage(path) {
 
 // The caller may resolve a validated local path to a pending upload in admin.
 // Publication uses the stored path and the same markup as the draft preview.
-export function renderPageContent(document, lang, { imageUrl = path => path } = {}) {
+export function renderPageBlocks(blocks, lang, { imageUrl = path => path, fallback = false } = {}) {
   if (!['en','it'].includes(lang)) throw new TypeError('Unknown page language');
-  const copy = document[lang] || {};
   const sections = [];
   let hasAction = false;
-  for (const block of document.blocks || []) {
+  for (const block of blocks) {
     const text = block[lang] || {};
     const prose = () => `<div class="cms-prose">${richHtml(text.body || '', { media:false })}</div>`;
     let content;
@@ -55,9 +54,15 @@ export function renderPageContent(document, lang, { imageUrl = path => path } = 
     }
     sections.push(`<div class="${classes}" data-block-id="${escape(block.id)}">${content}</div>`);
   }
-  if (!hasAction) {
+  if (fallback && !hasAction) {
     const label = lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers';
     sections.push(`<div class="page-block page-button"><a class="brand-button" href="/offers/?lang=${lang}">${label}</a></div>`);
   }
-  return `<article class="page-blocks" lang="${lang}"><header class="page-heading"><h1>${escape(copy.title)}</h1></header>${sections.join('\n')}</article>`;
+  return sections.join('\n');
+}
+
+export function renderPageContent(document, lang, options) {
+  const copy = document[lang] || {};
+  const sections = renderPageBlocks(document.blocks || [], lang, { ...options, fallback:true });
+  return `<article class="page-blocks" lang="${lang}"><header class="page-heading"><h1>${escape(copy.title)}</h1></header>${sections}</article>`;
 }

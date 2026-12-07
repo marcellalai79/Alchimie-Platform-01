@@ -50,3 +50,4 @@
   padding-top: 1.2rem;
 }
 .book-main > .book-actions p { margin: 0; color: var(--muted); }
+.book-main > .book-actions + .book-actions { border: 0; padding-block-start: 1rem; }

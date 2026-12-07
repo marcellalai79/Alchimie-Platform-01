@@ -55,6 +55,15 @@ function storageKey() {
   return 'alchimie-admin-session:' + settings().origin;
 }
 
+// Used only to isolate this tab's recovery copies after the admin role check.
+// The server still authorizes each read and write.
+export function draftStorageScope() {
+  try {
+    const payload = JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.sub === 'string' && payload.sub ? settings().origin + ':' + payload.sub : '';
+  } catch { return ''; }
+}
+
 function saveSession() {
   try {
     if (session) {

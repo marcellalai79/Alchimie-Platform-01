@@ -225,7 +225,7 @@ async function hydrateHeader(path, query, catalogResult) {
   const markup = html.match(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/)[0];
   const section = attr(markup, 'data-section');
   const links = [...markup.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => ({
-    dataset: { siteLink: attr(tag, 'data-site-link'), language: attr(tag, 'data-language') },
+    dataset: { siteLink: attr(tag, 'data-site-link'), language: attr(tag, 'data-language'), pageLink: attr(tag, 'data-page-link') },
     href: new URL(attr(tag, 'href'), page).href,
     hidden: /\shidden\b/.test(tag),
     setAttribute(name, value) { this[name] = value; },
@@ -235,10 +235,12 @@ async function hydrateHeader(path, query, catalogResult) {
   const header = {
     dataset: { section },
     querySelector(selector) {
+      if (selector === '.site-page-menu') return null;
       return selector === '[data-site-link="catalog"]' ? catalog : { setAttribute() {} };
     },
     querySelectorAll(selector) {
-      return links.filter(link => selector === '[data-site-link]' ? link.dataset.siteLink : link.dataset.language);
+      const property = {'[data-site-link]':'siteLink','[data-page-link]':'pageLink','[data-language]':'language'}[selector];
+      return links.filter(link => link.dataset[property]);
     },
   };
   const dom = {
