@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdir, mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
+const { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
@@ -90,4 +90,53 @@ test('an unfinished guide cannot silently remove topics from the panel', async t
   await writeFile(file, '# Titolo\n\nIntroduzione.\n\n## Argomento\n\n```sh\nconsole');
   await assert.rejects(buildAdminHelp(staging, guides), /Unclosed code fence/);
   assert.equal(await readFile(indexFile, 'utf8'), shell);
+});
+
+test('only referenced local screenshots are copied, with alternative text and unchanged downloads', async t => {
+  const { buildAdminHelp } = await renderer;
+  const { staging, guides, indexFile } = await setup(t);
+  const folder = join(guides, 'images');
+  await mkdir(folder);
+  const image = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
+  const url = 'https://back.alchimiejourney.com/help/images/';
+  for (const lang of ['en','it']) {
+    await writeFile(join(folder, lang + '-grid.webp'), image);
+    await writeFile(join(folder, lang + '-form.webp'), image);
+    const example = '![' + lang + '](' + url + lang + '-form.webp)';
+    const reference = '![' + lang + ' "A" & <B>\\[1\\]](' + url + lang + '-grid.webp)';
+    await writeFile(join(guides, lang, 'people.md'), markdown(lang,'people') +
+      '\r\n1. Choose a width.\r\n' + reference + '\r\nUse the preview.\r\n\r\n```md\r\n' + example + '\r\n```\r\n');
+  }
+  await buildAdminHelp(staging, guides);
+  assert.deepEqual((await readdir(join(staging, 'help/images'))).sort(), ['en-grid.webp','it-grid.webp']);
+  const html = await readFile(indexFile, 'utf8');
+  for (const lang of ['en','it']) {
+    const file = 'help/images/' + lang + '-grid.webp';
+    const expected = '<figure><img src="/' + file + '" alt="' + lang + ' &quot;A&quot; &amp; &lt;B&gt;[1]" loading="lazy" decoding="async"></figure>';
+    assert.ok(html.includes('</ol>\n' + expected + '\n<p>Use the preview.</p>'));
+    assert.deepEqual(await readFile(join(staging,file)), image);
+    assert.deepEqual(await readFile(join(staging,'help',lang,'people.md')), await readFile(join(guides,lang,'people.md')));
+  }
+});
+
+test('malformed, untrusted, absent and symlinked screenshots cannot enter a help release', async t => {
+  const { buildAdminHelp } = await renderer;
+  const { staging, guides, indexFile } = await setup(t);
+  const url = 'https://back.alchimiejourney.com/help/images/';
+  const file = join(guides,'it/people.md');
+  const prefix = markdown('it','people') + '\n';
+  for (const ref of [
+    '![x](https://other.example/it-grid.webp)', '![x](' + url + '../it-grid.webp)',
+    '![x](' + url + '%2E%2E%2Fit-grid.webp)', '![x](' + url + 'it-grid.html)',
+    '![x](' + url + 'it-grid.webp?other)', '![x](javascript:alert)', '![](' + url + 'it-grid.webp)'
+  ]) {
+    await writeFile(file, prefix + ref);
+    await assert.rejects(buildAdminHelp(staging,guides), /Invalid help image/);
+  }
+  await writeFile(file, prefix + '![Una griglia](' + url + 'it-grid.webp)');
+  await mkdir(join(guides,'images'));
+  await assert.rejects(buildAdminHelp(staging,guides), {code:'ENOENT'});
+  await symlink(file, join(guides,'images/it-grid.webp'));
+  await assert.rejects(buildAdminHelp(staging,guides), /Expected a local help image/);
+  assert.equal(await readFile(indexFile,'utf8'), shell);
 });

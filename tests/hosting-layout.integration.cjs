@@ -32,6 +32,14 @@ test('Help ships a guide and its original Markdown for each audience and panel l
       for (const [, target] of source.matchAll(/\]\(https:\/\/back\.alchimiejourney\.com\/(#[\w-]+)\)/g)) {
         assert.ok(article[2].includes(`href="${target}"`), target);
       }
+      if (guide === 'people') {
+        for (const topic of ['grid','columns','form']) {
+          const image = `help/images/${lang}-${topic}.webp`;
+          assert.ok(source.includes(`(https://back.alchimiejourney.com/${image})`), image);
+          assert.ok(article[2].includes(`<img src="/${image}" alt="`), image);
+          assert.deepEqual(await readFile(resolve(admin,image)), await readFile(resolve(__dirname,'../docs',image)));
+        }
+      }
     }
   }
 });

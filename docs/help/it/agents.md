@@ -15,6 +15,8 @@ Usa la sessione autorizzata nella scheda corrente del pannello. Se devi accedere
 
 Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su ciascun blocco. Due blocchi consecutivi con `gridSpan` pari a 6 occupano una riga. Imposta `newRow` a `true` per iniziare una nuova riga. Entrambi i campi sono facoltativi e condivisi tra EN e IT. In loro assenza valgono la larghezza 12 e il ritorno a capo automatico. Controlla l’anteprima su schermo largo e stretto prima di pubblicare.
 
+Per esercitarti, apri **Pagina di prova del CMS** (`page`, `cms-practice-page`). Il blocco `request-form` punta alla bozza `cms-practice-form`. Usa l’azione `draft` per salvare gli esercizi. Verifica le modifiche rileggendo le due bozze con le RPC amministrative.
+
 ## Pubblicare il contenuto richiesto
 
 - **Un blocco.** Chiama `admin_set_cms_block_publication(item_kind, item_key, expected_revision, document, block_field, block_id, action)` con `publish` o `unpublish`. Usa `blocks` per la pagina e `journalBlocks` per l’indice del Journal. La pagina e l’eventuale blocco genitore devono essere già pubblicati. Se uno dei due è in bozza, indica a chi cura il contenuto quale elemento deve essere pubblicato prima di procedere. Il ritiro comprende tutti i discendenti pubblicati del blocco.

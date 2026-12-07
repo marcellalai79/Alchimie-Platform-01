@@ -8,6 +8,22 @@ Open the section you need to update the website, reply to a visitor or send a ca
 2. On your first invitation, follow the link and choose **Save password**. To recover your password, choose **Set or reset your password**, then **Send password link**.
 3. On a phone, tap **Menu** for navigation. **EN** and **IT** at the top change the panel language.
 
+## Try all six blocks on the practice page
+
+In [Content](https://back.alchimiejourney.com/#cms), find **CMS practice page** and choose **Edit**. This shared draft contains text, an image, image with text, a quote, a button and a request form. Expand **Page content** to inspect the blocks. Use **Page preview → Desktop** to see how they fit together.
+
+![Desktop preview of the practice page showing the photo and a quote side by side](https://back.alchimiejourney.com/help/images/en-grid.webp)
+
+**Try two columns.** Choose **Continue editing**. Expand the image block and the quote beside it. They have the same **Parent block**, and **Width (columns out of 12)** is **6** on both. Change the photo to **8** and the quote to **4**. Switch between **Desktop** and **Compact mobile** in the preview to see the wide image beside the quote and then above it. For a fresh line with space left on the previous row, turn on **Start a new row** on the block that should move down. Choose **Save draft** before leaving the page.
+
+![Block settings in the editor showing its parent, a width of six columns and the new-row checkbox](https://back.alchimiejourney.com/help/images/en-columns.webp)
+
+**Try the form.** Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) and edit **Practice request form**. It contains short text, long text, a dropdown and a checkbox. In the **Preferred time** field, use **Add option**, enter the English and Italian labels and choose **Save draft**. Name, email and contact consent are included automatically.
+
+![The practice form editor showing the Preferred time dropdown and the Morning option in both languages](https://back.alchimiejourney.com/help/images/en-form.webp)
+
+Return to **CMS practice page** and expand its **Request form** block. The selector points to **Practice request form · Draft**. To add this component to another draft, choose **Insert here** at the desired position, select **Request form** under **Block type**, click **Add block**, then pick the form in the new block. In the page preview the form is identified by its key, `cms-practice-form`. Use **Save draft** for your exercises so the page and form stay in the panel.
+
 ## Find a page or a block
 
 1. Open [Content](https://back.alchimiejourney.com/#cms) under **Editorial CMS**. Select the triangle ▸ to the left of a page to see its children. For example, expand **Journal** to see its articles and the blocks on its landing page.

@@ -8,6 +8,22 @@ Apri la sezione che ti serve per aggiornare il sito, rispondere a una richiesta 
 2. Al primo invito, segui il link ricevuto e scegli **Salva password**. Per recuperarla, scegli **Imposta o reimposta la password**, poi **Invia il link**.
 3. Sul telefono, tocca **Menu** per aprire la navigazione. **EN** e **IT** in alto cambiano la lingua del pannello.
 
+## Provare tutti e sei i blocchi nella pagina di prova
+
+In [Contenuti](https://back.alchimiejourney.com/#cms), cerca **Pagina di prova del CMS** e scegli **Modifica**. Questa bozza condivisa contiene testo, immagine, immagine e testo, citazione, pulsante e modulo di richiesta. Apri **Contenuto della pagina** per vedere i blocchi. Scegli **Anteprima della pagina → Computer** per vedere il risultato.
+
+![Anteprima su computer della pagina di prova con la foto e la citazione affiancate](https://back.alchimiejourney.com/help/images/it-grid.webp)
+
+**Prova due colonne.** Scegli **Continua la modifica**. Apri il blocco immagine e la citazione accanto. Hanno lo stesso **Blocco padre** e la **Larghezza (colonne su 12)** è **6** per entrambi. Imposta **8** per la foto e **4** per la citazione. In anteprima passa da **Computer** a **Cellulare compatto** per vedere la foto prima accanto alla citazione, poi sopra. Per andare a capo quando resta ancora spazio sulla riga, seleziona **Inizia una nuova riga** sul blocco che vuoi spostare sotto. Premi **Salva bozza** prima di lasciare la pagina.
+
+![Impostazioni del blocco con il padre, la larghezza di sei colonne e la casella per iniziare una nuova riga](https://back.alchimiejourney.com/help/images/it-columns.webp)
+
+**Prova il modulo.** Nel **CMS editoriale**, apri [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules) e modifica **Modulo di richiesta di prova**. Contiene un testo breve, un testo lungo, un elenco a discesa e una casella di spunta. Nel campo **Orario preferito**, scegli **Aggiungi opzione**, inserisci le etichette in inglese e italiano e premi **Salva bozza**. Nome, email e consenso al contatto sono già inclusi.
+
+![Editor del modulo di prova con il campo Orario preferito, il tipo elenco a discesa e l’opzione Mattina nelle due lingue](https://back.alchimiejourney.com/help/images/it-form.webp)
+
+Torna a **Pagina di prova del CMS** e apri il blocco **Modulo di richiesta**. Nel selettore trovi **Modulo di richiesta di prova · Bozza**. Per inserire questo componente in un’altra bozza, scegli **Inserisci qui** nella posizione desiderata, seleziona **Modulo di richiesta** in **Tipo di blocco**, premi **Aggiungi blocco** e seleziona il modulo nel nuovo blocco. Nell’anteprima della pagina lo riconosci dall’identificativo `cms-practice-form`. Usa **Salva bozza** per gli esercizi, così pagina e modulo restano nel pannello.
+
 ## Trovare una pagina o un blocco
 
 1. Apri [Contenuti](https://back.alchimiejourney.com/#cms) nel **CMS editoriale**. Tocca il triangolo ▸ a sinistra di una pagina per vederne i figli. Per esempio, apri **Journal** per trovare gli articoli e i blocchi della sua pagina iniziale.

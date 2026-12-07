@@ -15,6 +15,8 @@ Use the authorised session in the current panel tab. If you need to sign in, ope
 
 To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
 
+For practice, open **CMS practice page** (`page`, `cms-practice-page`). Its `request-form` block points to the `cms-practice-form` draft. Use the `draft` action to save exercises. Verify your edits by reading both drafts through the admin RPCs.
+
 ## Publish the requested scope
 
 - **One block.** Call `admin_set_cms_block_publication(item_kind, item_key, expected_revision, document, block_field, block_id, action)` with `publish` or `unpublish`. Use `blocks` for the page and `journalBlocks` for the Journal index. The page and any parent block must already be published. If either is a draft, tell the editor which parent needs publication before proceeding. Withdrawing a block also withdraws its published descendants.

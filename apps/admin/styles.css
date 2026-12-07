@@ -136,8 +136,11 @@ body:has(#workspace:not([hidden])) main { width: 100%; padding: 0; margin: 0; fl
 .help-topic summary { padding: .8rem 0; cursor: pointer; font: 500 1.17rem/1.45 var(--font-body); }
 .help-topic summary::marker { color: var(--accent); }
 .help-topic[open] summary { font-weight: 650; }
-.help-topic-body { max-width: 68ch; padding: 0 0 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
+.help-topic-body { padding: 0 0 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
 .help-topic-body > * { margin-block: 0 .7rem; }
+.help-topic-body > :not(figure) { max-width: 68ch; }
+.help-topic-body figure { margin-inline: 0; }
+.help-topic-body img { display: block; max-width: 100%; height: auto; }
 .help-topic-body > :last-child { margin-bottom: 0; }
 .help-topic-body :is(ul, ol) { padding-inline-start: 1.6rem; }
 .help-topic-body li + li { margin-top: .5rem; }

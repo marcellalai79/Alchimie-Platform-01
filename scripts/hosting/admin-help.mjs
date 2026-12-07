@@ -1,8 +1,10 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const marker = '<!-- admin-help-guides -->';
 const panelUrl = 'https://back.alchimiejourney.com/';
+const imageUrl = panelUrl + 'help/images/';
+const imageName = /^[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
 const entities = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
 const escape = text => text.replace(/[&<>"']/g, char => entities[char]);
 
@@ -28,7 +30,8 @@ function inline(text, routes) {
 const heading = /^(#{1,2})\s+(.+)$/;
 const listItem = /^ {0,3}(?:(\d{1,9})\.|[-+*])\s+(.+)$/;
 const fence = /^ {0,3}(`{3,})[^`]*$/;
-const isNewBlock = line => heading.test(line) || listItem.test(line) || fence.test(line);
+const startsImage = /^ {0,3}!\[/;
+const isNewBlock = line => heading.test(line) || listItem.test(line) || fence.test(line) || startsImage.test(line);
 
 function markdownBlocks(source, routes) {
   const lines = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
@@ -46,6 +49,15 @@ function markdownBlocks(source, routes) {
       if (i === lines.length) throw new Error('Unclosed code fence in help guide');
       i++;
       blocks.push({tag:'pre', content:'<code>' + escape(contents.join('\n')) + '</code>'});
+      continue;
+    }
+    if (startsImage.test(line)) {
+      const image = /^!\[((?:\\.|[^\]\\])*)\]\(([^\s()]+)\)$/.exec(line.trim());
+      const alt = image?.[1].replace(/\\([\\\[\]])/g, '$1').trim();
+      const file = image?.[2].startsWith(imageUrl) ? image[2].slice(imageUrl.length) : '';
+      if (!alt || !imageName.test(file)) throw new Error('Invalid help image or missing alternative text');
+      blocks.push({tag:'figure', image:file, content:'<img src="/help/images/' + file + '" alt="' +
+        escape(alt) + '" loading="lazy" decoding="async">'});
       continue;
     }
     const title = line.match(heading);
@@ -87,13 +99,14 @@ function guideArticle(source, lang, audience, routes) {
     else topics.at(-1).parts.push('<' + block.tag + '>' + block.content + '</' + block.tag + '>');
   }
   const download = lang === 'it' ? 'Scarica la guida in Markdown' : 'Download guide as Markdown';
-  return `<article lang="${lang}" data-help-guide="${audience}" hidden>
+  const article = `<article lang="${lang}" data-help-guide="${audience}" hidden>
 <header class="help-header"><h1 tabindex="-1">${title.content}</h1>
 <a href="/help/${lang}/${audience}.md" download>${download}</a></header>
 <p class="help-intro">${intro.content}</p>
 ${topics.map((topic, index) => `<details class="help-topic"${index === 0 ? ' open' : ''}><summary>${topic.title}</summary>
 <div class="help-topic-body">${topic.parts.join('\n')}</div></details>`).join('\n')}
 </article>`;
+  return {article, images:body.filter(block => block.image).map(block => block.image)};
 }
 
 export async function buildAdminHelp(staging, guideRoot) {
@@ -111,8 +124,19 @@ export async function buildAdminHelp(staging, guideRoot) {
   const guides = await Promise.all(['en','it'].flatMap(lang => ['people','agents'].map(async audience => {
     const file = audience + '.md';
     const bytes = await readFile(join(guideRoot, lang, file));
-    return {lang, file, bytes, article:guideArticle(bytes.toString('utf8'), lang, audience, routes)};
+    return {lang, file, bytes, ...guideArticle(bytes.toString('utf8'), lang, audience, routes)};
   })));
+  const images = new Set(guides.flatMap(guide => guide.images));
+  if (images.size) {
+    const source = join(await realpath(guideRoot), 'images');
+    const target = join(staging, 'help', 'images');
+    await mkdir(target, {recursive:true});
+    await Promise.all([...images].map(async file => {
+      const path = join(source, file);
+      if (await realpath(path) !== path) throw new Error('Expected a local help image: ' + file);
+      await copyFile(path, join(target, file));
+    }));
+  }
   await Promise.all(guides.map(async ({lang, file, bytes}) => {
     const folder = join(staging, 'help', lang);
     await mkdir(folder, {recursive:true});
