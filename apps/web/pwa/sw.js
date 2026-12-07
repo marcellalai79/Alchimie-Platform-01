@@ -1,7 +1,7 @@
 const siteCache = 'alchimie-navigation-v4';
 const offlineFiles = [
   '/', '/offers/', '/book/', '/journal/', '/catalog/', '/legal/', '/legal/it/',
-  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css',
+  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
   '/assets/fonts/libre-caslon-text-latin.woff2', '/assets/fonts/jost-latin.woff2',
   '/assets/fonts/bodoni-moda-italic-latin.woff2', '/assets/fonts/libre-caslon-text-italic-latin.woff2',
@@ -43,6 +43,8 @@ self.addEventListener('fetch', event => {
       const response = isPage ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
       if (response.ok && !response.redirected) {
         await cache.put(key, response.clone()).catch(() => {});
+      } else if (isPage && path.startsWith('/p/') && [404, 410].includes(response.status)) {
+        await cache.delete(key).catch(() => {});
       }
       return response;
     } catch {

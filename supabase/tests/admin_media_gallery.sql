@@ -31,6 +31,10 @@ insert into alchimie_private.catalogue_items(id,revision,updated_at,status,name,
  (gen_random_uuid(),1,now(),'draft','Place North','https://gloldwwmnxfxmuarhwvf.supabase.co/storage/v1/object/public/web-media/gallery-qa/north/Mare%20Blu.webp',false),
  (gen_random_uuid(),1,now(),'draft','Partner gallery-qa','https://images.example.test/photo/gallery-qa-mare?size=640',false);
 
+insert into alchimie_private.cms_items(kind,item_key,draft) values
+ ('page','gallery-page','{"schemaVersion":1,"slug":"gallery-page","en":{"title":"Field notebook"},"it":{"title":"Taccuino"},
+   "blocks":[{"id":"dunes","type":"image","image":"/assets/dunes.jpg","en":{"alt":"Dune grass"},"it":{"alt":"Erba sulle dune"}}]}');
+
 do $$ begin
   if has_function_privilege('anon','public.admin_search_media(text,text,text,integer,integer)','execute')
      or has_function_privilege('authenticated','alchimie_private.media_gallery_reference(text)','execute') then
@@ -77,6 +81,10 @@ begin
   if item->>'in_cms'<>'false' or item->>'name'<>'unused_100%.jpg' then raise exception 'Literal search or storage-only marker failed'; end if;
   if exists(select from public.admin_search_media('_100%','cms','en')) then raise exception 'Storage-only image in CMS filter'; end if;
   if (select count(*) from public.admin_search_media('gallery-qa','storage','it')) <> 5 then raise exception 'Storage filter'; end if;
+  select r into strict item from public.admin_search_media('Erba sulle dune','editorial-cms','it') r;
+  if item->>'path' <> '/assets/dunes.jpg' or item->>'title' <> 'Taccuino' then raise exception 'Page block metadata missing'; end if;
+  if exists(select from public.admin_search_media('partner gallery-qa','editorial','it')) then raise exception 'External image in page editor'; end if;
+  if not exists(select from public.admin_search_media('_100%','editorial','it')) then raise exception 'Unused storage image missing in page editor'; end if;
   select array(select r from public.admin_search_media('gallery-qa','all','it',0,2) r) into page;
   select array(select r from public.admin_search_media('gallery-qa','all','it',2,2) r) into next_page;
   if cardinality(page)<>2 or cardinality(next_page)<>2 or page && next_page

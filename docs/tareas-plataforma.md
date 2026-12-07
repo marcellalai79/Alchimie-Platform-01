@@ -2,6 +2,8 @@
 
 Las casillas marcadas indican implementación verificada en la compilación local. La publicación y las comprobaciones en producción se siguen en la tarea 12.
 
+El trabajo del editor de páginas, las versiones y la publicación se detalla en las [tareas del CMS por bloques](tareas-cms-ligero.md).
+
 ## Ahora · Retiros, viajes y libro
 
 La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie Immersion**, elegir entre apuntarse y reservar, y recibir una respuesta coherente con lo que ha ocurrido. La página del libro puede avanzar en paralelo desde el primer día.

@@ -1,19 +1,5 @@
 import { element as el } from '../dom.js';
-
-export const secondary = 'secondary brand-button brand-button--secondary';
-
-export function button(text, onClick, className = secondary) {
-  const node = el('button', text, className);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-}
-
-export function field(title, control) {
-  const label = el('label');
-  label.append(el('span', title), control);
-  return label;
-}
+export { button, field, secondary, select } from '../dom.js';
 
 export function input(name, value, maxLength) {
   const node = el('input');
@@ -21,18 +7,6 @@ export function input(name, value, maxLength) {
   node.value = value || '';
   node.maxLength = maxLength;
   node.required = true;
-  return node;
-}
-
-export function select(name, value, options) {
-  const node = el('select');
-  node.name = name;
-  for (const [id, label] of options) {
-    const option = el('option', label);
-    option.value = id;
-    node.append(option);
-  }
-  node.value = value;
   return node;
 }
 

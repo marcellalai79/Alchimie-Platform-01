@@ -92,7 +92,7 @@ jobs:
           }
           # Both Hosting targets must serve the same binaries as the tested build.
           shopt -s nullglob
-          shared_styles=(assets/fonts/editorial.css book.css)
+          shared_styles=(assets/fonts/editorial.css book.css page-blocks.css)
           for font in dist/hosting/assets/fonts/*.woff2; do
             shared_styles+=("${font#dist/hosting/}")
           done
@@ -107,7 +107,7 @@ jobs:
           )
           # Every rendered translation in this release must be served, even when
           # the initial article has been withdrawn or the Journal is empty.
-          for article in dist/hosting/journal/{en,it}/*/index.html; do
+          for article in dist/hosting/{journal,p}/{en,it}/*/index.html; do
             public_files+=("${article#dist/hosting/}")
           done
           for cover in dist/hosting/book/covers/*.webp; do

@@ -1,7 +1,7 @@
 import { element as el } from '../dom.js';
 import { uploadPhoto } from '../api.js';
 import { safeMediaUrl } from '../rich-text.mjs';
-import { createMediaLibrary } from './media-library.js';
+import { createMediaLibrary } from '../media-library.js';
 
 function field(title, control) {
   const label = el('label');

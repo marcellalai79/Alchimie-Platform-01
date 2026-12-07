@@ -1,7 +1,6 @@
-import { rpc, publicMedia, publicPhotoUrl, storagePhotoUrl } from '../api.js';
-import { element as el } from '../dom.js';
-import { safeMediaUrl } from '../rich-text.mjs';
-import { button, field, select } from './controls.js';
+import { rpc, publicMedia, publicPhotoUrl, storagePhotoUrl } from './api.js';
+import { button, element as el, field, select } from './dom.js';
+import { safeMediaUrl } from './rich-text.mjs';
 
 const pageSize = 12;
 
@@ -15,14 +14,15 @@ function photoUrl(item) {
   return item.kind === 'external' ? safeMediaUrl(item.path) : null;
 }
 
-export function createMediaLibrary({ t, choose, language }) {
+export function createMediaLibrary({ t, choose, language, editorialOnly = false }) {
   const root = el('div', undefined, 'mail-library');
   const search = el('input');
   search.type = 'search';
   search.name = 'media_search';
   search.maxLength = 200;
-  const filter = select('media_filter', 'all', [
-    ['all', t('mediaLibraryAll')], ['cms', t('mediaLibraryCms')], ['storage', t('mediaLibraryStorage')]
+  const all = editorialOnly ? 'editorial' : 'all';
+  const filter = select('media_filter', all, [
+    [all, t('mediaLibraryAll')], [editorialOnly ? 'editorial-cms' : 'cms', t('mediaLibraryCms')], ['storage', t('mediaLibraryStorage')]
   ]);
   const fields = el('div', undefined, 'mail-library-filters');
   fields.append(field(t('mediaLibrarySearch'), search), field(t('mediaLibraryShow'), filter));

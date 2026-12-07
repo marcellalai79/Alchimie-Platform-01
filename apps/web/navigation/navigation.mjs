@@ -62,10 +62,9 @@ function siteHeader(section, lang, alternates) {
 </header>`;
 }
 
-function renderNavigation(html, styles, section, path, lang = 'en') {
+function renderNavigation(html, styles, section, path, lang = 'en', alternates = {}) {
   const marker = `<!-- alchimie-site-nav:${section === 'journal' ? 'home' : section} -->`;
   if (!html.includes(marker)) throw new Error('Missing header marker in ' + path);
-  const alternates = {};
   if (section === 'legal') Object.assign(alternates, legalPaths);
   if (section === 'article') {
     for (const match of html.matchAll(/<link rel="alternate" hreflang="(en|it)" href="https:\/\/alchimiejourney\.com(\/journal\/(?:en|it)\/[a-z0-9-]+\/)"\s*\/?>/g)) {
@@ -101,7 +100,7 @@ const legacyPages = {
   'Alchimie Account.dc.html': '/offers/',
 };
 
-export async function buildNavigation(directory) {
+export async function buildNavigation(directory, editorialSlugs = []) {
   // Header and footer styles travel with their HTML. Keep the public CSS file for older pages.
   const styles = await readFile(join(directory, 'site-nav.css'), 'utf8');
   // Home and the Journal index share a template. Read it before rendering either page.
@@ -114,6 +113,12 @@ export async function buildNavigation(directory) {
     await writeFile(file, renderNavigation(html, styles, section, path));
   }
   for (const lang of ['en', 'it']) {
+    for (const slug of editorialSlugs) {
+      const alternates = { en:`/p/en/${slug}/`, it:`/p/it/${slug}/` };
+      const path = alternates[lang];
+      const file = join(directory, path, 'index.html');
+      await writeFile(file, renderNavigation(await readFile(file, 'utf8'), styles, 'page', path, lang, alternates));
+    }
     const legalPath = legalPaths[lang].split('?')[0];
     const legalFile = join(directory, legalPath, 'index.html');
     await writeFile(legalFile, renderNavigation(await readFile(legalFile, 'utf8'), styles, 'legal', legalPath, lang));

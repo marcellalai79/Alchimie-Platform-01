@@ -153,6 +153,111 @@ begin
 end;
 $$;
 
+-- Pages have a shared order for their translated blocks and retain their route after withdrawal or archival.
+do $$
+declare
+  empty_page jsonb := '{"schemaVersion":1,"slug":"","en":{},"it":{},"blocks":[]}';
+  doc jsonb := '{"schemaVersion":1,"slug":"the-method","en":{"title":"Method","description":"Read about the method"},
+    "it":{"title":"Metodo","description":"Leggi il metodo"},"blocks":[
+    {"type":"text","id":"one","en":{"body":"Opening"},"it":{"body":"Apertura"}},
+    {"type":"image","id":"two","fit":"contain","size":"medium","image":"/assets/retreat.jpg",
+      "en":{"alt":"Retreat","caption":"Evening"},"it":{"alt":"Ritiro"}},
+    {"type":"image-text","id":"three","image":"/media/viaggi/citt%C3%A0%20sera.webp",
+      "en":{"body":"Evening","alt":"City"},"it":{"body":"Sera","alt":"Città"}},
+    {"type":"quote","id":"four","en":{"body":"An invitation","attribution":"Marcella"},"it":{"body":"Un invito"}},
+    {"type":"button","id":"five","en":{"label":"Read","href":"/book/?lang=en"},"it":{"label":"Scrivi","href":"mailto:founder@example.test"}}]}';
+  edited jsonb;
+  saved jsonb;
+  invalid jsonb;
+  href text;
+  op text;
+begin
+  saved := public.admin_save_cms_item('page','page-one',0,empty_page,'draft');
+  if saved->>'archived' <> 'false' or saved->>'paths_locked' <> 'false' or
+     public.public_cms_content() @> '[{"kind":"page","item_key":"page-one"}]' then raise exception 'Initial page draft leaked'; end if;
+  for invalid in select unnest(array[
+    empty_page, doc || '{"schemaVersion":2}', doc || '{"slug":"journal/../../offers"}', doc || '{"blocks":[]}',
+    doc #- '{it,title}', jsonb_set(doc,'{it,description}','"   "'), jsonb_set(doc,'{blocks,0,id}','"two"'),
+    jsonb_set(doc,'{blocks,0,type}','"other"'), doc #- '{blocks,0,it,body}', jsonb_set(doc,'{blocks,1,fit}','"stretch"'),
+    jsonb_set(doc,'{blocks,1,size}','"pixels"'), jsonb_set(doc,'{blocks,1,image}','"/media/../cover.jpg"'),
+    jsonb_set(doc,'{blocks,1,image}','"/media/%2fcover.jpg"'), jsonb_set(doc,'{blocks,1,image}','"https://example.test/cover.jpg"'),
+    jsonb_set(doc,'{blocks,1,image}','"/media/cover.jpg?param=x"'), jsonb_set(doc,'{blocks,1,en,caption}','{}'),
+    doc #- '{blocks,1,it,alt}', doc #- '{blocks,2,en,body}', jsonb_set(doc,'{blocks,3,it,attribution}','false'),
+    doc #- '{blocks,4,en,label}', jsonb_set(doc,'{blocks,3,en,body}',to_jsonb(repeat('x',20001)))
+  ]) loop
+    begin
+      perform public.admin_save_cms_item('page','page-one',1,invalid,'publish');
+      raise exception 'Published invalid block page';
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+  foreach href in array array['//other.test','javascript:alert(1)','https://name@other.test/','/a/%2e%2e/book/',
+    '/book/%2fitem','/book/?q=%0a','http://example.test','https://example.com:99999/path',
+    'https://example.com:65536/path', U&'/hello\200Dworld', 'https://300.100.10.8/','https://abc.123/','https://[:::::]/'] loop
+    begin
+      perform public.admin_save_cms_item('page','page-one',1,jsonb_set(doc,'{blocks,4,it,href}',to_jsonb(href)),'publish');
+      raise exception 'Published invalid button destination %',href;
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+  doc := jsonb_set(doc,'{blocks,4,en,href}','"https://example.com:65535/path"');
+  saved := public.admin_save_cms_item('page','page-one',1,doc,'publish');
+  if saved->>'revision' <> '2' or saved->>'paths_locked' <> 'true' or saved->'published' is distinct from doc or
+     (select x->'document' from jsonb_array_elements(public.public_cms_content()) x where x->>'item_key'='page-one') is distinct from doc then
+    raise exception 'Published page differs from the submitted document';
+  end if;
+  begin
+    perform public.admin_save_cms_item('page','page-one',2,doc || '{"slug":"new-address"}','draft');
+    raise exception 'Draft modified a reserved route';
+  exception when invalid_parameter_value then null;
+  end;
+  edited := jsonb_set(doc,'{blocks}',jsonb_build_array(doc#>'{blocks,3}',doc#>'{blocks,0}'));
+  saved := public.admin_save_cms_item('page','page-one',2,edited,'draft');
+  if saved->'published' is distinct from doc or saved->'draft' is distinct from edited then
+    raise exception 'Moving/removing blocks also changed the published page';
+  end if;
+  begin
+    perform public.admin_save_cms_item('page','page-one',2,doc,'publish');
+    raise exception 'Stale publication overwrote a newer draft';
+  exception when sqlstate 'PT409' then null;
+  end;
+  saved := public.admin_save_cms_item('page','page-one',3,edited,'unpublish');
+  if saved->'published' <> 'null'::jsonb or saved->'draft' is distinct from edited or saved->>'archived' <> 'false' then
+    raise exception 'Withdrawing a page must return it to drafts';
+  end if;
+  perform public.admin_save_cms_item('page','page-one',4,edited,'publish');
+  saved := public.admin_save_cms_item('page','page-one',5,null,'archive');
+  if public.public_cms_content() @> '[{"item_key":"page-one"}]' or saved->>'archived' <> 'true' or
+     saved->'draft' is distinct from edited or saved->>'paths_locked' <> 'true' or
+     not exists(select from public.admin_list_cms_items() c where c @> '{"item_key":"page-one","revision":6,"archived":true}') then
+    raise exception 'Moving a page to trash lost its draft or failed to withdraw it';
+  end if;
+  begin
+    perform public.admin_save_cms_item('page','page-two',0,doc,'publish');
+    raise exception 'Archived route was taken by another page';
+  exception when invalid_parameter_value then null;
+  end;
+  foreach op in array array['draft','publish','unpublish','archive'] loop
+    begin
+      perform public.admin_save_cms_item('page','page-one',6,edited,op);
+      raise exception 'Archived page accepted %',op;
+    exception when sqlstate 'PT409' then null;
+    end;
+  end loop;
+  saved := public.admin_save_cms_item('page','page-one',6,null,'restore');
+  if saved->>'archived' <> 'false' or saved->'published' <> 'null'::jsonb or saved->'draft' is distinct from edited or
+     public.public_cms_content() @> '[{"item_key":"page-one"}]' then raise exception 'Restore should only recover a draft'; end if;
+  perform public.admin_save_cms_item('page','page-one',7,edited,'publish');
+  foreach op in array array['archive','restore'] loop
+    begin
+      perform public.admin_save_cms_item('book','book',1,null,op);
+      raise exception 'Accepted trash operation on permanent book';
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+end;
+$$;
+
 set local role anon;
 do $$
 declare

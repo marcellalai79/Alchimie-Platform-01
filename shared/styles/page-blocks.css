@@ -1,0 +1,33 @@
+/* The live page and its scaled CMS preview adapt to the width of the composition. */
+body.editorial-page { margin: 0; background: var(--paper); }
+.page-blocks {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%; max-width: 76rem; margin-inline: auto;
+  padding: clamp(2.5rem, 6%, 5rem) clamp(1.25rem, 5%, 4rem);
+  background: var(--paper); color: var(--ink);
+  font: 400 1.075rem/1.7 var(--font-reading); overflow-wrap: anywhere;
+}
+.page-blocks *, .page-blocks *::before, .page-blocks *::after { box-sizing: border-box; }
+.page-blocks .page-heading, .page-blocks .page-block { max-width: 64ch; margin-inline: auto; }
+.page-blocks .page-heading h1 {
+  margin: 0; color: var(--ink); font: 500 clamp(2.5rem, 7cqi, 4.65rem)/1.08 var(--font-display);
+  text-wrap: balance; letter-spacing: -.03em;
+}
+.page-blocks .page-block { margin-block-start: clamp(1.75rem, 5cqi, 3.5rem); }
+.page-blocks .page-block p, .page-blocks figure, .page-blocks blockquote { margin: 0; }
+.page-blocks .page-block .cms-prose > * + * { margin-block-start: .7em; }
+.page-blocks .cms-prose a { color: var(--link); }
+.page-blocks .page-quote blockquote { padding-inline-start: 1.25rem; border-inline-start: 2px solid var(--accent); font-size: clamp(1.25rem, 3cqi, 1.8rem); }
+.page-blocks .page-quote figcaption { margin-inline-start: 1.25rem; }
+.page-blocks .page-image, .page-blocks .page-image-text { max-width: 60rem; }
+.page-blocks .page-image.page-medium { max-width: 32rem; }
+.page-blocks .page-image-text.page-medium { max-width: 47rem; }
+.page-blocks .page-image-text { display: grid; align-items: center; gap: clamp(1.25rem, 4cqi, 3.25rem); }
+.page-blocks img { display: block; width: auto; height: auto; max-width: 100%; max-height: 48rem; object-fit: contain; margin-inline: auto; }
+.page-blocks .page-medium img { max-height: 34rem; }
+.page-blocks .page-crop img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.page-blocks figcaption { margin-block-start: .55rem; font: 400 .93rem/1.5 var(--font-body); color: var(--muted); }
+@container (min-width: 40rem) {
+  .page-blocks .page-image-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

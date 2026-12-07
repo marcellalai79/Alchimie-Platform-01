@@ -250,3 +250,23 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 .field-help-trigger::before { content: ''; position: absolute; width: 1.1rem; height: 1.1rem; border: 1px solid currentColor; border-radius: 50%; }
 .field-help-trigger:hover, .field-help-trigger:focus-visible { background: var(--admin-tint); }
 .field-help-tip { position: fixed; z-index: 20; max-width: min(20rem, calc(100vw - 1rem)); padding: .6rem .8rem; border-radius: .2rem; color: var(--on-ink); background: var(--ink); font: 400 .9rem/1.45 var(--font-ui); text-align: start; overflow-wrap: anywhere; }
+
+#cms .page-editor > fieldset, #cms .page-settings, #cms .page-block-fields, #cms .page-photo { display: grid; gap: .9rem; }
+#cms .page-editor { max-width: 62rem; }
+#cms .page-settings { max-width: 44rem; }
+#cms .page-settings textarea { min-height: 4.5rem; }
+#cms .page-composition { min-width: 0; border-top: 1px solid var(--line); margin-block-start: .7rem; padding-top: 1rem; }
+#cms .page-composition h2 { margin: 0 0 .45rem; }
+#cms .page-entry { border-top: 1px solid var(--line); }
+#cms .page-block-details summary, #cms .page-library summary { cursor: pointer; min-height: var(--control-height); padding: .6rem .3rem; }
+#cms .page-block-details summary strong { margin-inline-end: .7rem; }
+#cms .page-block-details summary .meta { font-family: var(--font-body); overflow-wrap: anywhere; }
+#cms .page-block-fields { padding: .35rem 0 1rem; }
+#cms .page-block-actions { justify-content: flex-start; }
+#cms .page-insert, #cms .page-presentation { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; }
+#cms .page-insert { background: var(--paper); padding: .7rem; }
+#cms .page-photo img:not([hidden]) { max-width: min(100%, 20rem); max-height: 12rem; object-fit: contain; }
+#cms .page-photo .mail-library-photo img { max-width: 100%; }
+#cms .page-block-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#cms .page-block-status p:empty, #cms .page-photo > .hint:empty { display: none; }
+#cms .page-preview { margin-top: 1rem; }

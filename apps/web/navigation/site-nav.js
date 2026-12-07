@@ -9,10 +9,10 @@
       else link.removeAttribute('aria-current');
     }
   }
-  const article = header.dataset.section === 'article';
+  const translatedPage = ['article', 'page'].includes(header.dataset.section);
   const legal = header.dataset.section === 'legal';
   const url = new URL(location.href);
-  let lang = article || legal ? document.documentElement.lang : url.searchParams.get('lang');
+  let lang = translatedPage || legal ? document.documentElement.lang : url.searchParams.get('lang');
   try {
     if (lang !== 'en' && lang !== 'it') lang = localStorage.getItem('alchimie-lang');
     if (lang === 'en' || lang === 'it') localStorage.setItem('alchimie-lang', lang);
@@ -31,7 +31,7 @@
   for (const link of header.querySelectorAll('[data-language]')) {
     const code = link.dataset.language;
     const target = new URL(url);
-    if (article) {
+    if (translatedPage) {
       target.pathname = new URL(link.href).pathname;
       target.searchParams.delete('lang');
     } else {

@@ -8,7 +8,7 @@ const messages = {
     unsaved: 'Changes have not been saved.',
     draft: 'Draft saved. Publish this edition to update the website.',
     checking: 'Checking the edition on the website…',
-    pending: 'Publication pending. The website checks for changes every 30 minutes.',
+    pending: 'Publication pending. Checks are scheduled every 30 minutes and may be delayed.',
     visible: 'Visible on the website.',
     unknown: 'The website status is unavailable. It will be checked again automatically.',
     open: 'Open the book page'
@@ -17,7 +17,7 @@ const messages = {
     unsaved: 'Modifiche da salvare.',
     draft: 'Bozza salvata. Pubblica questa edizione per aggiornare il sito.',
     checking: 'Verifica dell’edizione sul sito in corso…',
-    pending: 'In attesa di pubblicazione. Il sito verifica le modifiche ogni 30 minuti.',
+    pending: 'In attesa di pubblicazione. Le verifiche sono programmate ogni 30 minuti e possono subire ritardi.',
     visible: 'Visibile sul sito.',
     unknown: 'Lo stato del sito non è disponibile. La verifica verrà ripetuta automaticamente.',
     open: 'Apri la pagina del libro'

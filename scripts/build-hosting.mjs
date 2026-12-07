@@ -7,6 +7,7 @@ import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
 import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
 import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from '../apps/web/journal/render.mjs';
+import { buildEditorialPages } from '../apps/web/pages/render.mjs';
 import { buildLegal } from '../apps/web/legal/render.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
@@ -93,8 +94,10 @@ async function checkEditorialMedia(staging, entries) {
   const required = new Set();
   for (const { kind, document } of entries) {
     const fields = kind === 'offers' ? ['founderImage'] : ['image', 'founderImage'];
-    for (const field of fields) {
-      const { src, srcset } = photo(document[field]);
+    const photos = kind === 'page'
+      ? document.blocks.filter(block => ['image', 'image-text'].includes(block.type)).map(block => ({ src:block.image }))
+      : fields.map(field => photo(document[field]));
+    for (const { src, srcset } of photos) {
       const variants = srcset ? srcset.split(', ').map(candidate => candidate.split(' ')[0]) : [];
       for (const address of [src, ...variants]) {
         if (!address) continue;
@@ -176,8 +179,9 @@ async function buildPublic(staging, config) {
   }
   await buildCmsPages(staging, entries, config.bookAmazonUrl, cover);
   await buildJournal(staging, entries);
+  const editorialSlugs = await buildEditorialPages(staging, entries);
   await buildLegal(staging);
-  await buildNavigation(staging);
+  await buildNavigation(staging, editorialSlugs);
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.
@@ -198,16 +202,17 @@ async function buildAdmin(staging) {
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'rich-editor.js', 'text-selection.js', 'preview-devices.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
-    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',
+    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js', 'cms/pages.js',
     'cms/publication-status.js', 'cms/book-revision.mjs',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
-    'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'mail/media-library.js',
+    'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
   await copyAsset(staging, 'journal-closing.mjs', 'supabase/functions/_shared/journal-closing.mjs');
+  await copyAsset(staging, 'page-blocks.mjs', 'supabase/functions/_shared/page-blocks.mjs');
   await copyAsset(staging, 'email-html.mjs', 'supabase/functions/_shared/email-html.mjs');
   await copyAsset(staging, 'mail-images.mjs', 'supabase/functions/_shared/mail-images.mjs');
   await copyAsset(staging, 'brand.css', 'shared/styles/brand.css');
@@ -228,6 +233,7 @@ for (const [site, build] of [
       await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
     }
     await copyAsset(staging, 'book.css', 'shared/styles/book.css');
+    await copyAsset(staging, 'page-blocks.css', 'shared/styles/page-blocks.css');
     await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
     await build(staging, config);
     await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');

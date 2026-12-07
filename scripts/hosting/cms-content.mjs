@@ -3,7 +3,7 @@ import { contentDigest } from '../../apps/admin/cms/book-revision.mjs';
 
 const seedFile = new URL('../../supabase/migrations/20261203000006_cms_initial_content.sql', import.meta.url);
 const singletonKinds = ['home', 'offers', 'book'];
-const kinds = new Set([...singletonKinds, 'offer', 'article']);
+const kinds = new Set([...singletonKinds, 'offer', 'article', 'page']);
 
 export function isPublicKey(key) {
   if (typeof key !== 'string') return false;
