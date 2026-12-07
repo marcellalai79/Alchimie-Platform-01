@@ -195,7 +195,7 @@ async function buildPublic(staging, config) {
 
 async function buildAdmin(staging) {
   const modules = [
-    'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'rich-editor.js',
+    'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'rich-editor.js', 'preview-devices.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
     'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',

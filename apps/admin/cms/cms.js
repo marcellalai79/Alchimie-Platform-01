@@ -1,7 +1,7 @@
 import { element as el } from '../dom.js';
 import { rpc, uploadPhoto } from '../api.js';
 import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.js';
-import { formattedCopy, richField } from '../rich-editor.js';
+import { formattedCopy, publicPreviewLinks, richField } from '../rich-editor.js';
 import { plainText } from '../rich-text.mjs';
 import { renderJournalClosing } from '../journal-closing.mjs';
 import { createBookPreview } from './book-preview.js';
@@ -59,7 +59,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     editing = null;
     preview = dirty = loading = loaded = pending = false;
     clearUploads();
-    bookPreview?.dispose();
     bookPreview = null;
     publication.stop();
     lastFocus = null;
@@ -463,12 +462,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       } else if (key === 'closing') {
         const closing = el('div', undefined, 'rich-copy');
         closing.innerHTML = renderJournalClosing(value);
-        // Keep the draft open when following an internal editorial link.
-        for (const link of closing.querySelectorAll('a')) {
-          link.href = new URL(link.getAttribute('href'), 'https://alchimiejourney.com').href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        }
+        publicPreviewLinks(closing);
         panel.append(closing);
       } else {
         panel.append(narratives[editing.kind]?.includes(key) ? formattedCopy(value) : el('p', value));
@@ -478,7 +472,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   }
 
   function render(focusHeading = false) {
-    bookPreview?.dispose();
     bookPreview = null;
     publication.stop();
     root.replaceChildren();

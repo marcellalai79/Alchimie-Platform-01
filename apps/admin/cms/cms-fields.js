@@ -69,13 +69,6 @@ export function fieldName(key, lang) {
   return fieldNames[key]?.[lang === 'it' ? 1 : 0] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ');
 }
 
-export const bookViewports = [
-  { id: 'mobile', label: 'compactMobile', width: 320 },
-  { id: 'iphone', label: 'iphone', width: 402 },
-  { id: 'android', label: 'android', width: 360 },
-  { id: 'desktop', label: 'desktop', width: 1200 }
-];
-
 export function makeDocument(kind, order = 0) {
   const local = kind === 'offer'
     ? { title: '', sub: '', lede: '', desc: '', facts: [], homeSub: '', homePrice: '', homeDesc: '' }

@@ -4,15 +4,38 @@
 .submission-actions { margin-top: 1rem; }
 .rich-field { display: grid; min-width: 0; gap: .35rem; }
 .rich-label { font: 550 .94rem/1.5 var(--font-ui); }
-.rich-toolbar { display: flex; flex-wrap: wrap; border: 1px solid var(--field-border); border-bottom: 0; background: var(--paper); margin-bottom: -.35rem; }
-.rich-tool { background: transparent; border: 0; border-inline-end: 1px solid var(--line); min-width: 2.85rem; }
-.rich-tool[data-command=bold] { font-weight: 700; }
-.rich-tool[data-command=italic] { font-style: italic; }
-.rich-tool:hover, .rich-tool[aria-pressed=true] { color: var(--link); background: var(--admin-tint); }
+.rich-toolbar { container: prose-tools / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; border: 1px solid var(--field-border); border-bottom: 0; background: var(--paper); margin-bottom: -.35rem; padding: .22rem; }
+.rich-tools { display: flex; align-items: center; border-inline-start: 1px solid var(--line); padding-inline-start: .2rem; }
+.rich-tools:first-child { border: 0; padding: 0; }
+.rich-tools[data-group=overflow] { display: none; }
+.rich-toolbar .rich-tool, .rich-toolbar .rich-style { min-height: var(--control-height); font: 500 .875rem/1.25 var(--font-ui); }
+.rich-toolbar .rich-tool { display: grid; place-items: center; width: var(--control-height); padding: 0; background: transparent; border: 0; }
+.rich-tool svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+.rich-tool[data-command=more] svg { stroke-width: 3; }
+.rich-toolbar .rich-style { width: 7.5rem; max-width: 100%; padding: .35rem; background: transparent; border: 0; }
+.rich-mark { font: 500 1.18rem/1 var(--font-body); }
+.rich-tool[data-command=bold] .rich-mark { font-weight: 750; }
+.rich-tool[data-command=italic] .rich-mark { font: italic 600 1.2rem/1 var(--font-reading); }
+.rich-tool[data-command=underline] .rich-mark { text-decoration: underline; text-underline-offset: .15em; }
+.rich-toolbar .rich-tool:hover:not(:disabled), .rich-toolbar .rich-tool:is([aria-pressed=true], [aria-expanded=true]) { color: var(--link); background: var(--admin-tint); }
 .rich-tool[aria-pressed=true] { box-shadow: inset 0 -3px var(--accent); }
+@container prose-tools (max-width: 43rem) {
+  .rich-tools[data-group=overflow] { display: flex; }
+  .rich-toolbar:not([data-expanded=true]) .rich-tools[data-secondary] { display: none; }
+}
+@container prose-tools (max-width: 20rem) {
+  .rich-tools { padding-inline-start: 0; }
+  .rich-toolbar .rich-style { width: clamp(4.5rem, 32cqi, 6.4rem); padding-inline: .25rem; font-size: .8125rem; }
+}
 .rich-editable { min-height: 7rem; border: 1px solid var(--field-border); padding: .65rem .85rem; background: var(--surface); }
 .rich-copy { white-space: pre-wrap; overflow-wrap: anywhere; font: 1rem/1.5 var(--font-body); }
 .rich-copy p, .rich-copy ol, .rich-copy ul { margin-block: 0 .45rem; }
+.rich-copy :is(h2,h3) { font-family: var(--font-display); margin-block: .6em .3em; }
+.rich-copy h2 { font-size: 1.65rem; } .rich-copy h3 { font-size: 1.3rem; }
+.rich-copy blockquote { margin: .6em 0; padding-inline-start: 1rem; border-inline-start: 2px solid var(--accent); font-family: var(--font-reading); }
+.rich-copy a { color: var(--link); text-decoration: underline; }
+.rich-link-entry { display: grid; gap: .65rem; border: 1px solid var(--field-border); padding: .8rem; }
+.rich-link-entry .actions { justify-content: flex-start; }
 .rich-copy > :last-child { margin-bottom: 0; }
 .rich-error { color: var(--admin-danger); font-size: .9rem; }
 .rich-error:empty { display: none; }

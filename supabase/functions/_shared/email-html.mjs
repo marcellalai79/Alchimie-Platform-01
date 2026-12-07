@@ -1,8 +1,9 @@
-import { plainText, richHtml, safeMediaUrl } from './rich-text.mjs';
+import { inlineRuns, plainText, richHtml, safeMediaUrl } from './rich-text.mjs';
 
 // Store a small element tree, never source HTML. Both the editor and the sender
 // rebuild markup from the same allowlist, including when a draft came via RPC.
 const prefix = '@alchimie/email:1:';
+const publicSite = 'https://alchimiejourney.com';
 const elements = new Set(('p div span h1 h2 h3 h4 h5 h6 strong b em i u s del small sub sup font blockquote center ' +
   'a img br hr ul ol li table caption colgroup col thead tbody tfoot tr td th').split(' '));
 const dropSubtree = new Set('head title script style link meta base iframe object embed svg math canvas template noscript textarea select button input audio video'.split(' '));
@@ -163,7 +164,8 @@ function html(node, editing) {
 
 export function emailHtml(value, { editing = false } = {}) {
   const tree = decode(value);
-  return tree === null ? richHtml(value) : tree.map(node => html(node, editing)).join('');
+  if (tree === null) return richHtml(value, { inlineAlignment: true, renderRuns: runs => inlineRuns(runs, publicSite) });
+  return tree.map(node => html(node, editing)).join('');
 }
 
 function text(node) {
@@ -187,6 +189,6 @@ function text(node) {
 
 export function emailText(value) {
   const tree = decode(value);
-  if (tree === null) return plainText(value);
+  if (tree === null) return plainText(value, { linkOrigin: publicSite });
   return tree.map(text).join('').replace(/ +/g, ' ').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }

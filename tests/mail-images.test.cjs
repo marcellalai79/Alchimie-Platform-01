@@ -76,3 +76,15 @@ test('third-party image sources are reported but literal prose, unknown document
     assert.deepEqual(prepareMailImages(body), {body,checkUrls:[],external:false});
   }
 });
+
+test('rewriting a photo retains the rich-text version and explicit links in a newer document', () => {
+  const source = '@alchimie/rich:2:' + JSON.stringify([
+    ['h2', 'Earth to Heart'], ['p', ['Read', 1, 'https://alchimiejourney.com/book/']], ['image', {align:'center'}, storedImage, 'Cover'],
+  ]);
+  const result = prepareMailImages(source);
+  assert.equal(result.body, source.replace(storedImage, hostedImage));
+  assert.deepEqual(result.checkUrls, [hostedImage]);
+  assert.ok(emailHtml(result.body).includes('<p style="text-align:center"><img'));
+  assert.ok(emailHtml(result.body).includes('<a href="https://alchimiejourney.com/book/"><strong>Read</strong></a>'));
+  assert.ok(emailText(result.body).includes('Earth to Heart\nRead (https://alchimiejourney.com/book/)\nCover'));
+});

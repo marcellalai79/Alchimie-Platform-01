@@ -68,6 +68,28 @@ test('old drafts and literal markup keep matching their original text and HTML w
   }
 });
 
+test('editorial alignment reaches email clients as an inline style and underline stays readable as text', () => {
+  const body = '@alchimie/rich:2:[["p",{"align":"center"},["Read",4]],["ol",{"align":"right"},"Today"]]';
+  assert.equal(emailHtml(body), '<p style="text-align:center"><u>Read</u></p><ol><li style="text-align:right">Today</li></ol>');
+  assert.equal(emailText(body), 'Read\n1. Today');
+});
+
+test('email resolves editorial page links on the public domain while web links and metadata keep their original form', () => {
+  const path = '/offers/?lang=it&view=retreat#earth-to-heart';
+  const address = 'https://alchimiejourney.com' + path;
+  const external = 'https://publisher.example.test/book';
+  const body = '@alchimie/rich:2:' + JSON.stringify([
+    ['p', ['Earth ', 1, path], ['to Heart', 2, path], ' · ', ['Publisher', 0, external], ' · ', [external, 0, external]],
+    ['ol', ['Contact', 0, 'mailto:team@example.test']],
+  ]);
+  assert.ok(richHtml(body).includes('href="/offers/?lang=it&amp;view=retreat#earth-to-heart"'));
+  assert.equal(plainText(body), 'Earth to Heart · Publisher · ' + external + '\n1. Contact');
+  const html = emailHtml(body);
+  assert.ok(html.includes('<a href="' + address.replace('&','&amp;') + '"><strong>Earth </strong><em>to Heart</em></a>'));
+  assert.ok(html.includes('<a href="' + external + '">Publisher</a>'));
+  assert.equal(emailText(body), 'Earth to Heart (' + address + ') · Publisher (' + external + ') · ' + external + '\n1. Contact (mailto:team@example.test)');
+});
+
 test('the same HTML and text reach transactional mail and campaigns with the campaign unsubscribe footer', async () => {
   const signatureId = randomUUID();
   const body = encodeEmailTree([...template, ['div', {'data-alchimie-signature':signatureId}, ['p', {}, 'Il team Alchimie']]]), id = randomUUID(), acceptedId = randomUUID();

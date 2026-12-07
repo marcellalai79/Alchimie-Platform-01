@@ -15,6 +15,7 @@ const labels = {
   bold: ['Bold', 'Grassetto'],
   italic: ['Italic', 'Corsivo'],
   underline: ['Underline', 'Sottolineato'],
+  clearMarks: ['Clear text formatting', 'Rimuovi formattazione testo'],
   colour: ['Text colour', 'Colore del testo'],
   bullets: ['Bulleted list', 'Elenco puntato'],
   numbers: ['Numbered list', 'Elenco numerato'],
@@ -32,6 +33,8 @@ const labels = {
   buttonText: ['Button text', 'Testo del pulsante'],
   href: ['Destination', 'Destinazione'],
   insert: ['Insert', 'Inserisci'],
+  applyLink: ['Update link', 'Aggiorna link'],
+  unlink: ['Remove link', 'Rimuovi link'],
   cancel: ['Cancel', 'Annulla'],
   needLink: ['Enter the text and an HTTPS or mailto address.', 'Inserisci il testo e un indirizzo HTTPS o mailto.'],
   htmlName: ['Email HTML source', 'Codice HTML dell’email'],
@@ -41,7 +44,9 @@ const labels = {
   pasteCleaned: ['The formatted text was pasted using supported email formatting.', 'Il testo è stato incollato con la formattazione compatibile con le email.'],
   tooComplex: ['The template is too large or deeply nested. Simplify the HTML before saving.', 'Il modello è troppo grande o contiene troppi livelli. Semplifica l’HTML prima di salvare.'],
   desktop: ['Desktop', 'Desktop'],
-  mobile: ['Mobile', 'Mobile'],
+  compactMobile: ['Compact mobile', 'Cellulare compatto'],
+  iphone: ['iPhone 16 Pro', 'iPhone 16 Pro'],
+  android: ['Android', 'Android'],
   previewWidth: ['Preview width', 'Larghezza dell’anteprima'],
   emptyPreview: ['Write a message to see its preview.', 'Scrivi un messaggio per vedere l’anteprima.']
 };

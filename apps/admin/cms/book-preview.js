@@ -1,6 +1,8 @@
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
-import { bookViewports, coverSources } from './cms-fields.js';
+import { coverSources } from './cms-fields.js';
+import { publicPreviewLinks } from '../rich-editor.js';
+import { createPreviewViewport, previewDevices } from '../preview-devices.js';
 
 export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice }) {
   const root = el('section', undefined, 'book-preview');
@@ -8,11 +10,8 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   const heading = el('h2', name('bookPreview'));
   controls.setAttribute('role', 'group');
   controls.setAttribute('aria-label', name('bookPreview'));
-  const viewport = el('div', undefined, 'book-viewport');
-  viewport.tabIndex = 0;
-  viewport.setAttribute('role', 'region');
-  viewport.setAttribute('aria-label', name('bookPreview'));
   const screen = el('div', undefined, 'book-screen');
+  const viewport = createPreviewViewport(screen, 'book-viewport', name('bookPreview'));
   const page = el('article', undefined, 'book-main');
   page.lang = lang;
   const title = el('h1'), photo = el('img', undefined, 'book-photo');
@@ -30,23 +29,16 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   if (hasRetreat) actions.append(retreat);
   page.append(title, photo, intro, author, actions);
   screen.append(page);
-  viewport.append(screen);
   root.append(heading, controls, viewport);
 
-  function resize() {
-    const { width } = bookViewports.find(option => option.id === device);
-    screen.style.width = width + 'px';
-    const available = viewport.clientWidth;
-    if (available) screen.style.zoom = String(Math.min(1, available / width));
-  }
   function switchDevice(value) {
     device = value;
     chooseDevice(value);
     for (const option of controls.children) option.setAttribute('aria-pressed', String(option.dataset.device === value));
     viewport.scrollTop = 0;
-    resize();
+    viewport.setWidth(previewDevices.find(option => option.id === device).width);
   }
-  for (const { id, label, width } of bookViewports) {
+  for (const { id, label, width } of previewDevices) {
     const toggle = el('button', undefined, 'quiet');
     const widthLabel = name('previewWidth') + ' ' + width + ' px';
     toggle.append(el('span', name(label)), el('small', widthLabel));
@@ -57,8 +49,6 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
     controls.append(toggle);
   }
   switchDevice(device);
-  const observer = new ResizeObserver(resize);
-  observer.observe(viewport);
   let currentSource;
   function update(key) {
     const copy = draft[lang];
@@ -79,8 +69,9 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
     if (!key || key === 'author') author.innerHTML = richHtml(copy.author || '', { media: false });
     if (!key || key === 'availability') availability.innerHTML = richHtml(copy.availability || '', { media: false });
     if (!key || key === 'buy') buy.textContent = plainText(copy.buy || '', { media: false });
+    if (!key || ['intro', 'author', 'availability'].includes(key)) publicPreviewLinks(page);
     if (!key || key === 'retreat') retreat.textContent = plainText(copy.retreat || '', { media: false });
   }
   update();
-  return { root, update, dispose() { observer.disconnect(); } };
+  return { root, update };
 }

@@ -3,6 +3,7 @@ import { emailHtml, emailText, encodeEmailTree, safeEmailHref } from '../email-h
 import { canonicalMailImage, prepareMailImages } from '../mail-images.mjs';
 import { publicMedia, storagePhotoUrl } from '../api.js';
 import { editorText as tr } from './editor-i18n.js';
+import { createPreviewViewport, previewDevices } from '../preview-devices.js';
 
 function documentTree(parent) {
   let count = 0;
@@ -398,6 +399,7 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     marks.push([ctl,cmd]);
   }
   const align = options(formatGroup, 'align', [['Left','left'],['Center','center'],['Right','right']], value => command('justify' + value));
+  tool(formatGroup, tr('clearMarks'), 'clearMarks', () => command('removeFormat'));
   const colourLabel = el('label', undefined, 'email-colour');
   const colour = el('input');
   colour.type = 'color';
@@ -429,11 +431,21 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     panelTitle.textContent = tr(kind === 'cta' ? 'buttonText' : 'linkText');
     linkName.value = linkNode?.textContent || range.toString();
     linkUrl.value = linkNode?.getAttribute('href') || '';
+    applyLink.textContent = tr(linkNode ? 'applyLink' : 'insert');
+    unlink.hidden = !linkNode;
     linkEntry.hidden = false;
     linkError.textContent = '';
     linkName.focus();
   }
-  tool(insertGroup, tr('link'), 'link', ctrl => openLink('link', ctrl));
+  const linkTool = tool(insertGroup, tr('link'), 'link', ctrl => openLink('link', ctrl));
+  linkTool.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+  editor.addEventListener('keydown', event => {
+    if (!locked && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      remember();
+      openLink('link', linkTool);
+    }
+  });
   tool(insertGroup, tr('cta'), 'cta', ctrl => openLink('cta', ctrl));
   tool(insertGroup, tr('columns'), 'insertColumns', () => {
     insertTree([['table', { role:'presentation', width:'100%', cellpadding:'0', cellspacing:'0', style:'width:100%;border-collapse:collapse' },
@@ -476,23 +488,39 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
 
   function addLink() {
     const href = safeEmailHref(linkUrl.value.trim()), text = linkName.value.trim();
-    if (!href || !text) {
+    const preserveLabel = linkNode && linkNode.textContent.trim() === text;
+    if (!href || (!text && !(preserveLabel && linkNode.querySelector('img')))) {
       linkError.textContent = tr('needLink');
       (text ? linkUrl : linkName).focus();
       return;
     }
-    const attrs = { href };
+    const attrs = linkNode ? Object.fromEntries([...linkNode.attributes].map(attr => [attr.name, attr.value])) : {};
+    attrs.href = href;
     if (linkKind === 'cta') attrs.style = 'display:inline-block;background-color:#75414b;color:#ffffff;padding:10px 18px;text-decoration:none;font-weight:bold';
-    else if (linkNode?.hasAttribute('style')) attrs.style = linkNode.getAttribute('style');
+    const children = preserveLabel ? documentTree(linkNode) : [text];
     if (linkNode?.isConnected) {
       bookmark = document.createRange();
       bookmark.selectNode(linkNode);
     }
     hideLink();
-    insertTree([['a', attrs, text]]);
+    insertTree([['a', attrs, ...children]]);
   }
   const linkActions = el('div', undefined, 'email-tools');
-  linkActions.append(button(tr('insert'), addLink, 'email-tool'), button(tr('cancel'), () => { hideLink(); originButton?.focus(); }, 'quiet'));
+  const applyLink = button(tr('insert'), addLink, 'email-tool');
+  const unlink = button(tr('unlink'), () => {
+    if (locked || !linkNode || !editor.contains(linkNode)) return;
+    const range = document.createRange();
+    range.selectNode(linkNode);
+    const content = document.createDocumentFragment();
+    content.append(...linkNode.childNodes);
+    linkNode.replaceWith(content);
+    range.collapse(false);
+    bookmark = range;
+    hideLink();
+    restoreSelection();
+    syncVisual();
+  }, 'quiet');
+  linkActions.append(applyLink, unlink, button(tr('cancel'), () => { hideLink(); originButton?.focus(); }, 'quiet'));
   linkEntry.append(nameLabel, urlLabel, linkActions, linkError);
   linkEntry.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); addLink(); }
@@ -534,19 +562,19 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
   const previewTools = el('div', undefined, 'email-preview-tools');
   previewTools.setAttribute('role','group');
   previewTools.setAttribute('aria-label', tr('previewWidth'));
-  const preview = el('div', undefined, 'email-preview');
   const paper = el('div', undefined, 'email-preview-paper');
-  preview.append(paper);
-  for (const key of ['desktop','mobile']) {
-    const toggle = button(tr(key), () => { state.width = key; previewSize(); }, 'email-tool');
-    toggle.dataset.width = key;
+  const preview = createPreviewViewport(paper, 'email-preview', tr('preview'));
+  for (const { id, label, width } of previewDevices) {
+    const toggle = button(tr(label) + ' · ' + width + ' px', () => { state.width = id; previewSize(); }, 'email-tool');
+    toggle.dataset.width = id;
     previewTools.append(toggle);
   }
   panels.preview.append(previewTools, preview);
   function previewSize() {
-    const width = state.width || 'desktop';
-    preview.dataset.width = width;
-    for (const toggle of previewTools.children) toggle.setAttribute('aria-pressed', String(toggle.dataset.width === width));
+    const device = previewDevices.find(item => item.id === state.width) || previewDevices.at(-1);
+    preview.setWidth(device.width);
+    preview.dataset.width = device.id;
+    for (const toggle of previewTools.children) toggle.setAttribute('aria-pressed', String(toggle.dataset.width === device.id));
   }
   function validate({ allowEmpty = false, report = false } = {}) {
     if (lastImageBody !== storage.value) {

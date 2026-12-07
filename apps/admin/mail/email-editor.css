@@ -34,10 +34,9 @@
 .email-document > :last-child { margin-bottom: 0; }
 .email-source-panel .hint { margin: .3rem 0 .6rem; }
 .mail-form .email-source { min-height: 14rem; width: 100%; resize: vertical; font: .9rem/1.5 ui-monospace, monospace; }
-.email-preview-tools { display: flex; justify-content: flex-end; gap: .3rem; }
-.email-preview { min-width: 0; background: var(--paper); padding: .55rem; border: 1px solid var(--line); }
-.email-preview-paper { margin-inline: auto; border: 1px solid var(--line); }
-.email-preview[data-width="mobile"] .email-preview-paper { max-width: 360px; }
+.email-preview-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+.email-preview { display: block; min-width: 0; max-width: 100%; overflow-x: auto; background: var(--paper); padding: .55rem; border: 1px solid var(--line); }
+.email-preview-paper { max-width: none; margin-inline: auto; border: 1px solid var(--line); }
 .email-cleanup { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .7rem; padding: .6rem .8rem; border-inline-start: 2px solid var(--accent); font-size: .9rem; }
 .email-cleanup .quiet { text-decoration: underline; }
 .email-field > p:empty { display: none; }

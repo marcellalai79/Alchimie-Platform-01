@@ -74,3 +74,10 @@
 .cms-prose > :last-child { margin-block-end: 0; }
 .cms-prose > :is(ul, ol) { padding-inline-start: 1.45em; }
 .cms-prose > * + * { margin-block-start: .7em; }
+.cms-prose > :is(h2, h3) { font-family: var(--font-display); font-style: normal; font-weight: 560; line-height: 1.18; }
+.cms-prose > h2 { font-size: 1.55em; }
+.cms-prose > h3 { font-size: 1.24em; }
+.cms-prose > blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 2px solid currentColor; font-family: var(--font-reading); }
+.cms-prose a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.rich-align-center { text-align: center; }
+.rich-align-right { text-align: right; }

@@ -2,8 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('book preview offers the four labelled viewport widths in both languages', async () => {
-  const { bookViewports, fieldName } = await import('../apps/admin/cms/cms-fields.js');
-  assert.deepEqual(bookViewports.map(({ id, label, width }) => [id, width, fieldName(label, 'en'), fieldName(label, 'it')]), [
+  const { fieldName } = await import('../apps/admin/cms/cms-fields.js');
+  const { previewDevices } = await import('../apps/admin/preview-devices.js');
+  assert.deepEqual(previewDevices.map(({ id, label, width }) => [id, width, fieldName(label, 'en'), fieldName(label, 'it')]), [
     ['mobile', 320, 'Compact mobile', 'Cellulare compatto'],
     ['iphone', 402, 'iPhone 16 Pro', 'iPhone 16 Pro'],
     ['android', 360, 'Android', 'Android'],

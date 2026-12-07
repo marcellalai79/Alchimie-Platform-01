@@ -7,7 +7,6 @@ const storageHost = 'gloldwwmnxfxmuarhwvf.supabase.co';
 const bucketPath = '/storage/v1/object/public/web-media/';
 const siteAliases = new Set(['www.' + domain, 'alchimie-platform-01.web.app', 'alchimie-platform-01.firebaseapp.com']);
 const emailPrefix = '@alchimie/email:1:';
-const richPrefix = '@alchimie/rich:1:';
 
 // Use the same supported file types and path segments as the Hosting media build.
 function hostedObject(path) {
@@ -74,9 +73,12 @@ export function prepareMailImages(body) {
       if (changed) body = emailPrefix + JSON.stringify(tree);
     }
   } else if (parseRichText(body)) {
+    const richPrefix = body.slice(0, body.indexOf(':', '@alchimie/rich:'.length) + 1);
     const blocks = JSON.parse(body.slice(richPrefix.length));
     for (const block of blocks) {
-      if (block[0] === 'image') block[1] = image(block[1]);
+      if (block[0] !== 'image') continue;
+      const sourceIndex = typeof block[1] === 'string' ? 1 : 2;
+      block[sourceIndex] = image(block[sourceIndex]);
     }
     if (changed) body = richPrefix + JSON.stringify(blocks);
   }
