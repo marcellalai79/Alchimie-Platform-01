@@ -1,5 +1,6 @@
 import { publicMedia } from './api.js';
 import { element as el } from './dom.js';
+import { normaliseAlignmentRange, selectedTextBlocks } from './text-selection.js';
 import { plainText, richBlocks, richHtml, safeMediaUrl, safeRichHref, serializeRichText } from './rich-text.mjs';
 
 const formatting = [
@@ -8,6 +9,14 @@ const formatting = [
   ['insertUnorderedList', 'richBullets'], ['insertOrderedList', 'richNumbers']
 ];
 const blockStyles = { p:'richParagraph', h2:'richHeading', h3:'richSubheading', blockquote:'richQuote' };
+const alignmentCommands = { justifyLeft:'left', justifyCenter:'center', justifyRight:'right' };
+
+function blockAlignment(node) {
+  for (const align of ['center','right','left']) {
+    if (node.classList.contains('rich-align-' + align)) return align;
+  }
+  return node.style.textAlign || node.getAttribute('align');
+}
 
 // Monochrome toolbar icons inherit the active and disabled colours of the button.
 const paths = {
@@ -80,14 +89,14 @@ function editorBlocks(root, mediaBlocks) {
         out.push(mediaBlocks.get(child));
       } else if (tag === 'UL' || tag === 'OL') {
         flush(type, align);
-        const listAlign = child.style.textAlign || child.getAttribute('align') || align;
+        const listAlign = blockAlignment(child) || align;
         visit(child, tag.toLowerCase(), marks, listAlign);
         flush(tag.toLowerCase(), listAlign);
       } else if (['P','DIV','LI','H2','H3','BLOCKQUOTE'].includes(tag)) {
         flush(type, align);
         const before = out.length;
         const nextType = ['H2','H3','BLOCKQUOTE'].includes(tag) ? tag.toLowerCase() : type;
-        const blockAlign = child.style.textAlign || child.getAttribute('align') || align;
+        const blockAlign = blockAlignment(child) || align;
         visit(child, nextType, marks, blockAlign);
         flush(nextType, blockAlign, before === out.length);
       } else if (tag === 'BR') {
@@ -109,8 +118,8 @@ function editorBlocks(root, mediaBlocks) {
       }
     }
   }
-  visit(root, 'p', {}, root.style.textAlign);
-  flush('p', root.style.textAlign);
+  visit(root, 'p', {}, 'left');
+  flush('p', 'left');
   return out;
 }
 
@@ -224,9 +233,18 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
   function toolbarState() {
     remember();
     const selection = document.getSelection();
-    if (!editor.contains(selection?.anchorNode)) return;
+    if (!bookmark || !editor.contains(selection?.anchorNode) || !editor.contains(selection.focusNode)) return;
+    const alignment = new Set(selectedTextBlocks(editor, bookmark).map(block => {
+      for (let node = block; node !== editor; node = node.parentElement) {
+        const own = blockAlignment(node);
+        if (own) return own;
+      }
+      return 'left';
+    }));
     for (const [command] of formatting) {
-      tools.get(command).setAttribute('aria-pressed', String(document.queryCommandState(command)));
+      const align = alignmentCommands[command];
+      const active = align ? alignment.has(align) : document.queryCommandState(command);
+      tools.get(command).setAttribute('aria-pressed', align && active && alignment.size > 1 ? 'mixed' : String(active));
     }
     const block = String(document.queryCommandValue('formatBlock')).toLowerCase();
     format.value = Object.hasOwn(blockStyles, block) ? block : 'p';
@@ -302,7 +320,16 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     }
   }
   function run(command) {
-    editSelection(() => document.execCommand(command, false));
+    const align = alignmentCommands[command];
+    if (!align) { editSelection(() => document.execCommand(command, false)); return; }
+    editSelection(range => {
+      // Native justify commands use inline styles that the admin CSP blocks.
+      for (const block of selectedTextBlocks(editor, normaliseAlignmentRange(editor, range))) {
+        block.style.removeProperty('text-align');
+        block.removeAttribute('align');
+        for (const value of ['left','center','right']) block.classList.toggle('rich-align-' + value, value === align);
+      }
+    });
   }
   const format = register(el('select', undefined, 'rich-style'), 'formatBlock', 'style');
   for (const value of Object.keys(blockStyles)) {
@@ -525,7 +552,7 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
       }
       const isList = block.type === 'ol' || block.type === 'ul';
       const line = el(isList ? 'li' : block.type);
-      if (block.align) line.style.textAlign = block.align;
+      if (block.align) line.classList.add('rich-align-' + block.align);
       if (isList) {
         if (list?.localName !== block.type) { list = el(block.type); editor.append(list); }
         list.append(line);
@@ -572,7 +599,6 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
   function draw() {
     rendered = storage.value;
     editor.replaceChildren();
-    editor.style.textAlign = '';
     appendValue(rendered);
     addCaretAfterMedia();
     canonical = serializeRichText(editorBlocks(editor, widgets));

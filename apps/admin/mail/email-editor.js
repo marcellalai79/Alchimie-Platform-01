@@ -4,6 +4,9 @@ import { canonicalMailImage, prepareMailImages } from '../mail-images.mjs';
 import { publicMedia, storagePhotoUrl } from '../api.js';
 import { editorText as tr } from './editor-i18n.js';
 import { createPreviewViewport, previewDevices } from '../preview-devices.js';
+import { normaliseAlignmentRange, selectedTextBlocks } from '../text-selection.js';
+
+const mailTextBlocks = 'p,h1,h2,h3,h4,h5,h6,blockquote,li,div,center,td,th,caption';
 
 function documentTree(parent) {
   let count = 0;
@@ -38,11 +41,23 @@ function importHtml(source, maxLength) {
   return { stored, omitted };
 }
 
-// Construct live nodes from canonical HTML only. Apply individual validated
-// style properties through CSSOM, compatible with the panel's inline-style CSP.
+function applyEmailStyle(target, value) {
+  for (const declaration of value.split(';')) {
+    const colon = declaration.indexOf(':');
+    if (colon > 0) target.style.setProperty(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
+  }
+}
+
 function storedMarkup(stored, options) {
+  const html = emailHtml(prepareMailImages(stored).body, options);
   const template = document.createElement('template');
-  template.innerHTML = emailHtml(prepareMailImages(stored).body, options);
+  // emailHtml emits canonical tags and escapes angle brackets in text and attributes.
+  // Stage its validated styles as data so the HTML parser never applies inline CSS.
+  template.innerHTML = html.replace(/<[a-z][^>]*>/g, tag => tag.replace(' style="', ' data-email-style="'));
+  for (const node of template.content.querySelectorAll('[data-email-style]')) {
+    applyEmailStyle(node, node.getAttribute('data-email-style'));
+    node.removeAttribute('data-email-style');
+  }
   return template.content;
 }
 
@@ -77,12 +92,7 @@ function emailFragment(stored, options) {
         target.setAttribute(attr.name, attr.value);
         continue;
       }
-      // The CSP may suppress node.style on parsed markup while keeping its
-      // attribute text. emailHtml has already validated each declaration.
-      for (const declaration of attr.value.split(';')) {
-        const colon = declaration.indexOf(':');
-        if (colon > 0) target.style.setProperty(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
-      }
+      applyEmailStyle(target, attr.value);
     }
     if (target.localName === 'img') previewFromStorage(target);
     for (const child of node.childNodes) target.append(copy(child));
@@ -398,7 +408,12 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     ctl.setAttribute('aria-pressed','false');
     marks.push([ctl,cmd]);
   }
-  const align = options(formatGroup, 'align', [['Left','left'],['Center','center'],['Right','right']], value => command('justify' + value));
+  const align = options(formatGroup, 'align', [['Left','left'],['Center','center'],['Right','right']], value => {
+    const range = normaliseAlignmentRange(editor, restoreSelection());
+    for (const block of selectedTextBlocks(editor, range, mailTextBlocks)) block.style.textAlign = value.toLowerCase();
+    syncVisual();
+    pressed();
+  });
   tool(formatGroup, tr('clearMarks'), 'clearMarks', () => command('removeFormat'));
   const colourLabel = el('label', undefined, 'email-colour');
   const colour = el('input');
@@ -417,7 +432,9 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     for (const [ctrl,cmd] of marks) ctrl.setAttribute('aria-pressed', String(document.queryCommandState(cmd)));
     const block = String(document.queryCommandValue('formatBlock')).toLowerCase();
     format.value = ['p','h2','h3','blockquote'].includes(block) ? block : 'p';
-    align.value = document.queryCommandState('justifyCenter') ? 'Center' : document.queryCommandState('justifyRight') ? 'Right' : 'Left';
+    const anchor = selection.anchorNode;
+    const alignment = getComputedStyle(anchor.nodeType === Node.ELEMENT_NODE ? anchor : anchor.parentElement).textAlign;
+    align.value = alignment.endsWith('center') ? 'Center' : alignment.endsWith('right') ? 'Right' : 'Left';
   }
   for (const event of ['input','pointerup','keyup','focus']) editor.addEventListener(event, pressed);
   const insertGroup = tools();

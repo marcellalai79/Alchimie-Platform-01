@@ -34,6 +34,7 @@
 .rich-copy h2 { font-size: 1.65rem; } .rich-copy h3 { font-size: 1.3rem; }
 .rich-copy blockquote { margin: .6em 0; padding-inline-start: 1rem; border-inline-start: 2px solid var(--accent); font-family: var(--font-reading); }
 .rich-copy a { color: var(--link); text-decoration: underline; }
+.rich-editable .rich-align-left { text-align: left; }
 .rich-link-entry { display: grid; gap: .65rem; border: 1px solid var(--field-border); padding: .8rem; }
 .rich-link-entry .actions { justify-content: flex-start; }
 .rich-copy > :last-child { margin-bottom: 0; }
