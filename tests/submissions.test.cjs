@@ -7,9 +7,9 @@ const crypto = require('node:crypto');
 
 const script = readFileSync(join(__dirname, '../apps/web/forms/alchimie-submissions.js'), 'utf8');
 
-function createClient(statuses) {
+function createClient(statuses, analytics) {
   const calls = [];
-  const window = { AlchimieConfig: { supabaseUrl: 'https://example.invalid', supabaseKey: 'public-test-key' } };
+  const window = { AlchimieConfig: { supabaseUrl: 'https://example.invalid', supabaseKey: 'public-test-key' }, AlchimieAnalytics: analytics };
   const fetch = async (url, options) => {
     calls.push({ url, headers: options.headers, body: JSON.parse(options.body) });
     return { ok: statuses.shift() === 204 };
@@ -48,4 +48,21 @@ test('a custom endpoint receives the original JSON format and no Supabase key', 
   assert.equal(calls[0].url, '/custom-list');
   assert.equal(calls[0].headers.apikey, undefined);
   assert.equal(calls[0].body.email, 'visitor@example.invalid');
+});
+
+test('only an accepted action emits a category, including when two retries overlap', async () => {
+  const events = [];
+  const { calls, submit } = createClient([503, 204, 204], { track: (...args) => events.push(args) });
+  const attempt = {};
+  const fields = { email: 'visitor@example.invalid', source: 'Waiting list', name: 'Visitor', message: 'A private note' };
+  assert.equal(await submit('', fields, attempt), 'deliveryErr');
+  assert.deepEqual(events, []);
+  await Promise.all([submit('', fields, attempt), submit('', fields, attempt)]);
+  assert.equal(new Set(calls.map(call => call.body.submission.requestId)).size, 1);
+  assert.deepEqual(events, [['offer_waitlist_submitted']]);
+});
+
+test('unavailable analytics cannot turn an accepted submission into a failure', async () => {
+  const { submit } = createClient([204], { track() { throw new Error('unavailable'); } });
+  assert.equal(await submit('', { email: 'visitor@example.invalid', source: 'Newsletter' }), null);
 });

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Alchimie</title>
+<style>/* A blank viewport must not qualify as a 90% scroll of the visitor's page. */
+html { min-height: 1000px; }</style>
+</head>
+<body>
+<script>
+  function sendAnalyticsEvent(name, onProcessed) {
+    if (!onProcessed) { gtag('event', name); return; }
+    gtag('event', name, {
+      event_timeout: 750,
+      event_callback() {
+        // The parent is about to follow a link. Give this frame its leave notification
+        // before the browser discards it, so the tag can flush its pending batch.
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+        onProcessed();
+      }
+    });
+  }
+
+  // Keep automatic form, history and outbound-link detection away from the visitor's page.
+  function startAnalytics(id, location, title, language, cookieSeconds) {
+    window.dataLayer = [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag('consent', 'default', {
+      analytics_storage: 'denied', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied'
+    });
+    gtag('consent', 'update', { analytics_storage: 'granted' });
+    // Apply defaults before initialization, including for automatic stream configuration.
+    gtag('set', {
+      send_page_view: false,
+      page_location: location,
+      page_referrer: '',
+      page_title: title,
+      language,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      cookie_domain: 'none',
+      cookie_path: '/',
+      cookie_expires: cookieSeconds,
+      cookie_update: false,
+      cookie_flags: 'SameSite=Lax;Secure'
+    });
+    gtag('js', new Date());
+    gtag('config', id);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.referrerPolicy = 'no-referrer';
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.append(tag);
+  }
+</script>
+</body>
+</html>

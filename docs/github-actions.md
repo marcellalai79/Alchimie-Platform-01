@@ -45,6 +45,32 @@ El siguiente despliegue incorpora el enlace a la página del libro. Para comprob
 
 Los trabajos de migración y de despliegue de la función de correo usan la conexión privada a la base. El trabajo de Hosting obtiene credenciales temporales de Google mediante OIDC. [Entornos en GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
+## Google Analytics en el portal público
+
+La etiqueta directa de GA4 usa el identificador público `G-6T7BZBXNNL` de `https://alchimiejourney.com`. El despliegue de Hosting incorpora ese identificador desde el código. Las visitas al panel, las vistas previas y las pruebas locales quedan fuera de ese flujo.
+
+La web cuenta sus propias vistas y acciones. Después de aceptar las cookies, carga la etiqueta en una página auxiliar del mismo sitio. La etiqueta recibe la ruta canónica y los nombres de evento de la tabla. Los formularios y los enlaces editoriales se mantienen fuera del documento en el que Google detecta interacciones automáticas. Los ajustes del flujo se consultan en **Administrar → Recogida y modificación de datos → Flujos de datos → Web**. [Configurar la medición mejorada](https://support.google.com/analytics/answer/9216061?hl=es)
+
+| Acción en el portal | Evento que recibe GA4 |
+| --- | --- |
+| Visitar una página con consentimiento | `page_view` |
+| Ir a Offers desde la portada o abrir los detalles de una oferta | `offers_click`, `offer_details_click`, respectivamente |
+| Abrir el formulario de solicitud de plaza o de lista de espera | `offer_request_open`, `offer_waitlist_open`, respectivamente |
+| Supabase acepta una solicitud de plaza o de lista de espera | `offer_request_submitted`, `offer_waitlist_submitted`, respectivamente |
+| Seguir el enlace a The Conversation o enviar su formulario con éxito | `consultation_click`, `consultation_submitted`, respectivamente |
+| Completar el alta en el boletín | `newsletter_subscribed` |
+| Seguir un enlace de la página del libro a Amazon o al retiro | `book_amazon_click`, `book_retreat_click`, respectivamente |
+| Abrir un artículo desde la portada o el Journal, o seguir su enlace editorial final | `journal_article_click`, `journal_cta_click`, respectivamente |
+
+Las solicitudes aceptadas cuentan contactos con la fundadora. La reserva de una plaza, el pago de una consulta y la venta en Amazon requieren confirmación del proveedor correspondiente.
+
+Después de publicar, verifica el consentimiento y la llegada de eventos.
+
+1. Abre el portal en una ventana privada, con la pestaña **Red** de las herramientas del navegador abierta. Antes de decidir, después de rechazar y al recargar tras el rechazo, comprueba que no hay peticiones a `googletagmanager.com` ni a `google-analytics.com`, ni cookies `_ga`.
+2. Abre **Cookie preferences** en el pie, acepta y navega desde el Journal a un artículo. Comprueba en **Red** el ID de destino, una vista por página y un único clic de artículo. Las URL enviadas deben omitir consultas y fragmentos. Revisa que los eventos carecen de correos, nombres, referencias de solicitud o contenido de los formularios.
+3. En **Informes → En tiempo real** de la misma propiedad, busca esos nombres en la tarjeta de eventos. Registra la hora de la prueba y los eventos observados. El informe muestra los últimos 30 minutos. Una respuesta HTTP de Google demuestra el envío desde el navegador. La aparición del evento en el informe confirma su recepción en la propiedad. [Verificar la recogida de datos en GA4](https://support.google.com/analytics/answer/9333790?hl=es)
+4. Cambia a italiano, abre **Preferenze cookie** y retira el consentimiento. Comprueba que desaparecen las cookies de Analytics y que las siguientes acciones y recargas ya no generan envíos.
+
 ## Identidad de Firebase Hosting
 
 El workflow utiliza el proveedor `alchimie-github/providers/github` del proyecto `526121545135` y la cuenta `alchimie-hosting@alchimie-platform-01.iam.gserviceaccount.com`. Los identificadores son públicos y están en el workflow. Los comandos de aprovisionamiento que siguen sirven para reconstruir esa configuración desde Google Cloud Shell con permisos administrativos.

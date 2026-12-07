@@ -238,7 +238,7 @@
               <div class="cms-prose" style="font-family:var(--font-body);font-weight:400;font-size:var(--text-body);line-height:1.7;color:var(--muted);margin:0 0 14px;text-wrap:pretty" sc-camel-dangerously-set-inner-h-t-m-l="{{ o.prose.desc }}"></div>
               <p style="font-family:var(--font-ui);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 20px">{{ o.price }}</p>
               <div style="margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px">
-                  <a class="brand-link" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
+                  <a class="brand-link" data-offer-details="true" href="{{ o.detailsUrl }}">{{ t.offerDetails }}</a>
                   <sc-if value="{{ o.booking }}"><a class="brand-link" href="{{ o.enquiryUrl }}">{{ t.requestPlace }}</a></sc-if>
                   <sc-if value="{{ o.waitlist }}"><a class="brand-link" href="{{ o.waitlistUrl }}">{{ t.joinWaitlist }}</a></sc-if>
               </div>

@@ -103,6 +103,7 @@ jobs:
             'Alchimie Platform v2.dc.html' 'Alchimie Offerings.dc.html' 'Alchimie Earth to Heart.dc.html'
             'Alchimie Journey App.dc.html' 'Alchimie Account.dc.html'
             site-nav.css site-nav.js legacy-route.js sw.js
+            analytics/analytics.js analytics/analytics.css analytics/actions.js analytics/frame.html
             catalog/catalog.js alchimie-catalog.js alchimie-config.js media-release.json rich-text.mjs
           )
           # Every rendered translation in this release must be served, even when

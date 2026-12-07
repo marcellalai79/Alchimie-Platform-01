@@ -1,7 +1,8 @@
-const siteCache = 'alchimie-navigation-v5';
+const siteCache = 'alchimie-navigation-v6';
 const offlineFiles = [
   '/', '/offers/', '/book/', '/journal/', '/catalog/', '/legal/', '/legal/it/',
   '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
+  '/analytics/analytics.js', '/analytics/analytics.css', '/analytics/actions.js', '/analytics/frame.html',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
   '/assets/fonts/libre-caslon-text-latin.woff2', '/assets/fonts/jost-latin.woff2',
   '/assets/fonts/bodoni-moda-italic-latin.woff2', '/assets/fonts/libre-caslon-text-italic-latin.woff2',
@@ -21,7 +22,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await Promise.all(['alchimie-v1', 'alchimie-phase-one-v1', 'alchimie-navigation-v2', 'alchimie-navigation-v3', 'alchimie-navigation-v4'].map(name => caches.delete(name)));
+    await Promise.all(['alchimie-v1', 'alchimie-phase-one-v1', 'alchimie-navigation-v2', 'alchimie-navigation-v3', 'alchimie-navigation-v4', 'alchimie-navigation-v5'].map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });

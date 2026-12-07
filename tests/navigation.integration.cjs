@@ -15,6 +15,23 @@ const articles = {
 const read = file => readFileSync(join(site, file), 'utf8');
 const attr = (tag, name) => tag.match(new RegExp('\\s' + name + '=["\']([^"\']*)["\']', 'i'))?.[1];
 
+test('public pages load the local consent client once and keep Google behind the consent decision', () => {
+  for (const path of [...sections, ...Object.values(articles), '/legal/', '/legal/it/']) {
+    const html = read(join(path, 'index.html'));
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(([, src]) => src);
+    for (const src of ['/analytics/analytics.js', '/analytics/actions.js']) {
+      assert.equal(scripts.filter(value => value === src).length, 1, path);
+    }
+    assert.match(html, /data-measurement-id="G-6T7BZBXNNL"/);
+    assert.doesNotMatch(html, /src=["']https:\/\/(?:www\.)?googletagmanager\.com/);
+    assert.match(html, /<button[^>]+data-analytics-preferences/);
+  }
+  const admin = readFileSync(join(__dirname, '../dist/admin/index.html'), 'utf8');
+  for (const html of [admin, read('Alchimie Platform v2.dc.html'), read('analytics/frame.html')]) {
+    assert.doesNotMatch(html, /src="\/analytics\/analytics\.js"/);
+  }
+});
+
 test('the compiled public routes have their own canonical URL, navigation and readable linked assets', async t => {
   for (const path of [...sections, ...Object.values(articles)]) {
     await t.test(path, () => {

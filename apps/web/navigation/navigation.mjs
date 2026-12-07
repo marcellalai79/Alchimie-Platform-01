@@ -12,14 +12,15 @@ const sections = {
 };
 const legalPaths = { en:'/legal/?lang=en', it:'/legal/it/?lang=it' };
 const legalCopy = {
-  en: { terms:'Legal notice and terms', privacy:'Privacy notice', cookies:'Cookies', newTab:'opens in a new tab' },
-  it: { terms:'Note legali e condizioni', privacy:'Informativa privacy', cookies:'Cookie', newTab:'si apre in una nuova scheda' },
+  en: { terms:'Legal notice and terms', privacy:'Privacy notice', cookies:'Cookies', preferences:'Cookie preferences', newTab:'opens in a new tab' },
+  it: { terms:'Note legali e condizioni', privacy:'Informativa privacy', cookies:'Cookie', preferences:'Preferenze cookie', newTab:'si apre in una nuova scheda' },
 };
 
 function footerMenu(lang) {
   const links = ['terms', 'privacy', 'cookies'].map(id =>
     `<a href="${legalPaths[lang]}#${id}">${legalCopy[lang][id]}</a>`).join('\n');
-  return `<nav lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}</nav>`;
+  return `<nav lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}
+<button type="button" data-analytics-preferences>${legalCopy[lang].preferences}</button></nav>`;
 }
 
 function siteFooter(lang) {
@@ -91,7 +92,10 @@ function renderNavigation(html, styles, section, path, lang = 'en', alternates =
   const scripts = ['/alchimie-config.js', '/alchimie-catalog.js', '/site-nav.js']
     .filter(src => !html.includes(`src="${src}"`))
     .map(src => `<script defer src="${src}"></script>`).join('\n');
-  return html.replace('</head>', () => `<link rel="stylesheet" href="/assets/fonts/editorial.css">\n<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n</head>`)
+  const analytics = `<link rel="stylesheet" href="/analytics/analytics.css">
+<script defer src="/analytics/analytics.js" data-measurement-id="G-6T7BZBXNNL"></script>
+<script defer src="/analytics/actions.js"></script>`;
+  return html.replace('</head>', () => `<link rel="stylesheet" href="/assets/fonts/editorial.css">\n<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n${analytics}\n</head>`)
     .replace(marker, () => siteHeader(section, lang, alternates, pages))
     .replaceAll('<!-- alchimie-form-privacy -->', privacyLink())
     .replace('</body>', `${siteFooter(lang)}\n</body>`);
