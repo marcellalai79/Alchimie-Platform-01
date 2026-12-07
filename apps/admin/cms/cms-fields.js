@@ -1,3 +1,5 @@
+import { publicMedia, storagePhotoUrl } from '../api.js';
+
 const fieldNames = {
   title: ['Title', 'Titolo'], sub: ['Subtitle', 'Sottotitolo'],
   lede: ['Introduction', 'Introduzione'], desc: ['Full description', 'Descrizione completa'],
@@ -12,6 +14,14 @@ const fieldNames = {
   sections: ['Article sections', 'Sezioni dell’articolo'], heading: ['Heading', 'Titolo della sezione'], body: ['Paragraph', 'Paragrafo'],
   closing: ['Closing paragraph and links', 'Paragrafo finale e link'], photo: ['Image description', 'Descrizione dell’immagine'],
   image: ['Cover photo', 'Foto di copertina'], founderImage: ['Founder photo', 'Foto della fondatrice'],
+  bookCover: ['Book cover', 'Copertina del libro'], coverSize: ['Cover size', 'Dimensione della copertina'],
+  medium: ['Medium', 'Media'], large: ['Large', 'Grande'],
+  bookPreview: ['Page preview', 'Anteprima della pagina'], desktop: ['Desktop', 'Computer'],
+  compactMobile: ['Compact mobile', 'Cellulare compatto'], iphone: ['iPhone 16 Pro', 'iPhone 16 Pro'], android: ['Android', 'Android'],
+  previewWidth: ['Width', 'Larghezza'],
+  coverLayout: ['The full cover is centred on the page in both languages.', 'La copertina intera è centrata nella pagina in entrambe le lingue.'],
+  discardUpload: ['Discard selected file', 'Scarta il file selezionato'],
+  cmsPhotoReady: ['Photo uploaded. Save the draft or publish your changes.', 'Foto caricata. Salva la bozza o pubblica le modifiche.'],
   languages: ['Language selector', 'Selettore della lingua'], home: ['Home link', 'Link alla home'], offers: ['Offers link', 'Link alle proposte'],
   intro: ['Introduction', 'Introduzione'], author: ['About the author', 'L’autrice'], availability: ['Book availability', 'Disponibilità del libro'],
   buy: ['Purchase link label', 'Testo del link di acquisto'], retreat: ['Retreat link label', 'Testo del link al ritiro'],
@@ -59,6 +69,13 @@ export function fieldName(key, lang) {
   return fieldNames[key]?.[lang === 'it' ? 1 : 0] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ');
 }
 
+export const bookViewports = [
+  { id: 'mobile', label: 'compactMobile', width: 320 },
+  { id: 'iphone', label: 'iphone', width: 402 },
+  { id: 'android', label: 'android', width: 360 },
+  { id: 'desktop', label: 'desktop', width: 1200 }
+];
+
 export function makeDocument(kind, order = 0) {
   const local = kind === 'offer'
     ? { title: '', sub: '', lede: '', desc: '', facts: [], homeSub: '', homePrice: '', homeDesc: '' }
@@ -81,7 +98,24 @@ export function safePhoto(value) {
   if (!value) return null;
   try {
     const url = new URL(value, 'https://alchimiejourney.com/');
-    if (url.origin === 'https://alchimiejourney.com' && /^\/(?:assets|media)\//.test(url.pathname)) return url.href;
+    if (url.origin === 'https://alchimiejourney.com' && !url.username && !url.password && /^\/(?:assets|media)\//.test(url.pathname)) return url.href;
   } catch {}
   return null;
+}
+
+// Drafts may reference an upload before Hosting has copied the file.
+export function coverSources(path, localUrl) {
+  if (localUrl) return [localUrl];
+  if (!path) return [];
+  const hosted = safePhoto(path);
+  if (hosted?.startsWith(publicMedia)) {
+    try { return [storagePhotoUrl(decodeURIComponent(hosted.slice(publicMedia.length))), hosted]; }
+    catch { return [hosted]; }
+  }
+  if (hosted) return [hosted];
+  try {
+    const url = new URL(path);
+    if (url.protocol === 'https:' && !url.username && !url.password) return [url.href];
+  } catch {}
+  return [];
 }

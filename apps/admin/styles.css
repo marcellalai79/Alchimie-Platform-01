@@ -152,6 +152,18 @@ body:has(#workspace[hidden]) #feedback { max-width: 30rem; margin-inline: auto; 
 #cms .cms-preview p { white-space: pre-line; font: 1rem/1.7 var(--font-reading); overflow-wrap: anywhere; }
 #cms .cms-preview a { color: var(--link); text-underline-offset: .22em; }
 #cms .photo-upload { border-top: 1px solid var(--line); padding-block: .8rem; }
+#cms .photo-upload [role=status]:empty { display: none; }
+#cms .book-preview { min-width: 0; display: grid; gap: .65rem; }
+#cms .book-preview h2 { font-size: 1.5rem; }
+#cms .book-devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); max-width: 37rem; gap: .3rem; }
+#cms .book-devices button { display: grid; align-content: center; padding: .4rem; border: 1px solid var(--line); text-decoration: none; }
+#cms .book-devices button[aria-pressed=true] { border-color: var(--link); background: var(--admin-tint); }
+#cms .book-devices small { font-size: .75rem; font-variant-numeric: tabular-nums; }
+#cms .book-viewport { grid-column: 1 / -1; min-width: 0; max-height: 65vh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); background: var(--admin-tint); }
+#cms .book-screen { margin-inline: auto; }
+#cms .book-viewport .book-main { margin: 0 auto; background: var(--paper); overflow-wrap: anywhere; }
+#cms .book-viewport .book-main p { margin-block: 0 1em; }
+#cms .book-viewport .book-main .cms-prose > :last-child { margin-block-end: 0; }
 #cms input[readonly] { background: var(--admin-tint); }
 
 .mail-workspace h1:focus:not(:focus-visible) { outline: none; }

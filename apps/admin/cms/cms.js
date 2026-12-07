@@ -4,6 +4,8 @@ import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.j
 import { formattedCopy, richField } from '../rich-editor.js';
 import { plainText } from '../rich-text.mjs';
 import { renderJournalClosing } from '../journal-closing.mjs';
+import { createBookPreview } from './book-preview.js';
+import { createBookPublicationStatus } from './publication-status.js';
 
 const locales = ['en', 'it'];
 const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -44,7 +46,10 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   let loading = false;
   let loaded = false;
   let loadId = 0;
-  let pendingUpload = null;
+  const uploads = new Map();
+  const publication = createBookPublicationStatus();
+  let bookPreview;
+  let device = 'iphone';
   let lastFocus = null;
   const name = key => fieldName(key, language());
   const canLeave = () => !dirty || window.confirm(t('confirmDiscard'));
@@ -53,7 +58,11 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     records = [];
     editing = null;
     preview = dirty = loading = loaded = pending = false;
-    pendingUpload = lastFocus = null;
+    clearUploads();
+    bookPreview?.dispose();
+    bookPreview = null;
+    publication.stop();
+    lastFocus = null;
     loadId++;
     root.replaceChildren();
   }
@@ -93,7 +102,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     contentLang = language();
     preview = dirty = false;
-    pendingUpload = null;
+    clearUploads();
+    device = 'iphone';
     lastFocus = row.item_key;
     feedback();
     render(true);
@@ -107,7 +117,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   function back() {
     if (pending || !canLeave()) return;
     editing = null;
-    pendingUpload = null;
+    clearUploads();
     preview = dirty = false;
     feedback();
     render();
@@ -136,7 +146,9 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     if (loaded) for (const row of sorted) {
       const item = el('article', undefined, 'record place-record');
       const copy = el('div');
-      copy.append(el('h2', title(row)), el('p', [t(row.kind), status(row)].join(' · '), 'meta'));
+      copy.append(el('h2', title(row)));
+      if (row.kind === 'book') copy.append(publication.view(row, language(), language()));
+      else copy.append(el('p', [t(row.kind), status(row)].join(' · '), 'meta'));
       const edit = button(t('edit'), () => open(row));
       edit.setAttribute('aria-label', t('edit') + ' · ' + title(row));
       edit.dataset.item = row.item_key;
@@ -146,9 +158,17 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     root.append(head, rows);
   }
 
+  function markDirty() {
+    if (!dirty && editing.kind === 'book') {
+      root.querySelector('[data-book-publication]')?.replaceWith(publication.view(editing, language(), contentLang, true));
+    }
+    dirty = true;
+  }
+
   function setValue(object, key, value) {
     object[key] = value;
-    dirty = true;
+    markDirty();
+    bookPreview?.update(key);
   }
 
   function input(object, key, labelKey = key, options = {}) {
@@ -195,7 +215,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const items = owner[key];
     const add = button(t('addRow'), () => {
       items.push(newRow(key));
-      dirty = true;
+      markDirty();
       draw();
       fieldset.querySelector('.cms-repeat:last-of-type input, .cms-repeat:last-of-type textarea')?.focus();
     });
@@ -214,7 +234,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         }
         const remove = button(t('removeRow'), () => {
           items.splice(i, 1);
-          dirty = true;
+          markDirty();
           draw();
           add.focus();
         }, 'quiet');
@@ -228,31 +248,60 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return fieldset;
   }
 
-  async function sendPhoto() {
-    const job = pendingUpload;
-    if (!job || pending) return;
-    withLock(true);
-    feedback('uploadingPhoto');
+  function discardUpload(key) {
+    const job = uploads.get(key);
+    if (job?.url) URL.revokeObjectURL(job.url);
+    uploads.delete(key);
+  }
+
+  function clearUploads() {
+    for (const key of uploads.keys()) discardUpload(key);
+  }
+
+  function unfinishedUpload() {
+    return [...uploads.values()].find(job => job.state !== 'uploadedPhoto');
+  }
+
+  function updateUploadControls() {
+    for (const control of root.querySelectorAll('.editor-actions button')) control.disabled = pending || Boolean(unfinishedUpload());
+    for (const wrapper of root.querySelectorAll('[data-upload]')) {
+      const state = uploads.get(wrapper.dataset.upload)?.state;
+      wrapper.querySelector('[role=status]').textContent = state === 'uploadedPhoto' ? name('cmsPhotoReady') : state ? t(state) : '';
+      wrapper.querySelector('progress').hidden = state !== 'uploadingPhoto';
+      wrapper.querySelector('[data-retry]').hidden = state !== 'photoUploadFailed';
+      wrapper.querySelector('[data-discard]').hidden = !state || state === 'uploadedPhoto';
+    }
+  }
+
+  async function sendPhoto(job) {
+    job.state = 'uploadingPhoto';
+    updateUploadControls();
     try {
       const address = await uploadPhoto(job.file, job.id, job.retried);
+      if (uploads.get(job.key) !== job) return;
+      job.state = 'uploadedPhoto';
       setValue(editing.draft, job.key, new URL(address).pathname);
-      pendingUpload = null;
-      feedback('uploadedPhoto');
+      const pathField = root.querySelector('[name="' + job.key + '"]');
+      if (pathField) pathField.value = editing.draft[job.key];
     } catch (error) {
+      if (uploads.get(job.key) !== job) return;
       if (error.status === 401 || error.status === 403 || error.message === 'expired') handleError(error);
-      else if (['photoSize', 'photoType'].includes(error.message)) { pendingUpload = null; feedback(error.message, 'error'); }
-      else { job.retried = true; feedback('photoUploadFailed', 'error'); }
+      job.retried = true;
+      job.state = ['photoSize', 'photoType'].includes(error.message) ? error.message : 'photoUploadFailed';
     } finally {
-      withLock(false);
-      if (editing) render();
+      if (uploads.get(job.key) === job) updateUploadControls();
     }
   }
 
   function photo(key) {
     const wrapper = el('div', undefined, 'photo-upload');
+    wrapper.dataset.upload = key;
     const field = input(editing.draft, key, key, { type: 'text', hint: 'imageHint' });
     field.querySelector('input').addEventListener('input', () => {
-      if (pendingUpload?.key === key) pendingUpload = null;
+      discardUpload(key);
+      file.value = '';
+      bookPreview?.update(key);
+      updateUploadControls();
     });
     const label = el('label', t('uploadPhoto') + ' · ' + name(key));
     const file = el('input');
@@ -261,18 +310,63 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     file.accept = 'image/jpeg,image/png,image/webp';
     file.addEventListener('change', () => {
       if (!file.files[0]) return;
-      pendingUpload = { key, file: file.files[0], id: crypto.randomUUID(), retried: false };
-      void sendPhoto();
+      discardUpload(key);
+      const selected = file.files[0];
+      const job = { key, file: selected, id: crypto.randomUUID(), retried: false };
+      if (editing.kind === 'book' && selected.size <= 5 * 1024 * 1024) job.url = URL.createObjectURL(selected);
+      uploads.set(key, job);
+      markDirty();
+      bookPreview?.update(key);
+      void sendPhoto(job);
     });
     label.append(file, el('small', t('photoHint'), 'hint'));
-    wrapper.append(field, label);
-    if (pendingUpload?.key === key && pendingUpload.retried) wrapper.append(button(t('retry'), sendPhoto));
+    const status = el('div', undefined, 'hint');
+    status.setAttribute('role', 'status');
+    const progress = el('progress');
+    progress.setAttribute('aria-label', t('uploadingPhoto'));
+    const retry = button(t('retry'), () => { const job = uploads.get(key); if (job?.state === 'photoUploadFailed') void sendPhoto(job); });
+    retry.dataset.retry = '';
+    const discard = button(name('discardUpload'), () => {
+      discardUpload(key);
+      file.value = '';
+      bookPreview?.update(key);
+      updateUploadControls();
+      file.focus();
+    }, 'quiet');
+    discard.dataset.discard = '';
+    wrapper.append(field, label, progress, status, retry, discard);
     return wrapper;
   }
 
   function editablePhotoFields() {
     if (editing.kind === 'offers') return ['founderImage'];
     return 'founderImage' in editing.draft ? ['image', 'founderImage'] : ['image'];
+  }
+
+  function showBookPreview() {
+    bookPreview = createBookPreview({
+      name, lang: contentLang, draft: editing.draft, localUrl: () => uploads.get('image')?.url,
+      hasRetreat: records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published),
+      device, chooseDevice(value) { device = value; }
+    });
+    return bookPreview.root;
+  }
+
+  function bookCoverFields() {
+    const cover = group(name('bookCover'));
+    const label = el('label', name('coverSize'));
+    const size = el('select');
+    size.name = size.dataset.fieldHelp = 'coverSize';
+    for (const value of ['medium', 'large']) {
+      const option = el('option', name(value));
+      option.value = value;
+      size.append(option);
+    }
+    size.value = editing.draft.coverSize === 'medium' ? 'medium' : 'large';
+    size.addEventListener('change', () => setValue(editing.draft, 'coverSize', size.value));
+    label.append(size, el('small', name('coverLayout'), 'hint'));
+    cover.append(photo('image'), label, input(editing.draft[contentLang], 'photo', 'photo', { lang: contentLang }), showBookPreview());
+    return cover;
   }
 
   function languageSwitch() {
@@ -317,20 +411,22 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       if (key === 'editions') shared.append(arrayInput(editing.draft, key));
       else shared.append(input(editing.draft, key));
     }
-    for (const key of editablePhotoFields()) shared.append(photo(key));
+    if (editing.kind !== 'book') for (const key of editablePhotoFields()) shared.append(photo(key));
     const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
     const content = editing.draft[contentLang];
     // Hide the retired Offers cover in the editor while preserving its data in saved drafts.
     const preferred = ['title', 'sub', 'lede', 'desc', 'facts', 'homeSub', 'homePrice', 'homeDesc', 'description', 'path', 'opening', 'sections', 'closing', 'photo', 'heading', 'h1a', 'h1b', 'heroDek', 'titleA', 'titleB', 'dek'];
     const keys = [...new Set([...preferred, ...Object.keys(content)])].filter(key => key in content);
     for (const key of keys) {
-      if (retiredFields[editing.kind]?.has(key)) continue;
+      if (retiredFields[editing.kind]?.has(key) || editing.kind === 'book' && key === 'photo') continue;
       if (Array.isArray(content[key])) { local.append(arrayInput(content, key, contentLang)); continue; }
       const stablePath = key === 'path' && Boolean(editing.paths_locked || editing.published?.[contentLang]?.path);
       local.append(input(content, key, key, { lang: contentLang, readOnly: stablePath,
         hint: key === 'closing' ? 'closingHint' : key === 'path' && !stablePath ? 'articlePathHint' : '' }));
     }
-    fields.append(languageSwitch(), local, shared);
+    fields.append(languageSwitch());
+    if (editing.kind === 'book') fields.append(bookCoverFields());
+    fields.append(local, shared);
     const actions = el('div', undefined, 'editor-actions');
     const draft = el('button', t('saveDraft'), 'secondary brand-button brand-button--secondary');
     draft.type = 'submit';
@@ -356,7 +452,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const copyKeys = {
       home: ['heroDek', 'ctaOffers', 'ctaJournal', 'offeringsDek', 'consultSummary', 'founderTitle', 'founderBody'],
       offers: ['dek', 'quote', 'quoteAttr', 'founderBody', 'closeDek'],
-      book: ['intro', 'author', 'availability', 'retreat'],
       offer: ['sub', 'lede', 'desc', 'facts', 'homePrice'],
       article: ['description', 'opening', 'sections', 'closing']
     };
@@ -383,21 +478,27 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   }
 
   function render(focusHeading = false) {
+    bookPreview?.dispose();
+    bookPreview = null;
+    publication.stop();
     root.replaceChildren();
     if (!editing) { list(); return; }
     root.classList.add('editor');
     const head = el('div', undefined, 'section-head');
     const heading = el('h1', title(editing)); heading.tabIndex = -1;
     const controls = el('div', undefined, 'actions');
-    controls.append(button(t('returnContent'), back), button(t(preview ? 'resumeEditing' : 'preview'), () => {
+    const previewLabel = editing.kind === 'book' && !preview ? name('bookPreview') : t(preview ? 'resumeEditing' : 'preview');
+    controls.append(button(t('returnContent'), back), button(previewLabel, () => {
       preview = !preview;
       render(true);
     }));
     head.append(heading, controls);
     root.append(head);
-    if (preview) root.append(languageSwitch(), previewText());
+    if (editing.kind === 'book') root.append(publication.view(records.find(row => row.kind === 'book'), language(), contentLang, dirty));
+    if (preview) root.append(languageSwitch(), editing.kind === 'book' ? showBookPreview() : previewText());
     else root.append(editFields());
     for (const control of controls.children) control.disabled = pending;
+    updateUploadControls();
     if (focusHeading) heading.focus();
   }
 
@@ -441,7 +542,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
 
   async function save(action) {
     if (pending || !editing) return;
-    if (pendingUpload) { feedback('photoUploadFailed', 'error'); return; }
+    const upload = unfinishedUpload();
+    if (upload) { feedback(upload.state, upload.state === 'uploadingPhoto' ? undefined : 'error'); return; }
     if (action === 'unpublish' && !window.confirm(t('confirmWithdraw'))) return;
     const doc = structuredClone(editing.draft);
     for (const field of editablePhotoFields()) if (doc[field] === '') delete doc[field];
@@ -475,7 +577,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       editing = structuredClone(saved);
       lastFocus = saved.item_key;
       dirty = false;
-      feedback(previousNotice);
+      clearUploads();
+      feedback(saved.kind === 'book' && action === 'publish' ? undefined : previousNotice);
     } catch (error) {
       if (error.status === 409 || error.code === 'PT409') feedback('cmsConflict', 'error');
       else if (error.code === '22023') feedback('invalidCms', 'error');

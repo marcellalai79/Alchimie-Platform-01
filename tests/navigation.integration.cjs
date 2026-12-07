@@ -144,7 +144,9 @@ test('both sites ship the editorial WOFF2 faces and the public worker installs t
   const css = read(fontStylesheet);
   assert.equal(readFileSync(join(adminSite, fontStylesheet), 'utf8'), css);
   const faces = new Set();
-  const offlineAssets = new Set(['/site-nav.css', fontStylesheet]);
+  const offlineAssets = new Set(['/site-nav.css', '/book.css', fontStylesheet]);
+  assert.ok(read('book/index.html').includes('data-cover-size="large"'), 'Existing editions open with the large cover');
+  assert.equal(read('book.css'), readFileSync(join(adminSite, 'book.css'), 'utf8'));
   for (const [, block] of css.matchAll(/@font-face\s*\{([^}]+)\}/g)) {
     const family = block.match(/font-family:\s*'([^']+)'/)[1];
     const style = block.match(/font-style:\s*(\w+)/)[1];

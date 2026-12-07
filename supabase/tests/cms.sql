@@ -102,6 +102,18 @@ begin
     exception when invalid_parameter_value then null;
     end;
   end loop;
+  select c into strict page from public.admin_list_cms_items() c where c->>'kind' = 'book';
+  begin
+    perform public.admin_save_cms_item('book','book',(page->>'revision')::int,
+      (page->'draft') || '{"coverSize":"cropped"}', 'publish');
+    raise exception 'An unsupported cover size was published';
+  exception when invalid_parameter_value then null;
+  end;
+  saved := public.admin_save_cms_item('book','book',(page->>'revision')::int,
+    (page->'published') || '{"coverSize":"medium"}', 'publish');
+  if saved#>>'{published,coverSize}' <> 'medium' then
+    raise exception 'The selected cover size was lost';
+  end if;
   select c into strict page from public.admin_list_cms_items() c where c->>'kind' = 'offers';
   begin
     perform public.admin_save_cms_item('offers','offers',(page->>'revision')::int, (page->'draft') #- '{en,seasons}', 'publish');

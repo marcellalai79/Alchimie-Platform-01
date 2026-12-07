@@ -1,0 +1,52 @@
+.book-main {
+  box-sizing: border-box;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5%, 4.5rem) clamp(1.5rem, 5%, 4rem);
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 1rem/1.6 var(--font-body);
+}
+
+.book-main > h1 {
+  margin: 0 0 .45em;
+  font: 560 clamp(2.4rem, 6cqi, 4.65rem)/1.02 var(--font-display);
+  font-variation-settings: 'opsz' 15;
+  letter-spacing: -.03em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.book-main > .book-photo {
+  display: block;
+  width: min(100%, 36rem);
+  height: auto;
+  margin: 0 auto clamp(1.5rem, 4cqi, 3rem);
+  object-fit: contain;
+}
+
+.book-main[data-cover-size="medium"] > .book-photo { width: min(80%, 26rem); }
+.book-main > .book-photo[hidden] { display: none; }
+
+.book-main > .book-intro,
+.book-main > .book-author,
+.book-main > .book-actions {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.book-main > .book-intro {
+  margin-block: 0 1.2em;
+  font: italic 400 clamp(1.25rem, 2.2cqi, 1.7rem)/1.48 var(--font-reading);
+}
+.book-main > .book-author { margin-block: 0 2em; }
+.book-main > .book-actions {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.2rem;
+}
+.book-main > .book-actions p { margin: 0; color: var(--muted); }

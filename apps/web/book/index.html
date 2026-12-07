@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/assets/icon-192.png">
+<link rel="stylesheet" href="/book.css">
 <title>__CMS_TITLE__</title>
 <meta name="description" content="__CMS_DESCRIPTION__">
 <script>
@@ -27,14 +28,6 @@ a{color:inherit;text-underline-offset:.25em}
 button,a{-webkit-tap-highlight-color:transparent}
 :where(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 ::selection{background:var(--accent);color:#fff}
-.book-main{max-width:1450px;margin:auto;padding:clamp(32px,6vw,92px) var(--gutter);display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);align-items:center;gap:clamp(34px,7vw,100px)}
-.book-main h1{font:560 var(--heading-page)/1.02 var(--font-display);font-variation-settings:'opsz' 15;letter-spacing:-.03em;margin:0 0 .45em}
-.book-intro{font:italic 400 clamp(1.25rem,2.1vw,1.7rem)/1.48 var(--font-reading);margin:0 0 1.2em;max-width:36ch}
-.book-author{max-width:48ch;margin:0 0 2em}
-.book-actions{border-top:1px solid var(--line);padding-top:1.2rem;display:grid;gap:1rem;justify-items:start}
-.book-actions p{margin:0;color:var(--muted)}
-.book-photo{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:75% 50%}
-@media(max-width:720px){.book-main{grid-template-columns:1fr}.book-photo{aspect-ratio:3/2}}
 </style>
 </head>
 <body>
@@ -42,20 +35,19 @@ button,a{-webkit-tap-highlight-color:transparent}
 <!--cms:bookOpening-->
 <x-dc>
 
-<main class="book-main">
-  <div>
-    <h1>{{ t.heading }}</h1>
-    <div class="cms-prose book-intro" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.intro }}"></div>
-    <div class="cms-prose book-author" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.author }}"></div>
-    <div class="book-actions">
-      <sc-if value="{{ available }}"><a class="brand-button" data-book-action="buy" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
-      <sc-if value="{{ comingSoon }}"><div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.availability }}"></div></sc-if>
-      <sc-if value="{{ hasRetreat }}"><a class="brand-link" data-book-action="retreat" href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
-    </div>
+<main class="book-main" data-cover-size="{{ coverSize }}">
+  <h1>{{ t.heading }}</h1>
+  <sc-if value="{{ image }}">
+    <img class="book-photo" sc-camel-src="{{ image }}" sc-camel-src-set="{{ imageSet }}" sizes="{{ imageSizes }}"
+         width="{{ imageWidth }}" height="{{ imageHeight }}" alt="{{ t.photo }}">
+  </sc-if>
+  <div class="cms-prose book-intro" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.intro }}"></div>
+  <div class="cms-prose book-author" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.author }}"></div>
+  <div class="book-actions">
+    <sc-if value="{{ available }}"><a class="brand-button" data-book-action="buy" href="{{ amazonUrl }}">{{ t.buy }}</a></sc-if>
+    <sc-if value="{{ comingSoon }}"><div class="cms-prose" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.availability }}"></div></sc-if>
+    <sc-if value="{{ hasRetreat }}"><a class="brand-link" data-book-action="retreat" href="{{ retreatUrl }}">{{ t.retreat }}</a></sc-if>
   </div>
-  <img class="book-photo" sc-camel-src="{{ image }}"
-       sc-camel-src-set="{{ imageSet }}"
-       sizes="(max-width:720px) 100vw, 40vw" alt="{{ t.photo }}">
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -103,7 +95,8 @@ class Component extends DCLogic {
       t:COPY[lang],
       amazonUrl, available:!!amazonUrl, comingSoon:!amazonUrl,
       retreatUrl:offersUrl + '#earth-to-heart', hasRetreat:CMS.hasRetreat,
-      image:CMS.image.src, imageSet:CMS.image.srcset,
+      coverSize:CMS.coverSize, image:CMS.image.src, imageSet:CMS.image.srcset, imageSizes:CMS.image.sizes,
+      imageWidth:CMS.image.width, imageHeight:CMS.image.height,
     };
   }
 }

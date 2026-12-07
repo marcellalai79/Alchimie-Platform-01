@@ -33,6 +33,12 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global --no-audit --no-fund firebase-tools@15.37.0
 
+      - name: Prepare the book cover image encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil
+          /usr/bin/python3 -m unittest discover -s tests -p test_book_cover.py
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -52,6 +58,7 @@ jobs:
           SUPABASE_URL: https://gloldwwmnxfxmuarhwvf.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           BOOK_AMAZON_URL: ${{ vars.BOOK_AMAZON_URL }}
+          BOOK_COVER_PYTHON: /usr/bin/python3
         run: |
           target=hosting
           # A new main revision also needs its admin release. Only an already
@@ -85,7 +92,7 @@ jobs:
           }
           # Both Hosting targets must serve the same binaries as the tested build.
           shopt -s nullglob
-          shared_styles=(assets/fonts/editorial.css)
+          shared_styles=(assets/fonts/editorial.css book.css)
           for font in dist/hosting/assets/fonts/*.woff2; do
             shared_styles+=("${font#dist/hosting/}")
           done
@@ -102,6 +109,9 @@ jobs:
           # the initial article has been withdrawn or the Journal is empty.
           for article in dist/hosting/journal/{en,it}/*/index.html; do
             public_files+=("${article#dist/hosting/}")
+          done
+          for cover in dist/hosting/book/covers/*.webp; do
+            public_files+=("${cover#dist/hosting/}")
           done
           for file in "${public_files[@]}"; do
             check_file https://alchimie-platform-01.web.app dist/hosting "$file"

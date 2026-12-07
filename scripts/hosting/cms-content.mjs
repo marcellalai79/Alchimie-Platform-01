@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { contentDigest } from '../../apps/admin/cms/book-revision.mjs';
 
 const seedFile = new URL('../../supabase/migrations/20261203000006_cms_initial_content.sql', import.meta.url);
 const singletonKinds = ['home', 'offers', 'book'];
@@ -21,7 +21,7 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function snapshot(entries) {
+async function snapshot(entries) {
   if (!Array.isArray(entries)) throw new Error('Invalid public CMS snapshot');
   const stored = new Map();
   for (const entry of entries) {
@@ -40,12 +40,11 @@ function snapshot(entries) {
     if (!stored.has(kind + '/' + kind)) throw new Error('Missing published CMS page: ' + kind);
   }
 
-  // PostgreSQL JSONB and the migration need not return object keys in the same order.
-  // Sort those keys and the record identities; array order is meaningful editorial data.
   const sorted = [...stored.keys()].sort().map(key => stored.get(key));
-  const canonical = JSON.stringify(sorted, (_key, value) =>
-    isObject(value) ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
-  return { entries: sorted, contentRevision: createHash('sha256').update(canonical).digest('hex') };
+  const [contentRevision, bookRevision] = await Promise.all([
+    contentDigest(sorted), contentDigest(stored.get('book/book').document)
+  ]);
+  return { entries: sorted, contentRevision, bookRevision };
 }
 
 export async function readInitialContent() {

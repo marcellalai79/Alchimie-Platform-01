@@ -1,6 +1,33 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('book preview offers the four labelled viewport widths in both languages', async () => {
+  const { bookViewports, fieldName } = await import('../apps/admin/cms/cms-fields.js');
+  assert.deepEqual(bookViewports.map(({ id, label, width }) => [id, width, fieldName(label, 'en'), fieldName(label, 'it')]), [
+    ['mobile', 320, 'Compact mobile', 'Cellulare compatto'],
+    ['iphone', 402, 'iPhone 16 Pro', 'iPhone 16 Pro'],
+    ['android', 360, 'Android', 'Android'],
+    ['desktop', 1200, 'Desktop', 'Computer']
+  ]);
+});
+
+test('book drafts preview a local selection immediately and can load saved uploads before Hosting sync', async t => {
+  const { coverSources } = await import('../apps/admin/cms/cms-fields.js');
+  global.window = {AlchimieConfig:{supabaseUrl:'https://storage.example.invalid', supabaseKey:'mock'}};
+  t.after(() => { delete global.window; });
+  const path = '/media/new-cover.webp';
+  const hosted = 'https://alchimiejourney.com' + path;
+  assert.deepEqual(coverSources(path, 'blob:local-selection'), ['blob:local-selection']);
+  assert.deepEqual(coverSources(path), ['https://storage.example.invalid/storage/v1/object/public/web-media/new-cover.webp', hosted]);
+  assert.deepEqual(coverSources('/assets/retreat-800.webp'), ['https://alchimiejourney.com/assets/retreat-800.webp']);
+  assert.deepEqual(coverSources('https://press.example.invalid/cover.jpg'), ['https://press.example.invalid/cover.jpg']);
+  for (const unsafe of ['', 'javascript:alert(1)', 'http://example.invalid/a', 'https://x:y@alchimiejourney.com/media/a']) {
+    assert.deepEqual(coverSources(unsafe), []);
+  }
+  delete global.window.AlchimieConfig;
+  assert.deepEqual(coverSources(path), [hosted]);
+});
+
 test('a gallery photo has an encoded sending-domain URL and an independent Storage preview', async t => {
   const { publicPhotoUrl, storagePhotoUrl } = await import('../apps/admin/api.js');
   global.window = {AlchimieConfig:{supabaseUrl:'https://test-project.example', supabaseKey:'fixture-key'}};

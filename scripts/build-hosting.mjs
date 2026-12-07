@@ -1,4 +1,6 @@
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
@@ -138,12 +140,12 @@ async function buildPublic(staging, config) {
   }
   // Earlier installed service workers still request the original offer identifiers at this URL.
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
-  const { entries, contentRevision } = process.argv.includes('--sync-cms')
+  const { entries, contentRevision, bookRevision } = process.argv.includes('--sync-cms')
     ? await readPublishedContent(config)
     : await readInitialContent();
   if (process.argv.includes('--sync-media')) {
     const { revision, files } = await syncPublishedMedia(staging, config);
-    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision };
+    const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision };
     await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
     console.log('Prepared ' + files.length + ' images from web-media.');
   } else {
@@ -154,7 +156,25 @@ async function buildPublic(staging, config) {
     }
   }
   await checkEditorialMedia(staging, entries);
-  await buildCmsPages(staging, entries, config.bookAmazonUrl);
+  const cover = photo(entries.find(entry => entry.kind === 'book').document.image);
+  if (process.argv.includes('--sync-media') && cover.src && !cover.srcset) {
+    const url = new URL(cover.src, 'https://alchimiejourney.com');
+    if (url.origin === 'https://alchimiejourney.com' && url.pathname.startsWith('/media/')) {
+      // checkEditorialMedia has already validated this local path.
+      const { stdout } = await promisify(execFile)(process.env.BOOK_COVER_PYTHON || 'python3', [
+        join(root, 'scripts/hosting/book-cover.py'), join(staging, decodeURIComponent(url.pathname)),
+        join(staging, 'book', 'covers'),
+      ]);
+      const { width, height, variants } = JSON.parse(stdout);
+      Object.assign(cover, { width, height });
+      if (variants.length) {
+        const candidates = variants.map(variant => `/book/covers/${variant.name} ${variant.width}w`);
+        if (variants.at(-1).width < width) candidates.push(`${cover.src} ${width}w`);
+        cover.srcset = candidates.join(', ');
+      }
+    }
+  }
+  await buildCmsPages(staging, entries, config.bookAmazonUrl, cover);
   await buildJournal(staging, entries);
   await buildLegal(staging);
   await buildNavigation(staging);
@@ -178,7 +198,8 @@ async function buildAdmin(staging) {
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'rich-editor.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
-    'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',
+    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js',
+    'cms/publication-status.js', 'cms/book-revision.mjs',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
     'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'mail/media-library.js',
@@ -193,11 +214,11 @@ async function buildAdmin(staging) {
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }
 
-const config = publicConfig();
+const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
 await mkdir(dist, { recursive: true });
-for (const [site, build, siteConfig] of [
-  ['hosting', buildPublic, { ...config, bookAmazonUrl: bookAmazonUrl() }],
-  ['admin', buildAdmin, config],
+for (const [site, build] of [
+  ['hosting', buildPublic],
+  ['admin', buildAdmin],
 ]) {
   if ((site === 'hosting' && process.argv.includes('--admin')) ||
       (site === 'admin' && process.argv.includes('--public'))) continue;
@@ -206,9 +227,10 @@ for (const [site, build, siteConfig] of [
     for (const asset of sharedAssets) {
       await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
     }
+    await copyAsset(staging, 'book.css', 'shared/styles/book.css');
     await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
-    await build(staging, siteConfig);
-    await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(siteConfig) + ';\n');
+    await build(staging, config);
+    await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
     const destination = join(dist, site);
     await rm(destination, { recursive: true, force: true });
     await rename(staging, destination);

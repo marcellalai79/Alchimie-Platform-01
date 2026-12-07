@@ -34,6 +34,8 @@ Usa `/`, `/offers/`, `/book/`, `/journal/` y `/catalog/` en los enlaces público
 
 Mantén en paralelo los textos en inglés e italiano, incluidos los errores, las confirmaciones y los nombres accesibles. Comprueba que `document.documentElement.lang` coincide con el idioma visible tras cambiarlo y al recargar la página.
 
+La web y el CMS usan `shared/styles/book.css` para la portada centrada del libro. Con `--sync-media`, las portadas editoriales locales obtienen variantes WebP en `/book/covers/`. Instala Pillow con soporte WebP en el Python de la compilación, o selecciona ese intérprete con `BOOK_COVER_PYTHON`. La compilación de la semilla funciona sin Pillow.
+
 ## Edición y publicación del contenido
 
 - La migración `20261203000005_cms.sql` crea `alchimie_private.cms_items`. Cada elemento tiene un identificador permanente, un borrador, una versión publicada y una revisión para detectar escrituras concurrentes. `20261203000006_cms_initial_content.sql` importa la portada, la introducción de Offers, el libro, dos ofertas y un artículo bilingüe. La semilla es inmutable. La fundadora edita las versiones posteriores en **Content / Contenuti**.

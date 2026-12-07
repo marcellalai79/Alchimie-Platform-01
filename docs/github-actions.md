@@ -16,7 +16,7 @@ La comprobación programada usa la clave publicable existente y el token tempora
 
 La migración `20261203000006_cms_initial_content.sql` establece la primera edición del CMS. Las compilaciones locales sin `--sync-cms` y la validación de las pull requests leen esa semilla. Con `--sync-cms`, el compilador llama una vez a `public_cms_content()` con la clave publicable. La misma respuesta alimenta la portada, Offers, las ofertas, el libro y el Journal completo en inglés e italiano. Las revisiones de borrador quedan en el panel.
 
-Después de publicar, `/media-release.json` registra `release` para el commit de GitHub, `revision` para las fotos y `contentRevision` para el contenido publicado. Para adelantar la comprobación de los 30 minutos, ejecuta el workflow de sincronización en `main` y sigue el despliegue si detecta cambios. [Workflow de sincronización](../.github/workflows/sync-web-media.yml) · [Edición de contenido](administracion.md#contenido-editorial)
+Después de publicar, `/media-release.json` registra `release` para el commit de GitHub, `revision` para las fotos, `contentRevision` para el contenido publicado y `bookRevision` para la edición del libro. El panel compara esta última con la edición guardada antes de mostrar el enlace a la página pública. Para adelantar la comprobación de los 30 minutos, ejecuta el workflow de sincronización en `main` y sigue el despliegue si detecta cambios. [Workflow de sincronización](../.github/workflows/sync-web-media.yml) · [Edición de contenido](administracion.md#contenido-editorial)
 
 ## Verificación de las rutas
 

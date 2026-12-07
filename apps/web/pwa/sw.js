@@ -1,7 +1,7 @@
 const siteCache = 'alchimie-navigation-v4';
 const offlineFiles = [
   '/', '/offers/', '/book/', '/journal/', '/catalog/', '/legal/', '/legal/it/',
-  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css',
+  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
   '/assets/fonts/libre-caslon-text-latin.woff2', '/assets/fonts/jost-latin.woff2',
   '/assets/fonts/bodoni-moda-italic-latin.woff2', '/assets/fonts/libre-caslon-text-italic-latin.woff2',

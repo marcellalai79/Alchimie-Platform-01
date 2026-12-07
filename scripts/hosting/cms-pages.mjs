@@ -134,16 +134,20 @@ function offerListing({ copy, offers }) {
 </main>`;
 }
 
-function bookOpening({ copy, image, hasRetreat, bookAmazonUrl }) {
+function bookOpening({ copy, coverSize, image, hasRetreat, bookAmazonUrl }) {
   const links = languages.map(lang => {
     const buy = bookAmazonUrl ? `<a class="brand-button" data-book-action="buy" href="${html(bookAmazonUrl)}">${html(copy[lang].buy)}</a>` : copy[lang].prose.availability.__html;
     const retreat = hasRetreat ? `<a class="brand-link" data-book-action="retreat" href="/offers/?lang=${lang}#earth-to-heart">${html(copy[lang].retreat)}</a>` : '';
     return `<div class="book-actions alc-${lang}" lang="${lang}">${buy}${retreat}</div>`;
   }).join('');
-  const photoTag = image.src ? languages.map(lang => `<img class="book-photo alc-${lang}" lang="${lang}" src="${html(image.src)}"${image.srcset ? ` srcset="${html(image.srcset)}" sizes="(max-width:720px) 100vw, 40vw"` : ''} alt="${html(copy[lang].photo)}">`).join('') : '';
-  return `<main class="book-main" id="book-first-view"><div><h1>${bilingual(lang => copy[lang].heading)}</h1>
+  const responsive = image.srcset ? ` srcset="${html(image.srcset)}" sizes="${html(image.sizes)}"` : '';
+  const dimensions = image.width && image.height ? ` width="${html(image.width)}" height="${html(image.height)}"` : '';
+  const photoTag = image.src ? languages.map(lang =>
+    `<img class="book-photo alc-${lang}" lang="${lang}" src="${html(image.src)}"${responsive}${dimensions} alt="${html(copy[lang].photo)}">`
+  ).join('') : '';
+  return `<main class="book-main" data-cover-size="${coverSize}" id="book-first-view"><h1>${bilingual(lang => copy[lang].heading)}</h1>${photoTag}
     <div class="book-intro">${bilingualProse(lang => copy[lang].prose.intro)}</div>
-    <div class="book-author">${bilingualProse(lang => copy[lang].prose.author)}</div>${links}</div>${photoTag}</main>`;
+    <div class="book-author">${bilingualProse(lang => copy[lang].prose.author)}</div>${links}</main>`;
 }
 
 function firstArticles(articles) {
@@ -178,7 +182,7 @@ async function render(staging, filename, data, tokens) {
 }
 
 // Input is one consistent snapshot containing published versions only.
-export async function buildCmsPages(staging, entries, bookAmazonUrl = '') {
+export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookImage) {
   function page(kind) {
     const matches = entries.filter(entry => entry.kind === kind);
     if (matches.length !== 1) throw new Error(`Expected one published CMS page for ${kind}`);
@@ -200,8 +204,14 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '') {
     copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
     offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
   }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek });
+  const coverSize = book.coverSize === 'medium' ? 'medium' : 'large';
+  const image = { ...(bookImage ?? photo(book.image)) };
+  // Match the reading-column gutters and cover widths in shared/styles/book.css.
+  if (image.srcset) image.sizes = coverSize === 'large'
+    ? '(max-width:30rem) calc(100vw - 3rem), (max-width:40rem) 90vw, 36rem'
+    : '(max-width:30rem) calc(80vw - 2.4rem), min(72vw, 26rem)';
   await render(staging, 'book/index.html', {
-    copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), image:photo(book.image), bookAmazonUrl,
+    copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), coverSize, image, bookAmazonUrl,
     hasRetreat:offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
   }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro });
 }

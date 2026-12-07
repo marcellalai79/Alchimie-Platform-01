@@ -19,6 +19,12 @@ Para publicar en el Journal, usa **New article / Nuovo articolo**. En cada idiom
 
 GitHub compara cada 30 minutos el contenido publicado y las fotos con la versión de Firebase. También puedes iniciar manualmente la comprobación en `main` y consultar el despliegue resultante. [Sincronización editorial](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/sync-web-media.yml) · [Estado del despliegue](https://github.com/marcellalai79/Alchimie-Platform-01/actions/workflows/deploy.yml)
 
+### Portada del libro
+
+En **Contenuti → Pagina del libro → Copertina del libro**, sube una imagen, elige **Media** o **Grande** y revisa la descripción accesible en inglés e italiano. La portada aparece centrada bajo el título con su proporción original. Las ediciones anteriores usan **Grande** automáticamente.
+
+La vista previa se actualiza al seleccionar el archivo. Puedes seguir editando durante la subida y comparar el resultado en móvil compacto, iPhone 16 Pro, Android y escritorio antes de guardar. Si falla la subida, reintenta o descarta el archivo seleccionado. **Salva bozza** conserva el trabajo en el panel. Tras **Pubblica**, el panel comprueba la edición servida por Firebase y muestra **Visibile sul sito** y el enlace cuando coincide.
+
 ## Peticiones y catálogo
 
 El menú lateral da acceso directo a cada sección del panel. En móvil, pulsa **Menu**. Puedes guardar el enlace de una sección y usar Atrás o Adelante del navegador.

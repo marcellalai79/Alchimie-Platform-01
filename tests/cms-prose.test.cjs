@@ -35,7 +35,9 @@ test('public CMS formats narrative blocks and keeps SEO, alt text and closing li
       ] }])
     });
   }
-  await buildCmsPages(dir, entries, 'https://www.amazon.it/dp/1234567890');
+  document('book').coverSize = 'medium';
+  const cover = { src:'/media/book.jpg', srcset:'/media/book-480.webp 480w, /media/book-960.webp 960w', width:960, height:1440 };
+  await buildCmsPages(dir, entries, 'https://www.amazon.it/dp/1234567890', cover);
   await buildJournal(dir, entries);
   for (const path of ['index.html','offers/index.html','book/index.html']) {
     const page = await readFile(join(dir, path), 'utf8');
@@ -47,6 +49,15 @@ test('public CMS formats narrative blocks and keeps SEO, alt text and closing li
       assert.ok(data.offers[lang].some(offer => offer.prose.desc.__html === markup));
     }
     if (path.startsWith('book')) {
+      const opening = page.match(/<main\b[^>]*id="book-first-view"[\s\S]*?<\/main>/)[0];
+      assert.equal(data.coverSize, 'medium');
+      assert.match(opening, /data-cover-size="medium"/);
+      assert.match(data.image.sizes, /26rem/);
+      assert.ok(opening.indexOf('</h1>') < opening.indexOf('<img') && opening.indexOf('<img') < opening.indexOf('class="book-intro"'));
+      for (const lang of ['en', 'it']) {
+        const tag = opening.match(new RegExp('<img class="book-photo alc-' + lang + '"[^>]*>'))[0];
+        for (const [name, value] of Object.entries(data.image)) assert.ok(tag.includes(name + '="' + value + '"'), name);
+      }
       assert.match(page, /<title>Sea &amp; rest<\/title>/);
       assert.match(page, /data-book-action="buy" href="https:\/\/www\.amazon\.it\/dp\/1234567890"/);
     }
