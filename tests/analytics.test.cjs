@@ -13,9 +13,12 @@ const measurementId = 'G-TEST123';
 function node() {
   const children = new Map();
   return {
-    dataset: {}, listeners: new Map(),
+    dataset: {}, listeners: new Map(), open: false,
     classList: { add() {} },
-    setAttribute() {}, focus() {},
+    setAttribute(name, value) { this[name] = value; },
+    focus() { this.focused = true; },
+    showModal() { this.open = true; this.modal = true; },
+    close() { this.open = false; this.modal = false; },
     addEventListener(name, callback) { this.listeners.set(name, callback); },
     querySelector(selector) {
       if (!children.has(selector)) children.set(selector, node());
@@ -37,7 +40,7 @@ function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
   document.querySelector('link[rel="canonical"]').href = origin + '/offers/';
   document.querySelector('.site-header').dataset.section = 'offers';
   document.createElement = () => node();
-  document.body = { append(el) {
+  function attach(el) {
     if (el.id === 'analytics-preferences') { page.panel = el; return; }
     frames.push(el);
     const context = {
@@ -49,10 +52,12 @@ function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
     vm.runInNewContext(bootstrap, context);
     el.contentWindow = context;
     el.remove = () => { el.removed = true; };
-  } };
+  }
+  document.body = { append: attach, prepend: attach };
   Object.defineProperty(document, 'cookie', { set: value => cookies.push(value) });
   const localStorage = {
     getItem: key => storage.get(key) || null,
+    removeItem: key => storage.delete(key),
     setItem(key, value) {
       if (blocked) throw Error('Storage disabled');
       storage.set(key, value);
@@ -66,6 +71,15 @@ function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
   });
   return {
     panel: page.panel, window, network, cookies, frames, timers, track: window.AlchimieAnalytics.track,
+    storage,
+    reopen() {
+      const trigger = node();
+      document.listeners.get('click')({ target: { closest: () => trigger } });
+      return trigger;
+    },
+    dismiss() {
+      page.panel.listeners.get('keydown')({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+    },
     choose(status) {
       page.panel.listeners.get('click')({ target: { closest: () => ({ dataset: { choice: status } }) } });
     },
@@ -97,6 +111,40 @@ test('only an affirmative choice starts the tag and only named actions reach the
   assert.equal(config.page_referrer, '');
   assert.equal(config.page_title, 'Alchimie Offers');
   assert.doesNotMatch(JSON.stringify(commands), /private@example/);
+});
+
+test('closing the first notice keeps analytics off and remembers the refusal on the next visit', () => {
+  const app = visit();
+  assert.equal(app.panel.open, true);
+  assert.equal(app.panel.modal, undefined);
+  assert.equal(app.panel.querySelector('[data-close-preferences]').title, 'Continue without analytics');
+  app.dismiss();
+  assert.equal(app.panel.open, false);
+  const next = visit({ storage: app.storage });
+  assert.equal(next.panel.hidden, true);
+  assert.equal(next.frames.length, 0);
+  const trigger = next.reopen();
+  assert.equal(next.panel.modal, true);
+  assert.equal(next.panel.querySelector('.analytics-status').textContent, 'Analytics cookies are off.');
+  next.choose('granted');
+  assert.equal(trigger.focused, true);
+  assert.equal(next.frames.length, 1);
+});
+
+test('closing reopened preferences preserves the saved choice and returns to the opener', () => {
+  const app = visit();
+  app.choose('granted');
+  const before = [...app.storage.entries()];
+  const trigger = app.reopen();
+  assert.equal(app.panel.querySelector('[data-close-preferences]').title, 'Close preferences');
+  assert.equal(app.panel.querySelector('h2').focused, true);
+  app.dismiss();
+  assert.equal(app.panel.open, false);
+  assert.equal(trigger.focused, true);
+  assert.deepEqual([...app.storage.entries()], before);
+  const next = visit({ storage: app.storage });
+  assert.equal(next.frames.length, 1);
+  assert.equal(next.panel.hidden, true);
 });
 
 test('withdrawal removes tracking and its cookies and preserves one page view per document', () => {
@@ -174,4 +222,16 @@ test('expired or invalid choices require a new decision and a blocked store allo
   assert.equal(blocked.network.length, 1);
   blocked.choose('denied');
   assert.ok(blocked.frames[0].removed);
+});
+
+test('withdrawing when storage is full removes an older grant before a reload', () => {
+  const first = visit();
+  first.choose('granted');
+  const returning = visit({ storage: first.storage, blocked: true });
+  returning.load();
+  returning.choose('denied');
+  assert.ok(returning.frames[0].removed);
+  const next = visit({ storage: first.storage });
+  assert.equal(next.frames.length, 0);
+  assert.equal(next.panel.hidden, false);
 });

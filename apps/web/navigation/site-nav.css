@@ -45,6 +45,9 @@ html:lang(it) .site-header [data-nav-lang='it'] { display: inline; }
 .site-legal :is(a, button), .form-privacy a { color: inherit; text-decoration: underline; text-underline-offset: .22em; }
 .site-legal :is(a, button):hover, .form-privacy a:hover { color: inherit; text-decoration-thickness: 2px; }
 .site-legal :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* The footer and cookie notice remain useful if the consent client cannot load. */
+html:not(.analytics-ready) [data-analytics-preferences],
+html.analytics-ready [data-analytics-unavailable] { display: none; }
 .form-privacy { margin-block: .5rem .85rem; font: 400 .83rem/1.5 var(--font-ui); }
 html:lang(en) [data-legal-lang='it'], html:lang(it) [data-legal-lang='en'] { display: none; }
 .site-brand { justify-self: start; }

@@ -19,14 +19,16 @@
   const copy = {
     en: {
       title: 'Analytics cookies',
-      about: 'May we use Google Analytics to see which pages people visit and how they use Alchimie? You can change your choice at any time.',
+      about: 'May we use Google Analytics to understand how people use Alchimie? You can change your choice in Cookie preferences at the foot of any page.',
       details: 'Cookie notice', accept: 'Accept', reject: 'Reject',
+      continueWithout: 'Continue without analytics', close: 'Close preferences',
       granted: 'Analytics cookies are on.', denied: 'Analytics cookies are off.'
     },
     it: {
       title: 'Cookie di analisi',
-      about: 'Possiamo usare Google Analytics per capire quali pagine vengono visitate e come viene usato il sito? Puoi cambiare la tua scelta in qualsiasi momento.',
+      about: 'Possiamo usare Google Analytics per capire come viene usato il sito? Puoi cambiare la tua scelta da Preferenze cookie in fondo a ogni pagina.',
       details: 'Informativa sui cookie', accept: 'Accetta', reject: 'Rifiuta',
+      continueWithout: 'Continua senza cookie di analisi', close: 'Chiudi preferenze',
       granted: 'I cookie di analisi sono attivi.', denied: 'I cookie di analisi sono disattivati.'
     }
   };
@@ -76,7 +78,7 @@
 
   function stopTag() {
     if (frame) {
-      frame.contentWindow['ga-disable-' + measurementId] = true;
+      if (frame.contentWindow) frame.contentWindow['ga-disable-' + measurementId] = true;
       frame.remove();
       frame = null;
     }
@@ -90,15 +92,16 @@
     }
   }
 
-  const panel = document.createElement('section');
+  const panel = document.createElement('dialog');
   panel.className = 'analytics-panel';
   panel.id = 'analytics-preferences';
   panel.setAttribute('aria-labelledby', 'analytics-heading');
-  panel.innerHTML = '<h2 id="analytics-heading" tabindex="-1"></h2><p><span></span> <a class="brand-link"></a></p>' +
+  panel.innerHTML = '<h2 id="analytics-heading" tabindex="-1"></h2><button class="analytics-close" type="button" data-close-preferences></button>' +
+    '<p><span></span> <a class="brand-link"></a></p>' +
     '<p class="analytics-status"></p><div class="analytics-actions">' +
     '<button type="button" class="brand-button brand-button--secondary" data-choice="denied"></button>' +
     '<button type="button" class="brand-button brand-button--secondary" data-choice="granted"></button></div>';
-  document.body.append(panel);
+  document.body.prepend(panel);
   document.documentElement.classList.add('analytics-ready');
 
   function translate() {
@@ -106,6 +109,9 @@
     const labels = copy[lang];
     panel.lang = lang;
     panel.querySelector('h2').textContent = labels.title;
+    const close = panel.querySelector('[data-close-preferences]');
+    close.title = choice ? labels.close : labels.continueWithout;
+    close.setAttribute('aria-label', close.title);
     panel.querySelector('p span').textContent = labels.about;
     const legal = panel.querySelector('a');
     legal.textContent = labels.details;
@@ -123,6 +129,13 @@
     catch { return null; }
   }
 
+  function closePanel() {
+    if (panel.open) panel.close();
+    panel.hidden = true;
+    opener?.focus();
+    opener = null;
+  }
+
   function restore() {
     clearTimeout(expiryTimer);
     const saved = readPreference();
@@ -132,7 +145,12 @@
     if (choice?.status === 'granted') startTag();
     else stopTag();
     translate();
-    panel.hidden = Boolean(choice);
+    if (choice) closePanel();
+    else {
+      // The first notice belongs in the tab order without taking focus from the page.
+      panel.hidden = false;
+      panel.open = true;
+    }
     if (choice) expiryTimer = setTimeout(restore, Math.min(remaining, 2147483647));
   }
 
@@ -165,30 +183,50 @@
     return true;
   }
 
-  panel.addEventListener('click', event => {
-    const button = event.target.closest('button[data-choice]');
-    if (!button) return;
-    choice = { status: button.dataset.choice, until: Date.now() + cookieSeconds * 1000 };
+  function saveChoice(status) {
+    choice = { status, until: Date.now() + cookieSeconds * 1000 };
     try {
       localStorage.setItem(preferenceKey, JSON.stringify(choice));
       inMemoryOnly = false;
-    } catch { inMemoryOnly = true; }
+    } catch {
+      inMemoryOnly = true;
+      // Even at quota, removing a former grant can keep it from restarting the tag on reload.
+      if (status === 'denied') {
+        try { localStorage.removeItem(preferenceKey); } catch { /* Storage is unavailable. */ }
+      }
+    }
     restore();
-    opener?.focus();
-    opener = null;
+  }
+
+  function dismiss() {
+    if (choice) closePanel();
+    else saveChoice('denied');
+  }
+
+  panel.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.choice) saveChoice(button.dataset.choice);
+    else dismiss();
   });
   document.addEventListener('click', event => {
     const trigger = event.target.closest?.('[data-analytics-preferences]');
     if (!trigger) return;
     opener = trigger;
+    if (panel.open) panel.close();
     panel.hidden = false;
-    panel.querySelector('h2').focus();
+    panel.showModal();
+    panel.querySelector('h2').focus({ preventScroll: true });
   });
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    panel.hidden = true;
-    opener?.focus();
-    opener = null;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss();
+  });
+  panel.addEventListener('cancel', event => {
+    event.preventDefault();
+    dismiss();
   });
   new MutationObserver(translate).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   window.addEventListener('storage', event => {

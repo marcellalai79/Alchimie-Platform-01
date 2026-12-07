@@ -28,7 +28,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 ## Requisitos para abrir la fase 1
 
-- [ ] **09 · Publicar privacidad y preferencias de cookies en EN/IT.** Los [avisos en inglés](../apps/web/legal/en.html) y las [notas en italiano](../apps/web/legal/it.html) describen formularios, proveedores, derechos, conservación y almacenamiento del navegador. La elección de analítica se puede aceptar, rechazar o cambiar desde el pie o el aviso de cookies, independientemente de los formularios y el boletín. Quedan la confirmación de los datos identificativos del titular (TBD) y la comprobación en el portal publicado.
+- [ ] **09 · Publicar privacidad y preferencias de cookies en EN/IT.** Los [avisos en inglés](../apps/web/legal/en.html) y las [notas en italiano](../apps/web/legal/it.html) describen formularios, proveedores, derechos, conservación y almacenamiento del navegador. Se ha comprobado en el portal publicado que la web espera a que se acepte la analítica, recuerda el rechazo tras recargar y permite retirar el consentimiento desde el pie en escritorio, iPhone y Android. Queda confirmar los datos identificativos del titular.
 
 - [ ] **10 · Configurar Google Analytics.** El flujo web elegido es `G-6T7BZBXNNL` para el portal público. Mide vistas y acciones de Offers, el Journal y el libro según la elección de la tarea 09. Una solicitud aceptada sigue pendiente de confirmación de plaza o cita. **Se acepta cuando** se comprueba en producción el rechazo, la retirada del consentimiento y, tras aceptar, la llegada a GA4 de un único evento por acción sin correos, nombres, respuestas personales ni texto libre. [Eventos y verificación en Tiempo real](github-actions.md#google-analytics-en-el-portal-público)
 

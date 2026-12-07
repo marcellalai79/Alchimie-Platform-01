@@ -88,6 +88,9 @@ test('public footers, enquiry forms and the admin link to real translated legal 
     assert.ok(notice.includes('<html lang="' + lang + '">'));
     assert.ok(notice.includes('rel="canonical" href="' + origin + path + '"'));
     assert.ok(notice.includes('href="mailto:info@alchimiejourney.com"'));
+    const cookieSection = notice.match(/<section aria-labelledby="cookies">([\s\S]*?)<\/section>/)[1];
+    assert.match(cookieSection, /<p data-analytics-unavailable>[^<]+<\/p>/);
+    assert.ok(cookieSection.includes(lang === 'it' ? '>Preferenze cookie</button>' : '>Cookie preferences</button>'));
     for (const id of ['terms', 'privacy', 'cookies']) {
       assert.equal(notice.split('id="' + id + '"').length, 2, 'Expected one destination for #' + id);
       assert.ok(notice.includes('href="#' + id + '"'));
@@ -110,6 +113,8 @@ test('public footers, enquiry forms and the admin link to real translated legal 
 });
 
 test('the first paint exposes one translated legal menu even without a stylesheet or scripts', () => {
+  const firstPaintStyles = read('site-nav.css');
+  assert.match(firstPaintStyles, /html:not\(\.analytics-ready\) \[data-analytics-preferences\],\s*html\.analytics-ready \[data-analytics-unavailable\]\s*\{\s*display:\s*none/);
   for (const [path, lang] of [
     ...sections.map(path => [path, 'en']), [articles.en, 'en'], [articles.it, 'it'],
     ['/legal/', 'en'], ['/legal/it/', 'it'],
@@ -120,9 +125,10 @@ test('the first paint exposes one translated legal menu even without a styleshee
     assert.equal((menu.match(/<nav\b/g) || []).length, 1, path);
     assert.ok(menu.includes('<nav lang="' + lang + '"'), path);
     const legal = lang === 'it' ? '/legal/it/' : '/legal/';
+    assert.ok(menu.includes(lang === 'it' ? '>Preferenze cookie</button>' : '>Cookie preferences</button>'), path);
     assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href),
       ['terms', 'privacy', 'cookies'].map(id => legal + '?lang=' + lang + '#' + id), path);
-    assert.ok(html.includes('<style id="site-navigation-styles">\n' + read('site-nav.css') + '</style>'), path);
+    assert.ok(html.includes('<style id="site-navigation-styles">\n' + firstPaintStyles + '</style>'), path);
   }
 });
 
@@ -161,7 +167,7 @@ test('both sites ship the editorial WOFF2 faces and the public worker installs t
   const css = read(fontStylesheet);
   assert.equal(readFileSync(join(adminSite, fontStylesheet), 'utf8'), css);
   const faces = new Set();
-  const offlineAssets = new Set(['/site-nav.css', '/book.css', fontStylesheet]);
+  const offlineAssets = new Set(['/site-nav.css', '/book.css', fontStylesheet, '/analytics/analytics.js', '/analytics/analytics.css']);
   assert.ok(read('book/index.html').includes('data-cover-size="large"'), 'Existing editions open with the large cover');
   assert.equal(read('book.css'), readFileSync(join(adminSite, 'book.css'), 'utf8'));
   for (const [, block] of css.matchAll(/@font-face\s*\{([^}]+)\}/g)) {
@@ -200,6 +206,7 @@ test('both sites ship the editorial WOFF2 faces and the public worker installs t
   install({ waitUntil(task) { installation = task; } });
   await installation;
   for (const path of offlineAssets) assert.ok(cached.has(path), 'Missing offline asset ' + path);
+  assert.equal(cached.has('/analytics/frame.html'), false, 'Installing the offline site must not request the tracking frame');
 });
 
 test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {

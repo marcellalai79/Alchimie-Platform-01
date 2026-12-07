@@ -20,6 +20,10 @@
           "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         },
         {
+          "source": "/analytics/analytics.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
           "source": "/media-release.json",
           "headers": [
             { "key": "Cache-Control", "value": "no-store" },
