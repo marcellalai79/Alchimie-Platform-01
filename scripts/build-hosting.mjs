@@ -62,6 +62,7 @@ const webAssets = [
   'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
   ...resortExamples.flatMap(name => ['wellness-atlas/' + name + '.webp', 'wellness-atlas/' + name + '-reel.mp4']),
+  ...resortExamples.flatMap(name => ['thumb', 'poster', 'suite', 'practice'].map(scene => `resort-stories/${name}-${scene}.webp`)),
   ...['wellness-respiro', 'wellness-infuso', 'wellness-acqua'].map(name => 'wellness-atlas/' + name + '.webp'),
   ...['yoga-by-the-sea', 'meditation-by-the-window', 'breath-and-hands', 'raked-zen-garden',
     'botanical-ritual', 'mindful-forest-walk'].map(name => 'quiet-practice/' + name + '.webp'),

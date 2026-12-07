@@ -112,7 +112,9 @@ Try the layout in a campaign draft. The same editor is available for individual 
 
 ## Publish a place in the catalogue
 
-For an imagined property, choose **Example resort** under **Entry type** before saving for the first time. Add a photo and fill in the setting and description in both languages. You can link the reel from the description. Choose **Published** to show the entry under **Example resorts**, or **Draft** to keep it in the panel.
+For an imagined property, choose **Example resort** under **Entry type** before saving for the first time. Add a cover photo and fill in the setting and description in both languages. Choose **Published** to show the entry under **Example resorts**, or **Draft** to keep it in the panel.
+
+Use **Description** for the short introduction on the catalogue card. In **Detail page content (optional)**, write the longer account in each language. Select **Heading** or **Subheading** in the formatting toolbar to introduce a section. Place the cursor between paragraphs and choose **Insert media from the library** to add a photograph or a playable reel there. The picker uses the photo description or video title for the language you are editing. Select **Save place**, then reopen the entry with **Edit** to continue working.
 
 For a partner property, follow these steps.
 

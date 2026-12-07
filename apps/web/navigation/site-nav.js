@@ -73,8 +73,8 @@
   });
   const catalog = header.querySelector('[data-site-link="catalog"]');
   if (header.dataset.section === 'catalog') {
-    // The catalogue page already reads its first page, including empty/retry states.
-    catalog.hidden = !document.querySelector('#places article');
+    // Both catalogue views announce availability when their published records arrive.
+    catalog.hidden = !document.querySelector('#places article:not([hidden])');
     document.addEventListener('alchimie:catalog-available', () => { catalog.hidden = false; });
   } else {
     window.AlchimieCatalog?.available().then(available => { catalog.hidden = !available; }).catch(() => {});

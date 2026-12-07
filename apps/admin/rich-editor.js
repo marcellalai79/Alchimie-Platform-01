@@ -124,7 +124,7 @@ function editorBlocks(root, mediaBlocks) {
   return out;
 }
 
-export function richField({ name, label, value = '', lang, t, maxLength, required = false, onInput, mediaControls }) {
+export function richField({ name, label, value = '', lang, t, maxLength, required = false, onInput, mediaControls, embedMedia = Boolean(mediaControls) }) {
   const root = el('div', undefined, 'rich-field');
   const caption = el('span', label, 'rich-label');
   caption.id = 'rich-' + crypto.randomUUID();
@@ -528,6 +528,14 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
       img.referrerPolicy = 'no-referrer';
       img.src = block.url;
       widget.append(img);
+    } else {
+      const player = el(block.type);
+      player.controls = true;
+      player.preload = 'none';
+      if (block.type === 'video') player.playsInline = true;
+      player.setAttribute('aria-label',block.caption);
+      player.src = block.url;
+      widget.append(player);
     }
     const description = el('figcaption', block.caption);
     const remove = el('button', t('richRemoveMedia'), 'quiet');
@@ -548,7 +556,7 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     for (const block of richBlocks(value)) {
       if (['image','video','audio'].includes(block.type)) {
         list = null;
-        if (mediaControls && safeMediaUrl(block.url)) appendMedia(block);
+        if (embedMedia && safeMediaUrl(block.url)) appendMedia(block);
         else {
           const caption = el('p', block.caption);
           caption.contentEditable = 'false';
@@ -596,7 +604,7 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     const url = safeMediaUrl(block.url);
     if (!url || !block.caption?.trim() || !['image','video','audio','document'].includes(block.type) || isLocked() || !root.isConnected) return false;
     const range = restore(linkRange || bookmark).cloneRange();
-    if (!mediaControls || block.type === 'document') {
+    if (!embedMedia || block.type === 'document') {
       const existing = selectedAnchor(range);
       if (existing) range.selectNodeContents(existing);
       const text = (linkRange && linkText.value.trim() ? linkText.value : range.toString()) || block.caption;
@@ -639,9 +647,10 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     if (!picker || pickerLocale !== locale) {
       const contentLanguage = () => editor.lang || document.documentElement.lang;
       const next = createMediaChooser({ t, language:contentLanguage,
-        label:t('richMediaLink'), choose(item) {
+        label:t(embedMedia ? 'richMediaInsert' : 'richMediaLink'), choose(item) {
           const copy = item[contentLanguage()];
-          insertAsset({ type:item.media_type, url:item.url, caption:copy?.title || copy?.alt || item.name });
+          const description = embedMedia && item.media_type === 'image' && copy?.alt;
+          insertAsset({ type:item.media_type, url:item.url, caption:description || copy?.title || copy?.alt || item.name });
         } });
       next.addEventListener('pointerdown', remember, true);
       next.addEventListener('keydown', event => {

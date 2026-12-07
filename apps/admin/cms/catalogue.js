@@ -51,9 +51,10 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
       const legend = element('legend');
       legend.dataset.text = language;
       group.append(legend);
-      for (const [name, key] of [['location', 'location'], ['description', 'description'], ['founder_note', 'founderNote']]) {
+      for (const [name, key] of [['location', 'location'], ['description', 'description'], ['detail', 'catalogueDetail'], ['founder_note', 'founderNote']]) {
         if (name !== 'location') {
-          const field = richField({ name:name + '_' + suffix, label:t(key), lang:suffix, t, maxLength:4000,
+          const field = richField({ name:name + '_' + suffix, label:t(key), lang:suffix, t,
+            maxLength:name === 'detail' ? 16000 : 4000, embedMedia:name === 'detail',
             onInput() { dirty = true; } });
           if (name === 'founder_note') field.root.dataset.placeOnly = '';
           formatted.set(field.storage, { field, key });
@@ -83,7 +84,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     for (const field of form.querySelectorAll('.copy-group [name], [name="affiliate_url"], [name="partner_agreement"]')) {
       if (field.form !== form) continue;
       field.disabled = example && Boolean(field.closest('[data-place-only]'));
-      field.required = published && !field.disabled;
+      field.required = published && !field.disabled && !field.name.startsWith('detail_');
     }
     imageField.required = example && published;
     for (const { field, key } of formatted.values()) field.refresh(t(key));

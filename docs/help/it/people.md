@@ -112,7 +112,9 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 ## Pubblicare un luogo nel catalogo
 
-Per una struttura immaginaria, scegli **Resort di esempio** in **Tipo di scheda** prima del primo salvataggio. Aggiungi una foto e compila ambientazione e descrizione in entrambe le lingue. Puoi collegare il reel nel testo. Scegli **Pubblicato** per mostrarla nella sezione **Resort di esempio** o **Bozza** per tenerla nel pannello.
+Per una struttura immaginaria, scegli **Resort di esempio** in **Tipo di scheda** prima del primo salvataggio. Aggiungi una foto di copertina e compila ambientazione e descrizione in entrambe le lingue. Scegli **Pubblicato** per mostrarla nella sezione **Resort di esempio** o **Bozza** per tenerla nel pannello.
+
+In **Descrizione** scrivi la breve introduzione che apparirà nella scheda del catalogo. In **Contenuto della pagina di dettaglio (facoltativo)** racconta il luogo più diffusamente in ciascuna lingua. Per aprire una sezione, scegli **Titolo** o **Sottotitolo** nella barra di formattazione. Posiziona il cursore tra due paragrafi e scegli **Inserisci media dalla biblioteca** per aggiungere una fotografia o un reel riproducibile in quel punto. Il selettore usa la descrizione della foto o il titolo del video nella lingua che stai modificando. Premi **Salva luogo** e riapri la scheda con **Modifica** per proseguire.
 
 Per una struttura partner, procedi così.
 

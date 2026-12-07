@@ -42,6 +42,7 @@
 .rich-error:empty { display: none; }
 .rich-media { padding: .75rem; border: 1px solid var(--line); margin: .5rem 0; }
 .rich-copy img { max-width: 100%; max-height: 20rem; object-fit: contain; }
+.rich-media :is(video, audio) { display: block; max-width: 100%; max-height: 20rem; }
 .submission-new { display: inline-block; vertical-align: middle; margin-inline-start: .65rem; padding: .1rem .5rem; border: 1px solid currentColor; color: var(--link); font: 600 .8rem/1.35 var(--font-ui); }
 .record[data-new="true"] .record-title { font-weight: 700; }
 :root {

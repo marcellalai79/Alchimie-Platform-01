@@ -15,13 +15,14 @@
   <!-- alchimie-site-nav:catalog -->
   <main>
     <header class="intro">
-      <h1 data-copy="title">The catalogue</h1>
+      <a class="catalogue-back brand-link" href="/catalog/" data-copy="back" hidden></a>
+      <p class="location" id="detail-location" hidden></p>
+      <h1 id="resort-title" data-copy="title">The catalogue</h1>
     </header>
     <div id="places">
       <section id="partner-places" aria-labelledby="partner-heading" hidden>
         <h2 id="partner-heading" data-copy="partners"></h2>
         <p class="catalogue-intro" data-copy="intro"></p>
-        <p id="disclosure" data-copy="disclosure"></p>
         <div class="catalogue-cards"></div>
       </section>
       <section id="example-places" aria-labelledby="example-heading" hidden>
@@ -29,22 +30,27 @@
         <p class="catalogue-intro" data-copy="concepts"></p>
         <div class="catalogue-cards"></div>
       </section>
+      <article id="resort-detail" aria-labelledby="resort-title" hidden>
+        <p class="detail-disclosure" hidden></p>
+        <div class="description cms-prose"></div>
+        <div class="detail-media"><img class="detail-cover" alt="" decoding="async" referrerpolicy="no-referrer" hidden></div>
+        <div class="detail-body cms-prose"></div>
+        <section class="note"><h2 data-copy="founderNote"></h2><div class="founder-note cms-prose"></div></section>
+        <div class="property"><a class="property-link brand-button" rel="sponsored" data-copy="property"></a><p class="detail-disclosure" data-copy="disclosure"></p></div>
+        <a class="catalogue-back brand-link" href="/catalog/" data-copy="back"></a>
+      </article>
     </div>
     <p id="status" role="status"></p>
+    <a id="previous-places" class="brand-link" data-copy="previous" hidden></a>
     <button class="brand-button brand-button--secondary" id="load-button" type="button" hidden></button>
     <noscript><p>Enable JavaScript to see the places. / Attiva JavaScript per vedere i luoghi.</p></noscript>
     <footer><a class="offers-link brand-link" data-copy="offers" href="/offers/?lang=en">Explore Alchimie Offers</a></footer>
   </main>
   <template id="place">
-    <article>
-      <img class="place-photo" alt="" loading="lazy" decoding="async" hidden>
-      <div class="place-copy">
-        <p class="location"></p>
-        <h3 class="place-name" tabindex="-1"></h3>
-        <div class="description cms-prose"></div>
-        <div class="note"><h4></h4><div class="founder-note cms-prose"></div></div>
-        <a class="property-link brand-button" rel="sponsored"></a>
-      </div>
+    <article class="place-card">
+      <img class="place-photo" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+      <p class="location"></p>
+      <h3 class="place-name"><a class="brand-link"></a></h3>
     </article>
   </template>
 </body>

@@ -6,35 +6,48 @@ const { resolve, extname } = require('node:path');
 const playwright = require('playwright');
 
 const publicOrigin = 'https://catalogue.invalid', adminOrigin = 'https://editor.invalid';
+const atlasOrigin = 'https://alchimiejourney.com';
 const mime = { '.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.css':'text/css',
-  '.woff2':'font/woff2', '.webp':'image/webp', '.png':'image/png', '.svg':'image/svg+xml' };
+  '.woff2':'font/woff2', '.webp':'image/webp', '.png':'image/png', '.svg':'image/svg+xml', '.mp4':'video/mp4' };
 const bearer = 'local.' + Buffer.from(JSON.stringify({sub:'99887766-0000-4000-8000-ffeeddccbbaa'})).toString('base64url') + '.fixture';
 
 function exampleRows() {
   return Array.from({length:12}, (_,index) => {
-    const number = index + 1, id = 'concept-' + number;
-    const description = text => '@alchimie/rich:2:' + JSON.stringify([['p',[text,0,publicOrigin + '/reels/' + id + '.mp4']]]);
+    const number = index + 1, id = '00000000-0000-4000-8000-' + String(number).padStart(12,'0');
+    const prefix = '/assets/wellness-atlas/casa-del-basalto';
+    const reel = index === 0 ? atlasOrigin + prefix + '-reel.mp4' : publicOrigin + prefix + '-reel.mp4?concept=' + number;
+    const description = text => '@alchimie/rich:2:' + JSON.stringify([['p','A short introduction'],['p',[text,0,reel]]]);
+    const detail = title => {
+      const entries = [['h2',title],['p','An editorial paragraph'],['image',publicOrigin+'/assets/retreat-480.webp','Woodland landscape']];
+      const film = ['video',reel,'Landscape film'];
+      return '@alchimie/rich:2:' + JSON.stringify(index === 0 ? [film,...entries] : [...entries,film]);
+    };
     return { id, name:'Concept ' + number, revision:1, entry_kind:'example', status:index < 6 ? 'published' : 'draft',
       updated_at:'2026-12-01T12:00:00Z', location_it:'Sulla costa', location_en:'On the coast',
       description_it:description('Guarda il video'), description_en:description('Watch the film'),
-      image_url:publicOrigin + '/assets/travel-480.webp', partner_agreement:false };
+      detail_en:[0,2].includes(index) ? detail('Around the resort') : null, detail_it:[0,2].includes(index) ? detail('Intorno al resort') : null,
+      image_url:index === 0 ? atlasOrigin+prefix+'.webp' : publicOrigin + '/assets/travel-480.webp', partner_agreement:false };
   });
 }
 
-async function localHosting(context, rows, saved) {
+async function localHosting(context, rows, saved, calls) {
   await context.route('**/*',async route => {
     const url = new URL(route.request().url()), pathname = url.pathname;
-    if (![adminOrigin,publicOrigin].includes(url.origin)) return route.abort();
+    if (![adminOrigin,publicOrigin].includes(url.origin) && !(url.origin === atlasOrigin && pathname.startsWith('/assets/'))) return route.abort();
     if (pathname === '/alchimie-config.js') return route.fulfill({ contentType:'text/javascript',
       body:'window.AlchimieConfig={supabaseUrl:location.origin,supabaseKey:"test"};' });
     if (pathname.startsWith('/rest/v1/rpc/')) {
       const {page_offset=0,page_size=20,...body} = route.request().postDataJSON();
       const rpc = pathname.split('/').pop();
+      calls.push({rpc,body});
       if (rpc === 'admin_is_authorized') return route.fulfill({json:true});
       if (rpc === 'admin_list_catalogue' || rpc === 'list_published_catalogue') {
         const matching = rpc === 'admin_list_catalogue' ? rows : rows.filter(row => row.status === 'published');
-        return route.fulfill({json:matching.slice(page_offset,page_offset+page_size)});
+        const page = matching.slice(page_offset,page_offset+page_size);
+        const columns = url.searchParams.get('select')?.split(',');
+        return route.fulfill({json:columns ? page.map(row => Object.fromEntries(columns.map(col => [col,row[col]]))) : page});
       }
+      if (rpc === 'get_published_catalogue_item') return route.fulfill({json:rows.filter(row => row.id === body.item_id && row.status === 'published')});
       if (rpc === 'admin_save_catalogue_item') {
         const row = rows.find(row=>row.id === body.item_id);
         assert.equal(body.expected_revision,row.revision);
@@ -48,6 +61,12 @@ async function localHosting(context, rows, saved) {
     const filename = pathname.endsWith('/') ? pathname+'index.html' : pathname;
     try {
       const body = await readFile(resolve(__dirname,'../dist',site,'.'+decodeURIComponent(filename)));
+      const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+      if (range && extname(filename) === '.mp4') {
+        const start = Number(range[1]), end = range[2] ? Math.min(Number(range[2]),body.length-1) : body.length-1;
+        return route.fulfill({status:206,contentType:mime['.mp4'],headers:{'accept-ranges':'bytes','content-range':'bytes '+start+'-'+end+'/'+body.length},
+          body:body.subarray(start,end+1)});
+      }
       return route.fulfill({body,contentType:mime[extname(filename)] || 'application/octet-stream'});
     } catch { return route.fulfill({status:404}); }
   });
@@ -61,9 +80,10 @@ test('example resorts can be found from home and published individually in the c
     const context = await browser.newContext({ viewport:{width,height:820}, locale:lang, serviceWorkers:'block' });
     t.after(() => context.close());
     const page = await context.newPage(), admin = await context.newPage();
-    const rows = exampleRows(), saved = [], errors = [];
+    const rows = exampleRows(), saved = [], errors = [], calls = [], media = [];
     for (const tab of [page,admin]) tab.on('pageerror',error => errors.push(error.message));
-    await localHosting(context,rows,saved);
+    await localHosting(context,rows,saved,calls);
+    page.on('request',req=>{ if (new URL(req.url()).pathname.endsWith('.mp4')) media.push(req.url()); });
     await admin.addInitScript(({origin,bearer,lang}) => {
       if (location.origin === origin) {
         sessionStorage.setItem('alchimie-admin-session:'+origin,
@@ -73,6 +93,8 @@ test('example resorts can be found from home and published individually in the c
     },{origin:adminOrigin,bearer,lang});
 
     await page.goto(publicOrigin + '/?lang=' + lang);
+    const decline = page.locator('#analytics-preferences [data-choice=denied]');
+    if (await decline.isVisible()) await decline.click();
     await page.locator('.site-header [data-site-link=catalog]').click();
     assert.equal(new URL(page.url()).pathname,'/catalog/');
     const group = page.locator('#example-places'), cards = group.locator('article');
@@ -83,8 +105,69 @@ test('example resorts can be found from home and published individually in the c
     assert.equal(await page.locator('#partner-places').isVisible(),false);
     assert.equal(await group.locator('.note,.property-link,[rel=sponsored]').count(),0);
     assert.equal(await cards.locator('img[alt*="Concept"]').count(),6);
-    assert.equal(await cards.locator('a[href$=".mp4"]').count(),6);
+    assert.equal(await cards.first().locator('img').getAttribute('src'),'/assets/resort-stories/casa-del-basalto-thumb.webp');
+    assert.equal(await cards.locator('a[href*="?resort="]').count(),6);
+    assert.equal(await cards.locator('video,.description,.founder-note').count(),0);
+    assert.deepEqual(media,[]);
+    assert.equal(calls.filter(call=>call.rpc === 'get_published_catalogue_item').length,0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+
+    await cards.first().getByRole('link').click();
+    const story = page.locator('#resort-detail');
+    await story.waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('resort'),rows[0].id);
+    assert.equal(await page.locator('main h1').textContent(),'Concept 1');
+    assert.match(await story.locator('.detail-disclosure:visible').textContent(),lang === 'it' ? /immaginario/ : /fictional/);
+    assert.equal(await story.getByRole('heading',{name:lang === 'it' ? 'Intorno al resort' : 'Around the resort'}).count(),1);
+    assert.equal(await story.locator('.detail-body figure img').count(),1);
+    assert.equal(await story.locator('a[href*=".mp4"]').count(),0);
+    assert.equal(await story.locator('video').count(),1);
+    assert.ok(await story.locator('.property-link').isHidden());
+    const player = story.locator('video');
+    assert.equal(await player.getAttribute('poster'),'/assets/resort-stories/casa-del-basalto-poster.webp');
+    const lead = story.locator('.leading-film');
+    await lead.locator('img').evaluate(image=>image.decode());
+    const posterSize = await player.evaluate(async node=>{
+      const poster = new Image(); poster.src = node.poster; await poster.decode();
+      return [poster.naturalWidth,poster.naturalHeight];
+    });
+    assert.deepEqual(posterSize,[540,960]);
+    assert.equal(await lead.locator('video').count(),1);
+    const before = await player.boundingBox(), cover = await lead.locator('img').boundingBox();
+    assert.ok(Math.abs(before.width/before.height - 9/16) < .01);
+    if (width > 640) {
+      assert.ok(Math.abs(before.y - cover.y) < 2);
+      assert.ok(before.x >= cover.x + cover.width);
+    } else assert.ok(before.y + before.height <= cover.y);
+    assert.ok(await player.evaluate(node=>node.controls && node.playsInline && node.preload === 'none' && node.paused));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+    await player.evaluate(async node => { node.muted = true; await node.play(); });
+    await page.waitForFunction(()=>document.querySelector('video').currentTime > 0);
+    assert.ok(await player.evaluate(node => node.videoWidth > 0 && node.duration > 0));
+    const after = await player.boundingBox();
+    assert.ok(Math.abs(before.width-after.width)<2 && Math.abs(before.height-after.height)<2);
+    assert.ok(media.length > 0);
+    await page.locator('[data-language="'+(lang === 'en' ? 'it' : 'en')+'"]').click();
+    await story.waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('resort'),rows[0].id);
+    assert.equal(await page.locator('html').getAttribute('lang'),lang === 'en' ? 'it' : 'en');
+    await page.locator('[data-language="'+lang+'"]').click();
+    await story.waitFor();
+    await page.locator('.intro .catalogue-back').click();
+    await cards.first().waitFor();
+    assert.ok(await cards.first().getByRole('link').evaluate(node=>node === document.activeElement));
+    await cards.nth(1).getByRole('link').click();
+    await story.waitFor();
+    assert.equal(await story.locator('.description video').count(),1);
+    assert.equal(await story.locator('.detail-body video').count(),0);
+    await page.goBack();
+    await cards.first().waitFor();
+    await cards.nth(2).getByRole('link').click();
+    await story.waitFor();
+    assert.equal(await story.locator('.detail-media video').count(),0);
+    assert.equal(await story.locator('.detail-body > :last-child video').count(),1);
+    await page.goBack();
+    await cards.first().waitFor();
 
     await admin.goto(adminOrigin + '/#catalogue');
     const records = admin.locator('#records article');
@@ -109,7 +192,7 @@ test('example resorts can be found from home and published individually in the c
       assert.equal(item.entry_kind,'example');
       assert.equal(item.partner_agreement,false);
       for (const field of ['affiliate_url','founder_note_it','founder_note_en']) assert.equal(Object.hasOwn(item,field),false);
-      assert.match(item.description_it,/concept-\d+\.mp4/);
+      assert.match(item.description_it,/reel\.mp4/);
     }
     await page.reload();
     await group.getByRole('heading',{name:'Concept 7',exact:true}).waitFor();
@@ -125,14 +208,36 @@ test('example resorts can be found from home and published individually in the c
     assert.ok(await form.locator('[name=partner_agreement]').isHidden());
     assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
 
-    rows.push({id:'partner',status:'published',name:'Partner inn',description_it:'Un luogo',description_en:'A place',
+    rows.push({id:'ffaabbcc-0000-4000-8000-ffeeddccbbaa',status:'published',name:'Partner inn',description_it:'Un luogo',description_en:'A place',
       founder_note_en:'My visit',founder_note_it:'La mia visita',affiliate_url:'https://partner.invalid/'});
     await page.reload();
     const partners = page.locator('#partner-places');
     await partners.getByRole('heading',{name:'Partner inn'}).waitFor();
-    assert.equal(await partners.locator('.property-link').getAttribute('href'),'https://partner.invalid/');
-    assert.equal(await partners.locator('.founder-note').textContent(),lang === 'it' ? 'La mia visita' : 'My visit');
     assert.equal(await cards.count(),6);
+    await partners.getByRole('link',{name:'Partner inn'}).click();
+    await story.waitFor();
+    assert.equal(await story.locator('.property-link').getAttribute('href'),'https://partner.invalid/');
+    assert.equal(await story.locator('.founder-note').textContent(),lang === 'it' ? 'La mia visita' : 'My visit');
+    for (const id of [rows[0].id,'invalid-id']) {
+      const previousCalls = calls.filter(call=>call.rpc === 'get_published_catalogue_item').length;
+      await page.goto(publicOrigin + '/catalog/?resort=' + id + '&lang=' + lang);
+      await page.getByText(lang === 'it' ? 'Questa scheda del catalogo non è disponibile.' : 'This catalogue entry is unavailable.').waitFor();
+      assert.ok(await story.isHidden());
+      assert.equal(calls.filter(call=>call.rpc === 'get_published_catalogue_item').length,previousCalls+(id === 'invalid-id' ? 0 : 1));
+      assert.equal(await page.locator('.intro .catalogue-back').getAttribute('href'),'/catalog/?lang='+lang);
+    }
+    // Items beyond the first batch still have a direct return to their own card.
+    for (const row of rows) row.status = 'published';
+    await page.goto(publicOrigin + '/catalog/?lang=' + lang);
+    await page.locator('#load-button').click();
+    await partners.getByRole('link',{name:'Partner inn'}).click();
+    await story.waitFor();
+    await page.locator('.intro .catalogue-back').click();
+    const returned = partners.getByRole('link',{name:'Partner inn'});
+    await returned.waitFor();
+    assert.ok(await returned.evaluate(node=>node === document.activeElement));
+    await page.locator('#previous-places').click();
+    await cards.first().waitFor();
     assert.deepEqual(errors,[]);
   });
 });
