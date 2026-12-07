@@ -137,7 +137,7 @@ jobs:
             while IFS= read -r -d '' module; do
               check_file https://alchimie-platform-back.web.app dist/admin "${module#dist/admin/}"
             done < <(find dist/admin -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
-            for file in index.html help/{en,it}/{people,agents}.md help/images/{en,it}-{grid,columns,form}.webp styles.css mail/email-editor.css brand.css "${shared_styles[@]}"; do
+            for file in index.html help/{en,it}/{people,agents}.md help/images/{en,it}-{grid,columns,form,edit-row}.webp styles.css mail/email-editor.css brand.css "${shared_styles[@]}"; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

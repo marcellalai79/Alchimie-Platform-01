@@ -113,7 +113,7 @@ export function createSubmissionEditor(root, { t, dateText, feedback, handleErro
     for (const [key, value] of Object.entries(values)) {
       const [caption, kind, maxLength] = editableFields[key];
       if (key === 'message') {
-        const rich = richField({ name:key, label:t(caption), value, t, maxLength,
+        const rich = richField({ name:key, label:t(caption), value, lang:values.lang || original.lang, t, maxLength,
           onInput(text) { values[key] = text; } });
         rich.refresh(t(caption), pending);
         form.append(rich.root);
@@ -135,7 +135,13 @@ export function createSubmissionEditor(root, { t, dateText, feedback, handleErro
       control.name = key;
       control.value = value;
       control.required = ['email', 'lang', 'season', 'party_size'].includes(key);
-      control.addEventListener('input', () => { values[key] = control.value; });
+      control.addEventListener('input', () => {
+        values[key] = control.value;
+        if (key === 'lang') {
+          const message = form.querySelector('[data-field="message"]');
+          if (message) message.lang = control.value;
+        }
+      });
       const label = element('label');
       label.append(element('span', t(caption)), control);
       form.append(label);

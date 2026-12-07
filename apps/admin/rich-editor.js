@@ -1,5 +1,6 @@
 import { publicMedia } from './api.js';
 import { element as el } from './dom.js';
+import { createMediaChooser } from './media-library.js';
 import { normaliseAlignmentRange, selectedTextBlocks } from './text-selection.js';
 import { plainText, richBlocks, richHtml, safeMediaUrl, safeRichHref, serializeRichText } from './rich-text.mjs';
 
@@ -383,10 +384,13 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
   function anchorAt(node) {
     return (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('a');
   }
+  function selectedAnchor(range) {
+    const link = anchorAt(range.startContainer);
+    return link && editor.contains(link) && link === anchorAt(range.endContainer) ? link : null;
+  }
   function openLink() {
     linkRange = restore().cloneRange();
-    anchor = anchorAt(linkRange.startContainer);
-    if (!anchor || !editor.contains(anchor) || anchor !== anchorAt(linkRange.endContainer)) anchor = null;
+    anchor = selectedAnchor(linkRange);
     if (anchor) linkRange.selectNodeContents(anchor);
     linkText.value = linkRange.toString();
     linkUrl.value = anchor?.getAttribute('href') || '';
@@ -409,12 +413,15 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
       invalid.focus();
       return;
     }
-    const text = linkText.value;
+    writeLink(linkRange, href, linkText.value, anchor);
+    finishLink();
+  }
+  function writeLink(range, href, text, existing) {
     editSelection(selected => {
-      if (anchor) {
-        anchor.setAttribute('href', href);
-        if (anchor.textContent !== text) anchor.textContent = text;
-        selected.selectNodeContents(anchor);
+      if (existing) {
+        existing.setAttribute('href', href);
+        if (existing.textContent !== text) existing.textContent = text;
+        selected.selectNodeContents(existing);
       } else if (!selected.collapsed && selected.toString() === text) {
         document.execCommand('createLink', false, href);
       } else {
@@ -422,8 +429,7 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
         link.setAttribute('href', href);
         document.execCommand('insertHTML', false, link.outerHTML);
       }
-    }, linkRange);
-    finishLink();
+    }, range);
   }
   function unlink() {
     if (isLocked() || !linkRange) return;
@@ -535,6 +541,7 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     });
     widget.append(description, remove);
     editor.append(widget);
+    return widget;
   }
   function appendValue(value) {
     let list;
@@ -585,17 +592,72 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     tail.append(el('br'));
     editor.append(tail);
   }
-  if (mediaControls) root.append(mediaControls({
-    t, disabled: () => isLocked() || !root.isConnected,
-    insert(block) {
-      const url = safeMediaUrl(block.url);
-      if (!url || !block.caption?.trim() || !['image','video','audio'].includes(block.type) || isLocked() || !root.isConnected) return false;
-      appendMedia({ type:block.type, url, caption:block.caption.trim() });
-      addCaretAfterMedia();
-      sync();
-      editor.focus();
+  function insertAsset(block) {
+    const url = safeMediaUrl(block.url);
+    if (!url || !block.caption?.trim() || !['image','video','audio','document'].includes(block.type) || isLocked() || !root.isConnected) return false;
+    const range = restore(linkRange || bookmark).cloneRange();
+    if (!mediaControls || block.type === 'document') {
+      const existing = selectedAnchor(range);
+      if (existing) range.selectNodeContents(existing);
+      const text = (linkRange && linkText.value.trim() ? linkText.value : range.toString()) || block.caption;
+      writeLink(range, url, text.trim() ? text : block.caption.trim(), existing);
+    } else {
+      // Split the current paragraph or list at the caret. Moving whole sibling
+      // nodes preserves their media widgets and the original text formatting.
+      editSelection(selected => {
+        const tail = selected.cloneRange();
+        tail.collapse(false);
+        // At an element boundary, move whole nodes (including existing embeds)
+        // instead of splitting off an empty paragraph or cloning a widget.
+        while (tail.startContainer !== editor) {
+          const node = tail.startContainer;
+          const length = node.nodeType === Node.TEXT_NODE ? node.length : node.childNodes.length;
+          if (tail.startOffset === 0) tail.setStartBefore(node);
+          else if (tail.startOffset === length) tail.setStartAfter(node);
+          else break;
+          tail.collapse(true);
+        }
+        tail.setEnd(editor, editor.childNodes.length);
+        const remainder = tail.extractContents();
+        if (!storage.value) { editor.replaceChildren(); remainder.replaceChildren(); }
+        const widget = appendMedia({ type:block.type, url, caption:block.caption.trim() });
+        editor.append(remainder);
+        addCaretAfterMedia();
+        selected.setStartAfter(widget);
+        selected.collapse(true);
+        restore(selected);
+      }, range);
     }
-  }));
+    finishLink();
+    return true;
+  }
+  let picker, pickerLocale;
+  if (mediaControls) root.append(mediaControls({ t, disabled: () => isLocked() || !root.isConnected, insert:insertAsset }));
+  function refreshPicker(locked) {
+    if (mediaControls) return;
+    const locale = document.documentElement.lang;
+    if (!picker || pickerLocale !== locale) {
+      const contentLanguage = () => editor.lang || document.documentElement.lang;
+      const next = createMediaChooser({ t, language:contentLanguage,
+        label:t('richMediaLink'), choose(item) {
+          const copy = item[contentLanguage()];
+          insertAsset({ type:item.media_type, url:item.url, caption:copy?.title || copy?.alt || item.name });
+        } });
+      next.addEventListener('pointerdown', remember, true);
+      next.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && next.open) {
+          event.preventDefault();
+          next.open = false;
+          if (!isLocked()) restore();
+        }
+      });
+      if (picker) picker.replaceWith(next); else root.append(next);
+      picker = next;
+      pickerLocale = locale;
+    }
+    picker.inert = locked;
+    if (locked) picker.open = false;
+  }
   function draw() {
     rendered = storage.value;
     editor.replaceChildren();
@@ -626,9 +688,11 @@ export function richField({ name, label, value = '', lang, t, maxLength, require
     linkEntry.inert = locked;
     disabled = locked;
     editor.contentEditable = String(!locked);
+    refreshPicker(locked);
     if (rendered !== storage.value) {
       draw();
       finishLink();
+      if (picker) picker.open = false;
       undo.length = redo.length = 0;
       dirtyError = false;
     }

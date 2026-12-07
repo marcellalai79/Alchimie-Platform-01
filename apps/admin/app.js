@@ -3,6 +3,7 @@ import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
 import { createVersionView } from './cms/versions.js';
 import { createRequestModules } from './cms/request-modules.js';
+import { createMediaManager } from './cms/media.js';
 import { createCatalogEditor } from './cms/catalogue.js';
 import { createSubmissionEditor, submissionRow } from './inbox/submissions.js';
 import { createMarketing } from './marketing/workspace.js';
@@ -38,7 +39,7 @@ let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adm
 const marketingRoutes = ['campaigns', 'distribution-lists', 'subscribers'];
 const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', versions: 'cmsVersions', campaigns: 'mailCampaignHistory',
   'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage',
-  'request-modules': 'requestModules', help: 'panelGuide', 'help-agents': 'agentGuide' };
+  'request-modules': 'requestModules', media: 'media', help: 'panelGuide', 'help-agents': 'agentGuide' };
 const locationRoute = () => Object.hasOwn(routeTitles, location.hash.slice(1)) ? location.hash.slice(1) : 'inbox';
 let offset = 0;
 let version = 0;
@@ -67,7 +68,8 @@ const replies = createReplies(byId('inbox-replies'), { t, dateText, feedback, ha
 const signatures = createSignatures(byId('signatures'), {t,feedback,handleError});
 const courtesy = createCourtesy(byId('courtesy'), {t,feedback,handleError});
 const requestModules = createRequestModules(byId('request-modules'), { t, language: () => lang, feedback, handleError });
-const sectionManagers = {signatures, courtesy, 'request-modules': requestModules};
+const media = createMediaManager(byId('media'), { t, language: () => lang, feedback, handleError });
+const sectionManagers = {signatures, courtesy, media, 'request-modules': requestModules};
 const inboxEditor = createSubmissionEditor(byId('submission-editor'), {
   t, dateText, feedback, handleError, lock, renderShell: render,
   async returnToInbox(id, notice) {

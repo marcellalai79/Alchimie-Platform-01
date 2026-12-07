@@ -27,6 +27,12 @@ Per esercitarti, apri **Pagina di prova del CMS** (`page`, `cms-practice-page`).
 
 Aggiorna [Versioni](https://back.alchimiejourney.com/#versions). Il controllo delle modifiche concorrenti usa `revision`. Il CMS registra le modifiche pubbliche in `publication_version`. Confronta l’edizione con la voce in `cmsVersions` del file `/media-release.json` servito dal sito e apri entrambe le traduzioni su `alchimiejourney.com`. Dopo un ritiro verifica l’indirizzo o il blocco interessato e l’eventuale collegamento sostitutivo. Se Hosting è ancora in attesa, segnala la pubblicazione nel CMS e l’aggiornamento del sito ancora da verificare.
 
+## Riutilizzare i media editoriali
+
+In [Biblioteca multimediale](https://back.alchimiejourney.com/#media), usa `admin_list_media_assets` con `archive_filter: active`. Identifica il file tramite `kind` e `path`. Usa `sort_order` con `title-asc`, `name-desc`, `largest` o `newest` per ordinare prima di paginare. Per modificare titolo e testo alternativo usa `admin_save_media_asset` con entrambe le traduzioni, la revisione appena letta e l’azione `save`. Gestisci un conflitto rileggendo la scheda. Le azioni `archive` e `restore` cambiano la disponibilità nei selettori. Il file conserva il proprio indirizzo.
+
+Nel documento del modulo, `media` è un elenco facoltativo di massimo 12 allegati ordinati. Ogni voce contiene `kind`, `url`, `en.label` e `it.label`. Per pubblicare, fornisci un indirizzo valido ed entrambe le etichette. I moduli precedenti possono omettere il campo. Conserva gli allegati quando aggiorni le domande.
+
 ## Gestire moduli di richiesta e risposte di cortesia
 
 1. Nel **CMS editoriale**, apri [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules) o chiama `admin_list_request_modules()`. Usa `admin_save_request_module(module_key, expected_revision, document, action)` con `draft`, `publish` o `unpublish`. Conserva gli ID di campi e opzioni. Crea o modifica i modelli in [Risposte di cortesia](https://back.alchimiejourney.com/#courtesy). Nell’editor del modulo scegli un modello per ciascuna lingua che deve ricevere una risposta.

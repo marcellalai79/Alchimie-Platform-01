@@ -103,7 +103,7 @@ test('refuses traversal paths, active content, and inconsistent or oversized lis
   for (const entry of unsafe) {
     await t.test(entry.name + ':' + entry.metadata.size, async t => {
       const { sync } = await preview(t, () => Response.json([entry]), assert.fail);
-      await assert.rejects(sync, /unsafe path|image (type|size)/);
+      await assert.rejects(sync, /unsafe path|media (type|size)/);
     });
   }
 });
@@ -120,7 +120,7 @@ test('fails the build on a denied listing, a failed download or mismatched conte
   ]) {
     await t.test(label, async t => {
       const { sync } = await preview(t, () => Response.json([image('cover.png')]), () => new Response(body, { status, headers: { 'Content-Type': type } }));
-      await assert.rejects(sync, /HTTP 404|Content-Type|Invalid Storage image|exceeded/);
+      await assert.rejects(sync, /HTTP 404|Content-Type|Invalid Storage media|exceeded/);
     });
   }
 });

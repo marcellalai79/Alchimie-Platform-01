@@ -1,6 +1,7 @@
 import { rpc } from '../api.js';
 import { button, element as el, field, secondary, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
+import { createMediaChooser } from '../media-library.js';
 
 const languages = { en: 'english', it: 'italian' };
 const fieldTypes = { text: 'moduleText', textarea: 'moduleTextarea', select: 'moduleSelect', checkbox: 'moduleCheckbox' };
@@ -113,6 +114,12 @@ export function createRequestModules(root, { t, language, feedback, handleError 
         input.setCustomValidity(input.value.trim() ? '' : t('required'));
       }
       if (!form.reportValidity()) return;
+      const missingFile = draft.media?.findIndex(item => !item.url?.trim());
+      if (missingFile >= 0) {
+        feedback('moduleMediaMissing', 'error');
+        form.querySelector('[name="replace-media-' + missingFile + '"]').focus();
+        return;
+      }
       const emptySelect = draft.fields.find(item => item.type === 'select' && !item.options?.length);
       if (emptySelect) {
         feedback('moduleNeedOption', 'error');
@@ -236,6 +243,41 @@ export function createRequestModules(root, { t, language, feedback, handleError 
     return section;
   }
 
+  function mediaEditor(form) {
+    const items = draft.media || [];
+    form.append(el('h2',t('moduleMedia')), el('p',t('moduleMediaHint'),'hint'));
+    const labelName = item => 'media-label-' + items.indexOf(item) + '-' + language();
+    function picker(index) {
+      const replace = index < items.length;
+      const chooser = createMediaChooser({ t, language, label:t(replace ? 'moduleMediaReplace' : 'moduleMediaAdd'),
+        choose(asset) {
+          const item = {kind:asset.media_type,url:asset.url};
+          for (const lang of Object.keys(languages)) {
+            const copy = asset[lang] || {};
+            const label = (asset.media_type === 'image' && copy.alt) || copy.title || asset.name || '';
+            item[lang] = {label:label.slice(0,300)};
+          }
+          items[index] = item;
+          draft.media = items;
+          changed(labelName(item));
+        }
+      });
+      chooser.querySelector('summary').setAttribute('name',replace ? 'replace-media-' + index : 'add-media');
+      return chooser;
+    }
+    items.forEach((item,index) => {
+      const name = t('moduleMediaItem',{number:index + 1});
+      const group = el('fieldset',undefined,'module-field module-media');
+      group.append(el('legend',name), el('p',item.url || t('moduleMediaMissing'),'meta'), picker(index),
+        translatedInputs('moduleMediaLabel','media-label-' + index,lang => item[lang]?.label,
+          (lang,value) => { item[lang] = { ...item[lang], label:value }; },300),
+        entryActions(items,item,name,'moduleMediaRemove',labelName,'add-media'));
+      form.append(group);
+    });
+    if (items.length < 12) form.append(picker(items.length));
+    else form.append(el('p',t('moduleMediaLimit'),'hint'));
+  }
+
   function renderEditor() {
     const form = el('form', undefined, 'module-editor');
     form.noValidate = true;
@@ -269,6 +311,7 @@ export function createRequestModules(root, { t, language, feedback, handleError 
     add.name = 'add-field';
     add.disabled = draft.fields.length >= 50;
     form.append(add);
+    mediaEditor(form);
     const replies = el('div', undefined, 'form-pair');
     for (const [lang, label] of Object.entries(languages)) {
       const options = templates.filter(reply => reply.lang === lang).sort((a,b) => a.name.localeCompare(b.name, language()))

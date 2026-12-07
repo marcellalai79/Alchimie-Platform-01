@@ -4,7 +4,7 @@ import { publicMedia, rpc, uploadPhoto } from '../api.js';
 import { richField, publicPreviewLinks } from '../rich-editor.js';
 import { plainText, safeRichHref } from '../rich-text.mjs';
 import { renderPageContent, safePageImage, validModuleKey } from '../page-blocks.mjs';
-import { createMediaLibrary } from '../media-library.js';
+import { createMediaChooser } from '../media-library.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { blockTree, moveBlock, subtreeIds } from '../block-tree.mjs';
@@ -17,15 +17,15 @@ const labels = { body:'pageText', alt:'pageAlt', caption:'pageCaption', attribut
 const max = { title:200, description:500, slug:80, body:20000, href:2048, alt:300, caption:300, label:300, attribution:300 };
 const locales = ['en','it'];
 const limit = 50;
-const actionIcons = { insert:'add', addChild:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
+const actionIcons = { insert:'add', addMediaAfter:'add', addChild:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
 const treeCopy = {
   en:{
-    parent:'Parent block', child:'Add child block', children:'Child blocks', publish:'Publish block',
+    parent:'Parent block', child:'Add child block', children:'Child blocks', publish:'Publish block', closeEditor:'Close editor',
     withdraw:'Withdraw block', withdrawBranch:'Withdraw block and children', root:'Page', absent:'Removed from the draft, still published',
     first:'Publish the page first.', parentFirst:'Publish the parent block first.', moveFirst:'Publish the new parent’s move first.'
   },
   it:{
-    parent:'Blocco padre', child:'Aggiungi blocco figlio', children:'Blocchi figli', publish:'Pubblica blocco',
+    parent:'Blocco padre', child:'Aggiungi blocco figlio', children:'Blocchi figli', publish:'Pubblica blocco', closeEditor:'Chiudi editor',
     withdraw:'Ritira blocco', withdrawBranch:'Ritira il blocco e i suoi figli', root:'Pagina', absent:'Rimossi dalla bozza, ancora pubblicati',
     first:'Pubblica prima la pagina.', parentFirst:'Pubblica prima il blocco padre.', moveFirst:'Pubblica prima lo spostamento del nuovo blocco padre.'
   }
@@ -239,24 +239,18 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       touch();
       void upload(job);
     });
-    const libraryBox = el('details', undefined, 'page-library');
-    libraryBox.append(el('summary', t('mediaLibrary')));
-    const library = createMediaLibrary({ t, language:() => lang, editorialOnly:true, choose(item) {
+    const libraryBox = createMediaChooser({ t, label:t('mediaLibrary'), language:() => lang, type:'image', editorialOnly:true, choose(item) {
       const selected = safePageImage(new URL(item.url, publicMedia).pathname);
       if (!selected) return;
       dropUpload(block.id);
       file.value = '';
       block.image = selected;
-      if (!block[lang].alt && item.alt) {
-        block[lang].alt = item.alt.slice(0, max.alt);
-        group.closest('[data-block-id]').querySelector('[name=alt]').value = block[lang].alt;
+      for (const locale of locales) {
+        if (!block[locale].alt && item[locale]?.alt) block[locale].alt = item[locale].alt.slice(0, max.alt);
       }
+      group.closest('[data-block-id]').querySelector('[name=alt]').value = block[lang].alt || '';
       touch(); refresh(); updateButtons();
-      libraryBox.open = false;
-      libraryBox.firstChild.focus();
     }});
-    libraryBox.append(library.root);
-    libraryBox.addEventListener('toggle', () => library.activate(libraryBox.open));
     const actions = el('div', undefined, 'actions');
     actions.append(retry, cancel);
     group.append(thumb, libraryBox, field(t('uploadPhoto'), file), status, actions);
@@ -286,13 +280,19 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const siblingsOf = block => blocks.filter(other => (other.parentId || null) === (block.parentId || null));
     const section = el('section', undefined, 'page-composition');
     const heading = el('h2', t('pageBlocks'));
-    const list = el('div', undefined, 'page-block-list');
+    const list = el('div', undefined, 'page-block-list page-grid-row');
     list.setAttribute('role','list');
-    const rootNode = el('details', undefined, 'page-tree-root');
+    const rootNode = el('details', undefined, 'page-tree-root page-grid');
     rootNode.open = true;
     const rootName = el('summary');
     const withdrawnDraft = el('section', undefined, 'page-unlisted-blocks');
     const entries = new Map();
+    const watchWidth = new ResizeObserver(changes => {
+      for (const {target} of changes) {
+        if (!target.isConnected) watchWidth.unobserve(target);
+        else entries.get(target.dataset.blockId)?.fitFields();
+      }
+    });
     let dragging;
     const announce = el('p', '', 'hint');
     announce.setAttribute('role','status');
@@ -310,33 +310,54 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const palette = el('div', undefined, 'page-insert');
     const type = choice('addType', Object.entries(types).map(([id,key]) => [id,t(key)]), 'text');
     let before = null, insertParent = null;
-    const add = actionButton(t('pageAdd'), 'add', () => {
+    function insertBlock(block) {
       if (blocks.length >= limit) { announce.textContent = t('pageLimit'); return; }
-      const block = type.value.startsWith('section:') ? {type:'section', id:type.value.slice(8)} : makeBlock(type.value);
+      palette.closest('dialog[open]')?.close();
       if (insertParent) block.parentId = insertParent;
       const index = before ? blocks.findIndex(item => item.id === before) : -1;
       blocks.splice(index < 0 ? blocks.length : index, 0, block);
       active.add(block.id);
       before = null;
       refreshStructure(block.id);
-    }, 'secondary brand-button brand-button--secondary');
-    palette.append(field(t('pageBlockType'), type), add);
+    }
+    const add = actionButton(t('pageAdd'), 'add', () => insertBlock(type.value.startsWith('section:')
+      ? {type:'section', id:type.value.slice(8)} : makeBlock(type.value)), 'secondary brand-button brand-button--secondary');
+    const fromLibrary = createMediaChooser({ t, language:() => lang, label:t('mediaAddBlock'), choose(item) {
+      const path = item.kind !== 'external' && item.media_type === 'image' && safePageImage(new URL(item.url).pathname);
+      const block = makeBlock(path ? 'image' : 'button');
+      if (path) block.image = path;
+      for (const locale of locales) {
+        const copy = item[locale];
+        if (path) block[locale].alt = (copy?.alt || '').slice(0,max.alt);
+        else block[locale] = {label:(copy?.title || item.name).slice(0,max.label), href:item.url};
+      }
+      insertBlock(block);
+    }});
+    palette.append(field(t('pageBlockType'), type), add, fromLibrary);
     function showPalette(node, nextId, parentId) {
       before = nextId || null;
       insertParent = parentId || null;
+      fromLibrary.open = false;
       node.after(palette);
       type.focus();
     }
 
-    function place(block, parentId, beforeId) {
+    function place(block, parentId, beforeId, focusControl) {
       const next = moveBlock(blocks, block.id, parentId || null, beforeId || null);
       // Keep active field and upload handlers bound to their original draft objects.
       const originals = new Map(blocks.map(item => [item.id,item]));
       if (parentId) block.parentId = parentId; else delete block.parentId;
       blocks.splice(0, blocks.length, ...next.map(item => originals.get(item.id)));
-      refreshStructure(block.id);
+      refreshStructure(block.id, focusControl);
       const siblings = siblingsOf(block);
       announce.textContent = t('pagePosition', {type:blockName(block), position:siblings.indexOf(block)+1, total:siblings.length});
+    }
+
+    function updatePlacement(entry, block) {
+      const span = block.gridSpan ?? 12;
+      entry.dataset.gridSpan = span;
+      entry.toggleAttribute('data-new-row', block.newRow === true);
+      entry.style.setProperty('--cms-block-span', String(span));
     }
 
     function gridControls(block) {
@@ -358,7 +379,10 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       start.addEventListener('change', () => {
         if (start.checked) block.newRow = true; else delete block.newRow;
       });
-      group.addEventListener('change', () => {
+      group.addEventListener('change', event => {
+        const view = entries.get(block.id);
+        updatePlacement(view.entry, block);
+        view.fitFields(event.target);
         if (templateKind) {
           const key = templateBlockKey(templateKind);
           // Restoring an implicit published layout should also clear its draft change.
@@ -391,7 +415,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     }
 
     function buildEntry(block) {
-      const entry = el('div', undefined, 'page-entry');
+      const entry = el('div', undefined, 'page-entry page-grid-cell');
+      updatePlacement(entry, block);
       entry.dataset.blockId = block.id;
       entry.dataset.blockType = block.type;
       entry.setAttribute('role','listitem');
@@ -406,15 +431,46 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       }
       summary.append(name, excerpt, state);
       const area = el('div', undefined, 'page-block-fields');
+      const dialog = el('dialog', undefined, 'page-block-dialog');
+      const dialogTitle = el('h3');
+      dialogTitle.id = 'edit-block-' + (templateKind || 'page') + '-' + block.id;
+      dialog.setAttribute('aria-labelledby', dialogTitle.id);
+      const dialogHeader = el('header');
+      dialogHeader.append(dialogTitle, actionButton(copy.closeEditor, 'close', () => dialog.close()));
+      dialog.append(dialogHeader);
+      const expand = actionButton(t('edit'), 'edit', () => fitFields(expand), 'quiet page-edit-compact');
+      expand.setAttribute('aria-haspopup','dialog');
+      function fitFields(control) {
+        if (!entry.isConnected || !detail.open || !entry.clientWidth) return;
+        const focused = control || (area.contains(document.activeElement) ? document.activeElement : null);
+        if (getComputedStyle(expand).display === 'none') {
+          if (dialog.open) {
+            detail.append(area);
+            dialog.close();
+            (focused || summary).focus();
+          }
+        } else if (focused && !dialog.matches(':modal')) {
+          if (dialog.open) dialog.close();
+          dialog.append(area);
+          dialog.showModal();
+          (area.contains(focused) ? focused : area.querySelector('select')).focus();
+        }
+      }
+      dialog.addEventListener('close', () => {
+        if (dialog.open || area.parentElement !== dialog) return;
+        detail.append(area);
+        detail.open = false;
+        summary.focus();
+      });
       const actions = el('div', undefined, 'actions page-block-actions');
-      const branch = el('details', undefined, 'page-branches');
+      const branch = el('details', undefined, 'page-branches page-grid');
       branch.open = true;
       const branchName = el('summary');
-      const children = el('div', undefined, 'page-block-children');
+      const children = el('div', undefined, 'page-block-children page-grid-row');
       children.setAttribute('role','list');
       branch.append(branchName, children);
       const parent = choice('blockParent', [], '');
-      parent.addEventListener('change', () => place(block, parent.value, null));
+      parent.addEventListener('change', () => place(block, parent.value, null, parent));
       function index() { return blocks.indexOf(block); }
       const up = actionButton(t('pageUp'), 'up', () => move(-1));
       const down = actionButton(t('pageDown'), 'down', () => move(1));
@@ -496,6 +552,12 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       if (!native.some(item => item.id === block.id && item.required)) actions.append(remove);
       const addChild = actionButton(copy.child, 'addChild', () => showPalette(actions, null, block.id));
       actions.append(addChild);
+      actions.append(actionButton(t('mediaAddBlockAfter'), 'addMediaAfter', () => {
+        const siblings = siblingsOf(block);
+        showPalette(actions, siblings[siblings.indexOf(block)+1]?.id, block.parentId);
+        fromLibrary.open = true;
+        fromLibrary.querySelector('summary').focus();
+      }));
       if (saveBlock) actions.append(publish,withdraw);
       function updateExcerpt() {
         const copy = block[lang] || {};
@@ -516,15 +578,29 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
             const rich = richField({ name:key, label, lang, value:block[lang][key], maxLength:max.body, t,
               onInput(value) { block[lang][key] = value; touch(); updateExcerpt(); updateButtons(); } });
             area.append(rich.root);
-          } else area.append(editField(block[lang], key, label, lang, updateExcerpt));
+          } else {
+            const control = editField(block[lang], key, label, lang, updateExcerpt);
+            area.append(control);
+            if (key === 'href') {
+              area.append(createMediaChooser({ t, language:() => lang, label:t('mediaChooseLink'), choose(item) {
+                const address = control.querySelector('input');
+                address.value = item.url;
+                address.dispatchEvent(new Event('input', { bubbles:true }));
+              }}));
+            }
+          }
         }
       }
       detail.addEventListener('toggle', () => {
         if (!entry.isConnected) return;
-        if (detail.open) { active.add(block.id); mount(); } else active.delete(block.id);
+        if (detail.open) {
+          active.add(block.id);
+          mount();
+          fitFields(document.activeElement === summary ? summary : null);
+        } else active.delete(block.id);
       });
       if (detail.open) mount();
-      detail.append(summary, area);
+      detail.append(summary, expand, area, dialog);
       const insert = actionButton(t('pageInsert'), 'insert', () => {
         const siblings = siblingsOf(block);
         showPalette(entry, siblings[siblings.indexOf(block) + 1]?.id, block.parentId);
@@ -534,6 +610,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       function update(position, all, siblingIndex, siblingCount, childCount) {
         updateState();
         name.textContent = position + '. ' + blockName(block);
+        dialogTitle.textContent = name.textContent;
         branch.hidden = !childCount;
         branchName.textContent = copy.children + ' (' + childCount + ')';
         up.disabled = siblingIndex === 0;
@@ -560,7 +637,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         const context = position + '. ' + blockName(block);
         for (const button of [publish, withdraw]) button.setAttribute('aria-label',button.textContent + ' · ' + context);
       }
-      return {entry, detail, branch, children, name, summary, mount, update, updateState, parent};
+      return {entry, detail, branch, children, name, summary, mount, update, updateState, parent, fitFields};
     }
     function sync() {
       const positions = new Map();
@@ -569,7 +646,11 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         let cursor = container.firstElementChild;
         nodes.forEach(({block, children, depth}, index) => {
           let view = entries.get(block.id);
-          if (!view) { view = buildEntry(block); entries.set(block.id, view); }
+          if (!view) {
+            view = buildEntry(block);
+            entries.set(block.id, view);
+            watchWidth.observe(view.entry);
+          }
           if (view.entry !== cursor) container.insertBefore(view.entry, cursor);
           const number = prefix + (index + 1);
           positions.set(block.id, { number, index, total:nodes.length, children:children.length });
@@ -580,6 +661,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       }
       layOut(tree,list,'');
       for (const [id,view] of entries) if (!blocks.some(block => block.id === id)) {
+        watchWidth.unobserve(view.entry);
         view.entry.remove(); entries.delete(id); uploadState.delete(id);
       }
       const blockById = new Map(blocks.map(block => [block.id,block]));
@@ -609,7 +691,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       undo.disabled = blocks.length + restore.length > limit || restore.some(item => blockById.has(item.id));
       add.disabled = blocks.length >= limit;
     }
-    function refreshStructure(focusId) {
+    function refreshStructure(focusId, focusControl) {
       if (templateKind) doc()[templateBlockKey(templateKind)] = blocks;
       touch();
       onStructure?.();
@@ -617,7 +699,12 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       insertParent = null;
       section.append(palette);
       sync(); updateButtons();
-      (entries.get(focusId)?.summary || type).focus();
+      const view = entries.get(focusId);
+      if (view) {
+        for (let ancestor = view.entry.parentElement.closest('details'); ancestor; ancestor = ancestor.parentElement.closest('details')) ancestor.open = true;
+      }
+      (focusControl || view?.summary || type).focus();
+      if (focusControl) view?.fitFields(focusControl);
     }
     const beforeFirst = actionButton(t('pageInsert'), 'insert', () => showPalette(beforeFirst, blocks.find(block => !block.parentId)?.id));
     const status = el('div', undefined, 'page-block-status'); status.append(announce, undo);

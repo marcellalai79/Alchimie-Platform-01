@@ -2,6 +2,7 @@ import { button, element as el } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { canonicalJson } from './book-revision.mjs';
 import { draftStorageScope, rpc, uploadPhoto } from '../api.js';
+import { createMediaChooser } from '../media-library.js';
 import { releaseStatus } from './site-release.js';
 import { draftWriter, recoveryStore } from './page-drafts.mjs';
 import { reviewWithdrawal } from './page-withdrawal.js';
@@ -519,7 +520,12 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       file.focus();
     }, 'quiet');
     discard.dataset.discard = '';
-    wrapper.append(field, label, progress, status, retry, discard);
+    const chooser = createMediaChooser({ t, language:() => contentLang, type:'image', editorialOnly:true, choose(item) {
+      const address = field.querySelector('input');
+      address.value = new URL(item.url).pathname;
+      address.dispatchEvent(new Event('input', { bubbles:true }));
+    }});
+    wrapper.append(field, label, progress, status, retry, discard, chooser);
     return wrapper;
   }
 

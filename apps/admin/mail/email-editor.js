@@ -5,6 +5,8 @@ import { publicMedia, storagePhotoUrl } from '../api.js';
 import { editorText as tr } from './editor-i18n.js';
 import { createPreviewViewport, previewDevices } from '../preview-devices.js';
 import { normaliseAlignmentRange, selectedTextBlocks } from '../text-selection.js';
+import { createMediaChooser } from '../media-library.js';
+import { createEmailLayout } from './email-layout.js';
 
 const mailTextBlocks = 'p,h1,h2,h3,h4,h5,h6,blockquote,li,div,center,td,th,caption';
 
@@ -302,6 +304,7 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
       validate();
     }
     remember();
+    layout.refresh();
   }
   editor.addEventListener('input', syncVisual);
   function insertTree(tree) {
@@ -464,11 +467,6 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     }
   });
   tool(insertGroup, tr('cta'), 'cta', ctrl => openLink('cta', ctrl));
-  tool(insertGroup, tr('columns'), 'insertColumns', () => {
-    insertTree([['table', { role:'presentation', width:'100%', cellpadding:'0', cellspacing:'0', style:'width:100%;border-collapse:collapse' },
-      ['tbody', {}, ['tr', {}, ...['columnOne','columnTwo'].map(key =>
-        ['td', { width:'50%', valign:'top', style:'padding:8px;vertical-align:top' }, ['p', {}, tr(key)]])]]], ['p', {}, ['br', {}]]]);
-  });
   tool(insertGroup, tr('rule'), 'insertRule', () => insertTree([['hr', {}],['p', {}, ['br', {}]]]));
   const historyGroup = tools();
   const undo = tool(historyGroup, '↶', 'undo', () => stepHistory(undoValues, redoValues));
@@ -485,6 +483,7 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     storage.value = state.stored = from.pop();
     fillEmailContent(editor, storage.value, editing);
     bookmark = null;
+    layout.refresh();
     restoreSelection();
     onInput?.(storage.value);
     validate();
@@ -543,16 +542,9 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); addLink(); }
     else if (event.key === 'Escape') { event.preventDefault(); hideLink(); originButton?.focus(); }
   });
-  panels.design.append(toolbar, linkEntry, editor);
-  if (mediaControls) panels.design.append(mediaControls({
-    t, disabled: () => locked || !root.isConnected || !!root.closest('[inert]'),
-    insert({type, url, caption}) {
-      if (locked || !root.isConnected || state.mode !== 'design') return false;
-      const node = type === 'image' ? ['img', {src:url,alt:caption,style:'max-width:100%;height:auto'}] : ['a', {href:url}, caption];
-      insertTree([node]);
-      return true;
-    }
-  }));
+  const isLocked = () => locked || !!root.closest('[inert]');
+  const layout = createEmailLayout({editor,remember,syncVisual,isLocked});
+  panels.design.append(toolbar, linkEntry, layout.root, editor);
 
   const source = el('textarea', undefined, 'email-source');
   source.spellcheck = false;
@@ -575,6 +567,55 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     }
     displayCleanup();
   });
+
+  function insertMedia({type,url,caption}) {
+    if (!root.isConnected || isLocked() || state.mode === 'preview') return false;
+    const node = type === 'image' ? ['img', {src:url,alt:caption,style:'max-width:100%;height:auto'}] : ['a', {href:url}, caption];
+    if (state.mode === 'source') {
+      // A focused picker leaves the textarea selection intact. Insert after any
+      // highlighted copy and keep the original HTML, including unapplied edits.
+      const position = source.selectionEnd;
+      const marker = 'alchimie-caret-' + crypto.randomUUID();
+      const probe = document.createElement('template');
+      probe.innerHTML = source.value.slice(0,position) + '<!--' + marker + '-->' + source.value.slice(position);
+      const comments = document.createTreeWalker(probe.content,NodeFilter.SHOW_COMMENT);
+      let caret;
+      while (comments.nextNode()) {
+        if (comments.currentNode.data === marker) { caret = comments.currentNode; break; }
+      }
+      if (!caret || caret.parentElement?.matches('table,thead,tbody,tfoot,tr,colgroup,ul,ol') ||
+          (type !== 'image' && caret.parentElement?.closest('a'))) {
+        notice.textContent = tr('sourceMediaCaret');
+        source.focus();
+        return false;
+      }
+      const markup = emailHtml(encodeEmailTree([node]),editing);
+      source.focus();
+      source.setSelectionRange(position,position);
+      // Use the browser's text edit so the insertion has its own native undo step.
+      if (!document.execCommand('insertText',false,markup)) {
+        source.setRangeText(markup,position,position,'end');
+        source.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      notice.textContent = '';
+    } else {
+      const range = restoreSelection();
+      range.collapse(false);
+      const end = range.endContainer;
+      const anchor = (end.nodeType === Node.ELEMENT_NODE ? end : end.parentElement)?.closest('a');
+      if (type !== 'image' && anchor && editor.contains(anchor)) { range.setStartAfter(anchor); range.collapse(true); }
+      placeFragment(range,emailFragment(encodeEmailTree([node])));
+    }
+    return true;
+  }
+  const bodyLanguage = () => editor.lang || document.documentElement.lang;
+  const mediaTools = el('div', undefined, 'email-media-tools');
+  mediaTools.append(createMediaChooser({t, language:bodyLanguage, label:tr('insertFromLibrary'), choose(asset) {
+    const copy = asset[bodyLanguage()] || {};
+    const caption = (asset.media_type === 'image' && copy.alt) || copy.title || asset.name;
+    insertMedia({type:asset.media_type,url:asset.url,caption});
+  }}));
+  if (mediaControls) mediaTools.append(mediaControls({t,disabled:isLocked,language:bodyLanguage,insert:insertMedia}));
 
   const previewTools = el('div', undefined, 'email-preview-tools');
   previewTools.setAttribute('role','group');
@@ -619,6 +660,8 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     cleanButton.hidden = state.issue !== 'omissions';
   }
   function display() {
+    mediaTools.hidden = state.mode === 'preview';
+    layout.refresh();
     for (const [key, panel] of Object.entries(panels)) {
       const active = state.mode === key;
       panel.hidden = !active;
@@ -699,16 +742,17 @@ export function emailField({ name, label, value = '', lang, t, maxLength, requir
     toolbar.setAttribute('aria-label', t('richFormatting', {field:text}));
     editor.contentEditable = String(!disabled);
     source.readOnly = disabled;
-    toolbar.inert = linkEntry.inert = disabled;
+    toolbar.inert = linkEntry.inert = mediaTools.inert = layout.root.inert = disabled;
     if (state.stored !== storage.value) {
       Object.assign(state, {stored:storage.value, raw:null, issue:''});
       undoValues.length = redoValues.length = 0;
       fillEmailContent(editor, storage.value, editing);
     }
     updateHistoryButtons();
+    layout.refresh();
     validate();
   }
-  root.append(caption, tabs, panels.design, panels.source, panels.preview, cleanup, notice, imageHint, storage, error);
+  root.append(caption, tabs, mediaTools, panels.design, panels.source, panels.preview, cleanup, notice, imageHint, storage, error);
   fillEmailContent(editor, value, editing);
   state.mode ||= 'design';
   display();

@@ -74,7 +74,7 @@
             },
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: blob:; connect-src 'self' https://gloldwwmnxfxmuarhwvf.supabase.co https://alchimiejourney.com/media-release.json; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+              "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: blob:; media-src 'self' https://alchimiejourney.com https://gloldwwmnxfxmuarhwvf.supabase.co; connect-src 'self' https://gloldwwmnxfxmuarhwvf.supabase.co https://alchimiejourney.com/media-release.json; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
             }
           ]
         }

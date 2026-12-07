@@ -1,7 +1,8 @@
 import { element as el } from '../dom.js';
 import { uploadPhoto } from '../api.js';
 import { safeMediaUrl } from '../rich-text.mjs';
-import { createMediaLibrary } from '../media-library.js';
+import { createMediaChooser } from '../media-library.js';
+import { editorText as tr } from './editor-i18n.js';
 
 function field(title, control) {
   const label = el('label');
@@ -19,14 +20,14 @@ function options(items) {
   return control;
 }
 
-export function mediaControls({ t, insert, disabled }) {
+export function mediaControls({ t, insert, disabled, language: contentLanguage }) {
   const panel = el('details', undefined, 'mail-media');
   panel.append(el('summary', t('insertMedia')));
   const fields = el('fieldset');
   fields.append(el('legend', t('insertMedia'), 'sr'));
-  const type = options(['image','video','audio'].map(id => [id, t('media_' + id)]));
+  const type = options(['image','video','audio','document'].map(id => [id, id === 'document' ? tr(id) : t('media_' + id)]));
   type.dataset.fieldHelp = 'media-type';
-  const source = options([['library', t('mediaLibrary')], ['file', t('mediaUploadPhoto')], ['url', t('mediaWebAddress')]]);
+  const source = options([['library', t('media')], ['file', t('mediaUploadPhoto')], ['url', t('mediaWebAddress')]]);
   source.dataset.fieldHelp = 'media-source';
   const sourceField = field(t('mediaSource'), source);
   const address = el('input');
@@ -48,45 +49,50 @@ export function mediaControls({ t, insert, disabled }) {
   caption.maxLength = 300;
   const captionField = field(t('mediaImageDescription'), caption);
   let suggestedAlt = '';
-  const language = () => panel.closest('.email-field')?.querySelector('[contenteditable][lang]')?.lang || document.documentElement.lang;
-  const library = createMediaLibrary({ t,
-    language,
-    choose(item) {
-      if (!caption.value.trim() || caption.value === suggestedAlt) caption.value = item.alt || '';
-      suggestedAlt = item.alt || '';
-    }
-  });
+  const language = contentLanguage || (() => panel.closest('.rich-field')?.querySelector('[contenteditable][lang]')?.lang || document.documentElement.lang);
+  const gallery = el('div');
+  const selection = el('span', '', 'meta');
+  let picker, selected, galleryLanguage, galleryType;
   const add = el('button', t('placeInMessage'), 'secondary brand-button brand-button--secondary');
   add.type = 'button';
   const status = el('p', undefined, 'hint');
   status.setAttribute('role','status');
   let uploadId, retried = false;
   const fromFile = () => type.value === 'image' && source.value === 'file';
-  const fromLibrary = () => type.value === 'image' && source.value === 'library';
+  const fromLibrary = () => source.value === 'library';
   function refresh() {
-    sourceField.hidden = type.value !== 'image';
+    const fileOption = source.querySelector('[value="file"]');
+    fileOption.disabled = fileOption.hidden = type.value !== 'image';
+    if (fileOption.disabled && source.value === 'file') source.value = 'library';
     uploadField.hidden = !fromFile();
     urlField.hidden = fromFile() || fromLibrary();
-    library.activate(panel.open && fromLibrary());
+    gallery.hidden = !fromLibrary();
+    if (panel.open && fromLibrary() && (language() !== galleryLanguage || type.value !== galleryType || !picker)) {
+      clearSelection();
+      galleryLanguage = language();
+      galleryType = type.value;
+      picker = createMediaChooser({t, language, type:galleryType, choose(item) {
+        selected = item;
+        const copy = item[language()] || {};
+        const suggested = ((galleryType === 'image' && copy.alt) || copy.title || item.name).slice(0,caption.maxLength);
+        if (!caption.value.trim() || caption.value === suggestedAlt) caption.value = suggested;
+        suggestedAlt = suggested;
+        selection.textContent = item.name;
+        caption.focus();
+      }});
+      gallery.replaceChildren(picker, selection);
+    }
     captionField.firstChild.textContent = t(type.value === 'image' ? 'mediaImageDescription' : 'mediaLinkText');
     status.textContent = '';
   }
-  function changeSource() {
+  function clearSelection() {
     if (caption.value === suggestedAlt) caption.value = '';
     suggestedAlt = '';
-    library.clearSelection();
-    refresh();
+    selected = null;
+    selection.textContent = '';
   }
-  let galleryLanguage;
-  function checkLanguage() {
-    if (language() === galleryLanguage) return;
-    galleryLanguage = language();
-    if (!fromLibrary()) return;
-    if (caption.value === suggestedAlt) caption.value = '';
-    suggestedAlt = '';
-    library.clearSelection();
-    library.refreshLanguage();
-  }
+  function changeSource() { clearSelection(); picker = null; refresh(); }
+  function checkLanguage() { if (language() !== galleryLanguage) refresh(); }
   panel.addEventListener('toggle', () => {
     const form = panel.closest('form');
     if (panel.open) {
@@ -100,9 +106,10 @@ export function mediaControls({ t, insert, disabled }) {
   photo.addEventListener('change', () => { uploadId = crypto.randomUUID(); retried = false; });
   add.addEventListener('click', async () => {
     if (disabled() || fields.disabled) return;
-    if (fromLibrary() && !library.selected) {
-      status.textContent = t('mediaLibraryChoose');
-      library.search.focus();
+    if (fromLibrary() && !selected) {
+      status.textContent = t('mediaChooseAsset');
+      picker.open = true;
+      picker.querySelector('summary').focus();
       return;
     }
     const description = caption.value.trim();
@@ -111,7 +118,7 @@ export function mediaControls({ t, insert, disabled }) {
       caption.focus();
       return;
     }
-    let url = fromLibrary() ? library.selected.url : safeMediaUrl(address.value.trim());
+    let url = fromLibrary() ? selected.url : safeMediaUrl(address.value.trim());
     if (fromFile() ? !photo.files[0] : !url) {
       status.textContent = t(fromFile() ? 'mediaChooseFile' : 'mediaUrlInvalid');
       (fromFile() ? photo : address).focus();
@@ -137,12 +144,11 @@ export function mediaControls({ t, insert, disabled }) {
       }
       if (insert({ type: type.value, url, caption: description }) === false) return;
       photo.value = address.value = caption.value = '';
-      suggestedAlt = '';
-      library.clearSelection();
+      clearSelection();
+      picker = null;
       uploadId = undefined;
       retried = false;
       panel.open = false;
-      panel.querySelector('summary').focus();
     } catch (error) {
       retried = true;
       status.textContent = t(['photoSize','photoType','expired'].includes(error.message) ? error.message : 'mediaUploadFailed');
@@ -152,7 +158,7 @@ export function mediaControls({ t, insert, disabled }) {
       if (!disabled()) for (const action of actions) action.disabled = false;
     }
   });
-  fields.append(field(t('mediaKind'), type), sourceField, library.root, urlField, uploadField, captionField, add, status);
+  fields.append(field(t('mediaKind'), type), sourceField, gallery, urlField, uploadField, captionField, add, status);
   panel.append(fields);
   refresh();
   return panel;

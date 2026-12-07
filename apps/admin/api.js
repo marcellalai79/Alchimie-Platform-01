@@ -1,3 +1,6 @@
+import { formatForMime, formatForPath, imageMime, matchesMediaSignature } from './media-formats.mjs';
+export { mediaAccept } from './media-formats.mjs';
+
 // Each tab restores its own session. The server checks its admin role on every page load.
 let session;
 
@@ -179,33 +182,48 @@ export function storagePhotoUrl(path) {
   return settings().origin + '/storage/v1/object/public/web-media/' + encodedPhotoPath(path);
 }
 
-async function uploadPhotoObject(file, uploadId, retry) {
-  if (!file.size || file.size > 5 * 1024 * 1024) throw new ApiError('photoSize');
-  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  const startsWith = bytes => bytes.every((byte, i) => head[i] === byte);
-  let extension;
-  if (startsWith([0xff, 0xd8, 0xff])) {
-    extension = 'jpg';
-  } else if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
-    extension = 'png';
-  } else if (startsWith([0x52, 0x49, 0x46, 0x46]) && String.fromCharCode(...head.slice(8)) === 'WEBP') {
-    extension = 'webp';
-  } else {
-    throw new ApiError('photoType');
-  }
-  const filename = uploadId + '.' + extension;
-  const type = extension === 'jpg' ? 'image/jpeg' : 'image/' + extension;
+const reportedMimeAliases = {
+  'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4', 'audio/mp3': 'audio/mpeg',
+  'audio/x-mp3': 'audio/mpeg', 'application/ogg': 'audio/ogg', 'image/jpg': 'image/jpeg',
+};
+
+export async function mediaFileType(file) {
+  const reported = file.type?.toLowerCase().split(';')[0].trim();
+  const mime = reportedMimeAliases[reported] || reported;
+  const format = file.name ? formatForPath(file.name) : formatForMime(mime);
+  if (!format || (mime && mime !== 'application/octet-stream' && mime !== format.mime)) throw new ApiError('mediaFileType');
+  if (!file.size || file.size > format.maxBytes) throw new ApiError(format.kind === 'image' ? 'photoSize' : 'mediaFileSize');
+  const data = format.kind === 'image' ? file.slice(0, 12) : file;
+  if (!matchesMediaSignature(new Uint8Array(await data.arrayBuffer()), format.mime)) throw new ApiError('mediaFileType');
+  return format;
+}
+
+async function uploadFile(file, uploadId, retry, format, stem = '') {
+  if (typeof uploadId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(uploadId)) throw new ApiError('mediaFileType');
+  const filename = uploadId + (stem ? '-' + stem : '') + '.' + format.extension;
   try {
-    await authenticated('/storage/v1/object/web-media/' + filename, file.slice(0, file.size, type), 'POST');
+    await authenticated('/storage/v1/object/web-media/' + filename, file.slice(0, file.size, format.mime), 'POST');
   } catch (error) {
     // A previous attempt with this same file and UUID may already have reached Storage.
     if (!retry || !['Duplicate', 'KeyAlreadyExists', 'ResourceAlreadyExists'].includes(error.code)) throw error;
   }
-  return filename;
+  return publicPhotoUrl(filename);
+}
+
+export async function uploadMedia(file, uploadId, retry = false, filenameStem = (file.name || '').replace(/\.[^.]*$/, '')) {
+  const format = await mediaFileType(file);
+  const stem = filenameStem.normalize('NFKD').replace(/\p{M}/gu, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 64).replace(/^-|-$/g, '');
+  return uploadFile(file, uploadId, retry, format, stem);
 }
 
 export async function uploadPhoto(file, uploadId, retry = false) {
-  return publicPhotoUrl(await uploadPhotoObject(file, uploadId, retry));
+  // Existing editors allow photos from cameras that give a missing or inaccurate extension.
+  if (!file.size || file.size > formatForMime('image/jpeg').maxBytes) throw new ApiError('photoSize');
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const format = formatForMime(imageMime(header));
+  if (!format) throw new ApiError('photoType');
+  return uploadFile(file, uploadId, retry, format);
 }
 
 export async function setPassword(password) {

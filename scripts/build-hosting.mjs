@@ -160,7 +160,7 @@ async function buildPublic(staging, config) {
     const { revision, files } = await syncPublishedMedia(staging, config);
     const state = { release: process.env.GITHUB_SHA || null, revision, contentRevision, bookRevision, cmsVersions, withdrawnRoutes };
     await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
-    console.log('Prepared ' + files.length + ' images from web-media.');
+    console.log('Prepared ' + files.length + ' media files from web-media.');
   } else {
     // These are the originals and responsive widths used by the initial editorial edition.
     await mkdir(join(staging, 'media'), { recursive: true });
@@ -222,7 +222,7 @@ async function buildAdmin(staging) {
     'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
-    'mail/email-editor.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js',
+    'mail/email-editor.js', 'mail/email-layout.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js', 'media-formats.mjs', 'cms/media.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));

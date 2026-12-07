@@ -27,6 +27,12 @@ For practice, open **CMS practice page** (`page`, `cms-practice-page`). Its `req
 
 Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock uses `revision`. The CMS records public changes in `publication_version`. Compare that edition with the site’s `/media-release.json` entry in `cmsVersions` and open both translations on `alchimiejourney.com`. After a withdrawal, check the affected public route or block and any replacement link. If Hosting is pending, report the CMS publication and the outstanding delivery separately.
 
+## Reuse editorial media
+
+In [Media library](https://back.alchimiejourney.com/#media), use `admin_list_media_assets` with `archive_filter: active`. Identify a file by `kind` and `path`. Set `sort_order` to values such as `title-asc`, `name-desc`, `largest` or `newest` to order results before pagination. To edit its title and alternative text, call `admin_save_media_asset` with both translations, the revision you read and the `save` action. Reload the record on a revision conflict. The `archive` and `restore` actions change its availability in pickers. Its address stays the same.
+
+In a form document, `media` is an optional ordered list of up to 12 attachments. Each entry contains `kind`, `url`, `en.label` and `it.label`. Publishing requires a valid address and both labels. Older forms can omit this field. Preserve attachments when updating questions.
+
 ## Operate request forms and courtesy replies
 
 1. Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) or call `admin_list_request_modules()`. Use `admin_save_request_module(module_key, expected_revision, document, action)` with `draft`, `publish` or `unpublish`. Keep field and option IDs stable. Create or edit templates in [Courtesy replies](https://back.alchimiejourney.com/#courtesy). In the form editor, select a template for each language that needs a reply.

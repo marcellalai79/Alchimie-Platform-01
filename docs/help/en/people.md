@@ -43,6 +43,18 @@ In [Content](https://back.alchimiejourney.com/#cms), open the page and choose tw
 
 A block wraps when the remaining columns are too narrow. Select **Start a new row** on the block that should wrap earlier. A width of **12** takes the full row. Children are arranged within their parent. Check **Preview** in both languages and in desktop and mobile views. On small screens blocks stack in reading order. Save the draft, then publish the changed blocks or the whole page.
 
+The editor groups sibling blocks on the same row as soon as you change their widths. On a narrow screen, the blocks stack in reading order.
+
+![The image and quote are open side by side in the editor, both set to six columns under the same text block](https://back.alchimiejourney.com/help/images/en-edit-row.webp)
+
+## Manage and reuse media
+
+1. Under **Editorial CMS**, open [Media library](https://back.alchimiejourney.com/#media). Search by filename or title, or filter by file type, source and status. Search also matches paths, formats and descriptions in either language. Use **Sort by** for title, filename, type, source, update date or size. Sorting includes every result. Files with an unknown size or date appear last when sorted by that value. Open a file to preview it, copy its public URL or edit its English and Italian titles and alternative text.
+2. Choose **Upload file** for a JPEG, PNG or WebP up to 5 MiB, or an MP4, WebM, MP3, M4A, Ogg audio file or PDF up to 25 MiB. The uploaded file is public in Storage immediately. Its Alchimie website URL becomes available after the next media sync.
+3. When editing an image block, open **Image library** to select a photo. In a button block, use **Choose a file for this link** to link to a PDF, recording or other file. In any block, **Add a file after this block** inserts a neighbouring image or file link. In a text editor, select a word before opening the library to turn it into a link. These choices apply to the draft you are editing.
+4. In [Request forms](https://back.alchimiejourney.com/#request-modules), open a form and choose files from the library. Review the English and Italian labels, put the attachments in the order you want, then save the draft. Publishing the form makes the attachments visible above its questions wherever that form is used.
+5. **Archive file** removes a file from future selections. Existing pages, forms and shared URLs keep working. To make the file available again, filter by **Archived**, open it and choose **Restore file**.
+
 ## Check which edition visitors can see
 
 1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Absent from the website** after withdrawal.
@@ -62,6 +74,12 @@ Open [Form submissions](https://back.alchimiejourney.com/#inbox). Choose **Reque
 ## Publish a place in the catalogue
 
 In [Catalogue](https://back.alchimiejourney.com/#catalogue), choose **New place**. Enter the name and complete the location, description and founder’s personal note in EN and IT. Add the property’s HTTPS link and confirm the partner agreement. Set **Catalogue status** to **Published** and choose **Save place**. The public catalogue updates immediately. To withdraw a place, set it back to **Draft** and save.
+
+## Compose email with blocks and columns
+
+In a campaign, reply, courtesy template or signature, open the visual editor. Under **Blocks and columns**, choose the current block to add a paragraph, heading or quotation, move it up or down, or remove it. Use **Undo** to recover a change.
+
+For a new row choose **Column widths out of 12**, for example **8 + 4**, then **Insert row**. Put the cursor in a column and choose **Insert from media library** to insert a photo or a link to a recording or PDF. The picker also works in HTML mode. Use the preview to check the message before saving. To resize an existing column row, select it and choose **Apply to selected row**.
 
 ## Prepare and send a campaign
 

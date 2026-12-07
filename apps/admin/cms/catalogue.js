@@ -2,12 +2,16 @@ import { publicMedia, rpc, uploadPhoto } from '../api.js';
 import { byId, element } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { richField } from '../rich-editor.js';
+import { createMediaChooser } from '../media-library.js';
 
 export function createCatalogEditor({ t, language, dateText, canEdit, showEditor, loadPage, feedback, handleError, lock }) {
   const form = byId('place');
   const photoField = byId('photo-file');
   const formatted = new Map();
+  const imageField = form.elements.image_url;
+  const libraryMount = byId('place-image-library');
   let editing = null;
+  let pickerLocale;
   let dirty = false;
   let pendingPhoto = null;
 
@@ -69,8 +73,8 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
 
   function syncRequirements() {
     const published = form.elements.status.value === 'published';
-    for (const field of form.querySelectorAll('.copy-group input, .copy-group textarea, [name="affiliate_url"], [name="partner_agreement"]')) {
-      field.required = published;
+    for (const field of form.querySelectorAll('.copy-group [name], [name="affiliate_url"], [name="partner_agreement"]')) {
+      if (field.form === form) field.required = published;
     }
     for (const { field, key } of formatted.values()) field.refresh(t(key));
   }
@@ -81,7 +85,9 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     form.reset();
     clearPhoto();
     dirty = false;
+    pickerLocale = null;
     for (const field of form.querySelectorAll('[name]')) {
+      if (field.form !== form) continue;
       field.setCustomValidity('');
       if (field.type === 'checkbox') field.checked = Boolean(editing[field.name]);
       else field.value = editing[field.name] ?? '';
@@ -168,6 +174,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
 
   function validatePlace() {
     for (const field of form.querySelectorAll('input[name], textarea')) {
+      if (field.form !== form) continue;
       if (formatted.has(field)) {
         const entry = formatted.get(field);
         entry.field.refresh(t(entry.key));
@@ -251,6 +258,18 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     byId('delete').hidden = !editing?.revision;
     for (const id of ['delete', 'save', 'cancel', 'edit-fields']) byId(id).disabled = busy;
     for (const { field, key } of formatted.values()) field.refresh(t(key), busy);
+    if (editing && pickerLocale !== language()) {
+      pickerLocale = language();
+      const chooser = createMediaChooser({ t, language, type:'image', label:t('mediaLibrary'), choose(item) {
+        if (!canEdit() || !editing || byId('edit-fields').disabled) return;
+        imageField.value = item.url;
+        imageField.setCustomValidity('');
+        imageField.dispatchEvent(new Event('input',{ bubbles:true }));
+        imageField.focus();
+      } });
+      libraryMount.replaceChildren(chooser);
+    }
+    libraryMount.inert = busy;
   }
 
   createTranslationFields();

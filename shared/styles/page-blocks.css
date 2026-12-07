@@ -65,6 +65,10 @@ body.editorial-page { margin: 0; background: var(--paper); }
 .page-request-form { display: block; }
 .page-request-form h2 { margin: 0 0 .55rem; font: 500 var(--heading-reading)/1.15 var(--font-display); }
 .page-request-form form { display: grid; gap: 1rem; margin-block-start: 1.5rem; max-width: 39rem; font: 400 1rem/1.5 var(--font-body); }
+.page-request-form .request-media { display: grid; gap: 1rem; margin-block: 1rem; max-width: 39rem; }
+.request-media figure { margin: 0; min-width: 0; }
+.request-media :is(img, video, audio) { display: block; max-width: 100%; }
+.request-media :is(img, video) { height: auto; }
 .page-request-form label { display: grid; gap: .35rem; min-width: 0; }
 .page-request-form .request-check { display: flex; align-items: baseline; gap: .65rem; }
 .page-request-form input[type=checkbox] { flex: 0 0 auto; accent-color: var(--accent); }

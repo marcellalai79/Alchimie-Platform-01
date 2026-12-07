@@ -43,6 +43,18 @@ In [Contenuti](https://back.alchimiejourney.com/#cms), apri la pagina e scegli d
 
 Quando lo spazio sulla riga finisce, il blocco successivo va a capo. Seleziona **Inizia una nuova riga** sul blocco che deve andare a capo prima. A **12** il blocco occupa tutta la riga. I figli seguono la disposizione all’interno del proprio genitore. Controlla **Anteprima** in entrambe le lingue e nelle viste desktop e mobile. Sui piccoli schermi i blocchi si leggono uno sotto l’altro. Salva la bozza e pubblica i blocchi modificati o la pagina completa.
 
+L’editor affianca i blocchi fratelli sulla stessa riga appena modifichi le larghezze. Su uno schermo stretto i blocchi si dispongono in verticale, in ordine di lettura.
+
+![Immagine e citazione aperte una accanto all’altra nell’editor, entrambe larghe sei colonne e con lo stesso blocco di testo come padre](https://back.alchimiejourney.com/help/images/it-edit-row.webp)
+
+## Gestire e riutilizzare i file multimediali
+
+1. Nel **CMS editoriale**, apri la [Biblioteca multimediale](https://back.alchimiejourney.com/#media). Cerca per nome del file o titolo, oppure filtra per tipo, origine e stato. Puoi cercare anche un percorso, un formato o una descrizione in una delle due lingue. Usa **Ordina per** per scegliere titolo, nome del file, tipo, origine, data di modifica o dimensione. L’ordine si applica a tutti i risultati. Quando ordini per data o dimensione, i file privi di quel dato compaiono in fondo. Apri un file per vederne l’anteprima, copiarne l’URL pubblico o modificarne il titolo e il testo alternativo in italiano e inglese.
+2. Scegli **Carica file** per un JPEG, PNG o WebP fino a 5 MiB, oppure per un video MP4 o WebM, un audio MP3, M4A o Ogg o un PDF fino a 25 MiB. Il file caricato è subito pubblico su Storage. Il suo URL sul sito Alchimie diventa disponibile dopo la sincronizzazione dei media.
+3. Mentre modifichi un blocco immagine, apri **Libreria immagini** per scegliere la foto. Nel blocco pulsante, usa **Scegli un file per questo link** per collegare un PDF, una registrazione o un altro file. In qualsiasi blocco, **Aggiungi un file dopo questo blocco** inserisce un’immagine o un pulsante con il link al file nella posizione successiva. In un campo di testo formattato, seleziona una parola prima di aprire la biblioteca per trasformarla in un link. Le scelte vengono salvate nella bozza della pagina.
+4. In [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules), apri un modulo e scegli i file dalla biblioteca. Controlla le etichette in italiano e inglese, ordina gli allegati e salva la bozza. Pubblicando il modulo, gli allegati diventano visibili sopra le domande in tutte le pagine che lo usano.
+5. **Archivia file** lo ritira dalle nuove selezioni. Le pagine, i moduli e i link già condivisi continuano a funzionare. Per renderlo di nuovo disponibile, filtra per **Archiviati**, apri il file e scegli **Ripristina file**.
+
 ## Controllare la versione visibile sul sito
 
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli **Pagina o articolo**. Cerca **Visibile sul sito** per l’edizione servita da Firebase, **In attesa di pubblicazione** per una modifica in attesa, **Assente dal sito** dopo il ritiro.
@@ -62,6 +74,12 @@ Apri [Richieste dai moduli](https://back.alchimiejourney.com/#inbox). Nel filtro
 ## Pubblicare un luogo nel catalogo
 
 In [Catalogo](https://back.alchimiejourney.com/#catalogue), scegli **Nuovo luogo**. Inserisci il nome. Completa località, descrizione e nota personale della fondatrice in EN e IT. Aggiungi il link HTTPS della struttura e conferma l’accordo. In **Stato nel catalogo**, scegli **Pubblicato** e premi **Salva luogo**. Il catalogo pubblico si aggiorna subito. Per ritirare la scheda, riportala a **Bozza** e salvala.
+
+## Comporre email con blocchi e colonne
+
+Apri l’editor visuale di una campagna, di una risposta, di un modello di cortesia o di una firma. In **Blocchi e colonne**, scegli il blocco corrente per aggiungere un paragrafo, un titolo o una citazione, spostarlo su o giù o rimuoverlo. Con **Annulla modifica** puoi recuperare una modifica.
+
+Per creare una riga, scegli **Larghezza delle colonne su 12**, per esempio **8 + 4**, poi **Inserisci riga**. Posiziona il cursore in una colonna e usa **Inserisci dalla biblioteca multimediale** per inserire una foto o un link a un audio, un video o un PDF. Puoi usare la biblioteca anche nella vista HTML. Controlla l’anteprima prima di salvare. Per cambiare le proporzioni di una riga di colonne esistente, selezionala e scegli **Applica alla riga selezionata**.
 
 ## Preparare e inviare una campagna
 

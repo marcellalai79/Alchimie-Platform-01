@@ -43,6 +43,41 @@
   };
   const redraw = state => state.views.forEach(view => view.render());
 
+  function formMedia(item, lang) {
+    const label = item?.[lang]?.label;
+    if (typeof label !== 'string' || !label.trim() || typeof item.url !== 'string' ||
+        !['image','audio','video','document'].includes(item.kind)) return null;
+    const local = /^\/(?:assets|media)\//.test(item.url);
+    if ((!local && !/^https:\/\//i.test(item.url)) || /[\s\\]/.test(item.url)) return null;
+    let url;
+    try { url = new URL(item.url, location.origin); } catch { return null; }
+    if (url.username || url.password || (local && !/^\/(?:assets|media)\//.test(url.pathname))) return null;
+
+    if (item.kind === 'image') {
+      const image = element('img');
+      image.alt = label;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.referrerPolicy = 'no-referrer';
+      image.src = url.href;
+      return image;
+    }
+    const open = link(label, url.href);
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    if (item.kind === 'document' || !/\.(?:mp4|webm|m4a|mp3|ogg)$/i.test(url.pathname)) return open;
+    const figure = element('figure');
+    const player = element(item.kind);
+    player.controls = true;
+    player.preload = 'none';
+    player.setAttribute('aria-label', label);
+    player.src = url.href;
+    const caption = element('figcaption');
+    caption.append(open);
+    figure.append(player, caption);
+    return figure;
+  }
+
   async function refresh(state, changed = false) {
     if (state.loading) return;
     state.loading = true;
@@ -128,6 +163,15 @@
       const heading = element('h2', info.title);
       this.append(heading);
       if (info.description) this.append(element('p', info.description));
+      if (Array.isArray(definition.media)) {
+        const attachments = definition.media.map(item => formMedia(item, state.lang)).filter(Boolean);
+        if (attachments.length) {
+          const media = element('div');
+          media.className = 'request-media';
+          media.append(...attachments);
+          this.append(media);
+        }
+      }
       const form = element('form');
       form.noValidate = true;
       form.method = 'post';

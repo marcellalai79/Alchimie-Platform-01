@@ -5,8 +5,9 @@ do $$
 begin
   if not exists (
     select from storage.buckets where id = 'web-media' and name = id and public
-      and file_size_limit = 5242880
-      and allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
+      and file_size_limit = 26214400
+      and allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4',
+        'video/webm','audio/mpeg','audio/mp4','audio/ogg','application/pdf']
   ) then raise exception 'Unexpected web-media bucket configuration'; end if;
 end;
 $$;
