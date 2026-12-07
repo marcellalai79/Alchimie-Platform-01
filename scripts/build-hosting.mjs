@@ -52,10 +52,17 @@ const seedPhotos = [
   'retreat-480.webp', 'retreat-800.webp', 'retreat-1200.webp',
   'travel-480.webp', 'travel-800.webp', 'travel-1200.webp',
 ];
+const resortExamples = [
+  'cala-di-ginepro', 'casa-della-nebbia', 'corte-della-creta', 'padiglione-delle-piogge',
+  'isola-delle-maree', 'radura-di-resina', 'loggia-dei-limoni', 'casa-del-basalto',
+  'tenda-della-duna', 'terrazza-del-te', 'casa-delle-mangrovie', 'chiostro-della-fonte',
+];
 const webAssets = [
   ...seedPhotos, 'alchimie-cover.jpg', 'alchimie-3c-wordmark-cream.png',
   'alchimie-wordmark.png', 'alchimie-monogram-black.png', 'alchimie-monogram-cream.png',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
+  ...resortExamples.flatMap(name => ['wellness-atlas/' + name + '.webp', 'wellness-atlas/' + name + '-reel.mp4']),
+  ...['wellness-respiro', 'wellness-infuso', 'wellness-acqua'].map(name => 'wellness-atlas/' + name + '.webp'),
 ];
 
 function bookAmazonUrl() {

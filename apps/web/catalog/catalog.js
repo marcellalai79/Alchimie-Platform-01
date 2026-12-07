@@ -6,6 +6,9 @@ import { richHtml } from '/rich-text.mjs';
       title: 'The catalogue',
       intro: 'A personal selection of places to stay, seen through my work as a yoga and somatic movement teacher.',
       disclosure: 'Some property links earn Alchimie a commission. I choose each place independently.',
+      partners: 'The founder’s selection', examples: 'Example resorts', example: 'Example resort',
+      concepts: 'These fictional wellness resorts are illustrated with AI-generated images. Open a reel to see an animated version of each scene.',
+      conceptImage: name => 'AI-generated illustration of ' + name,
       offers: 'Explore Alchimie Offers',
       founderNote: 'A note from the founder',
       property: 'Visit the property’s website',
@@ -19,6 +22,9 @@ import { richHtml } from '/rich-text.mjs';
       title: 'Il catalogo',
       intro: 'Una selezione personale di luoghi in cui soggiornare, scelti attraverso il mio lavoro di insegnante di yoga e movimento somatico.',
       disclosure: 'Alcuni link alle strutture possono generare una commissione per Alchimie. Scelgo ogni luogo in modo indipendente.',
+      partners: 'La selezione della fondatrice', examples: 'Resort di esempio', example: 'Resort di esempio',
+      concepts: 'Questi resort immaginari sono illustrati con immagini generate con l’intelligenza artificiale. Apri un reel per vedere la versione animata della scena.',
+      conceptImage: name => 'Illustrazione di ' + name + ' generata con intelligenza artificiale',
       offers: 'Scopri Alchimie Offers',
       founderNote: 'Una nota della fondatrice',
       property: 'Visita il sito della struttura',
@@ -45,7 +51,7 @@ import { richHtml } from '/rich-text.mjs';
     link.href = url.href;
   });
 
-  const list = document.getElementById('places');
+  const groups = {place:document.getElementById('partner-places'), example:document.getElementById('example-places')};
   const status = document.getElementById('status');
   const button = document.getElementById('load-button');
   const template = document.getElementById('place');
@@ -63,20 +69,28 @@ import { richHtml } from '/rich-text.mjs';
   }
 
   function placeCard(place) {
+    const example = place.entry_kind === 'example';
     const card = template.content.firstElementChild.cloneNode(true);
-    card.querySelector('h2').textContent = place.name;
-    card.querySelector('.location').textContent = place['location_' + lang];
+    card.querySelector('.place-name').textContent = place.name;
+    card.querySelector('.location').textContent = [example && t.example, place['location_' + lang]].filter(Boolean).join(' · ');
     card.querySelector('.description').innerHTML = richHtml(place['description_' + lang], { media: false });
-    card.querySelector('.note h3').textContent = t.founderNote;
-    card.querySelector('.founder-note').innerHTML = richHtml(place['founder_note_' + lang], { media: false });
+    const note = card.querySelector('.note');
     const link = card.querySelector('.property-link');
-    const destination = httpsUrl(place.affiliate_url);
-    if (!destination) throw new Error('Invalid property URL');
-    link.href = destination;
-    link.textContent = t.property;
+    if (example) {
+      note.remove();
+      link.remove();
+    } else {
+      note.querySelector('h4').textContent = t.founderNote;
+      note.querySelector('.founder-note').innerHTML = richHtml(place['founder_note_' + lang], { media: false });
+      const destination = httpsUrl(place.affiliate_url);
+      if (!destination) throw new Error('Invalid property URL');
+      link.href = destination;
+      link.textContent = t.property;
+    }
     const imageUrl = httpsUrl(place.image_url);
     if (imageUrl) {
       const photo = card.querySelector('img');
+      if (example) photo.alt = t.conceptImage(place.name);
       photo.addEventListener('error', () => { photo.hidden = true; });
       photo.referrerPolicy = 'no-referrer';
       photo.src = imageUrl;
@@ -94,16 +108,19 @@ import { richHtml } from '/rich-text.mjs';
       const page = await window.AlchimieCatalog.list(offset, pageSize + 1);
       const visible = page.slice(0, pageSize);
       const fresh = visible.filter(place => !shown.has(place.id));
-      const cards = fresh.map(placeCard);
-      list.append(...cards);
-      fresh.forEach(place => shown.add(place.id));
+      const cards = fresh.map(place => ({node:placeCard(place), place}));
+      for (const {node,place} of cards) {
+        const group = place.entry_kind === 'example' ? groups.example : groups.place;
+        group.querySelector('.catalogue-cards').append(node);
+        group.hidden = false;
+        shown.add(place.id);
+      }
       offset += visible.length;
       if (shown.size) document.dispatchEvent(new Event('alchimie:catalog-available'));
-      document.getElementById('disclosure').hidden = !shown.size;
       status.textContent = shown.size ? '' : t.empty;
       button.textContent = t.more;
       button.hidden = page.length <= pageSize;
-      if (moveFocus && cards.length) cards[0].querySelector('h2').focus();
+      if (moveFocus && cards.length) cards[0].node.querySelector('.place-name').focus();
     } catch {
       status.textContent = t.error;
       button.textContent = t.retry;

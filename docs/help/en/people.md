@@ -112,6 +112,10 @@ Try the layout in a campaign draft. The same editor is available for individual 
 
 ## Publish a place in the catalogue
 
+For an imagined property, choose **Example resort** under **Entry type** before saving for the first time. Add a photo and fill in the setting and description in both languages. You can link the reel from the description. Choose **Published** to show the entry under **Example resorts**, or **Draft** to keep it in the panel.
+
+For a partner property, follow these steps.
+
 1. Open [Catalogue](https://back.alchimiejourney.com/#catalogue), select **New place** and enter the property name.
 2. Complete the location, description and founder’s personal note in EN and IT. Add the property’s HTTPS link.
 3. To prepare the entry while awaiting the partner agreement, choose **Draft** under **Catalogue status** and select **Save place**. Once the property has confirmed its agreement, record it on the entry.

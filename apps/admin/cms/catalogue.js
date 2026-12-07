@@ -9,6 +9,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   const photoField = byId('photo-file');
   const formatted = new Map();
   const imageField = form.elements.image_url;
+  const kindField = form.elements.entry_kind;
   const libraryMount = byId('place-image-library');
   let editing = null;
   let pickerLocale;
@@ -33,7 +34,8 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
     const article = element('article', undefined, 'record place-record');
     const copy = element('div');
     copy.append(element('h2', row.name));
-    const subtitle = [t(row.status), row['location_' + language()], t('updated') + ' ' + dateText(row.updated_at)];
+    const subtitle = [t(row.entry_kind === 'example' ? 'catalogueExampleKind' : 'cataloguePlaceKind'), t(row.status),
+      row['location_' + language()], t('updated') + ' ' + dateText(row.updated_at)];
     copy.append(element('p', subtitle.filter(Boolean).join(' · '), 'meta'));
     const edit = withActionIcon(element('button', t('edit'), 'secondary brand-button brand-button--secondary'), 'edit');
     edit.type = 'button';
@@ -53,6 +55,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
         if (name !== 'location') {
           const field = richField({ name:name + '_' + suffix, label:t(key), lang:suffix, t, maxLength:4000,
             onInput() { dirty = true; } });
+          if (name === 'founder_note') field.root.dataset.placeOnly = '';
           formatted.set(field.storage, { field, key });
           group.append(field.root);
           continue;
@@ -73,9 +76,16 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
 
   function syncRequirements() {
     const published = form.elements.status.value === 'published';
+    const example = kindField.value === 'example';
+    for (const node of form.querySelectorAll('[data-place-only]')) node.hidden = example;
+    for (const node of form.querySelectorAll('[data-example-only]')) node.hidden = !example;
+    kindField.disabled = Boolean(editing?.revision);
     for (const field of form.querySelectorAll('.copy-group [name], [name="affiliate_url"], [name="partner_agreement"]')) {
-      if (field.form === form) field.required = published;
+      if (field.form !== form) continue;
+      field.disabled = example && Boolean(field.closest('[data-place-only]'));
+      field.required = published && !field.disabled;
     }
+    imageField.required = example && published;
     for (const { field, key } of formatted.values()) field.refresh(t(key));
   }
 
@@ -90,7 +100,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
       if (field.form !== form) continue;
       field.setCustomValidity('');
       if (field.type === 'checkbox') field.checked = Boolean(editing[field.name]);
-      else field.value = editing[field.name] ?? '';
+      else field.value = editing[field.name] ?? (field === kindField ? 'place' : '');
     }
     syncRequirements();
     showEditor();
@@ -167,14 +177,16 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   }
 
   form.addEventListener('input', () => { dirty = true; });
-  form.elements.status.addEventListener('change', () => {
+  function updatePublicationFields() {
     syncRequirements();
     for (const field of form.querySelectorAll('input, textarea')) field.setCustomValidity('');
-  });
+  }
+  form.elements.status.addEventListener('change', updatePublicationFields);
+  kindField.addEventListener('change', updatePublicationFields);
 
   function validatePlace() {
     for (const field of form.querySelectorAll('input[name], textarea')) {
-      if (field.form !== form) continue;
+      if (field.form !== form || field.disabled) continue;
       if (formatted.has(field)) {
         const entry = formatted.get(field);
         entry.field.refresh(t(entry.key));
@@ -204,7 +216,8 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
       return;
     }
     const item = Object.fromEntries(new FormData(form));
-    item.partner_agreement = form.elements.partner_agreement.checked;
+    item.entry_kind = kindField.value;
+    item.partner_agreement = item.entry_kind === 'place' && form.elements.partner_agreement.checked;
     lock(true);
     feedback('saving');
     try {

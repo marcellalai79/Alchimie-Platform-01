@@ -112,6 +112,10 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 ## Pubblicare un luogo nel catalogo
 
+Per una struttura immaginaria, scegli **Resort di esempio** in **Tipo di scheda** prima del primo salvataggio. Aggiungi una foto e compila ambientazione e descrizione in entrambe le lingue. Puoi collegare il reel nel testo. Scegli **Pubblicato** per mostrarla nella sezione **Resort di esempio** o **Bozza** per tenerla nel pannello.
+
+Per una struttura partner, procedi così.
+
 1. Apri [Catalogo](https://back.alchimiejourney.com/#catalogue), scegli **Nuovo luogo** e inserisci il nome della struttura.
 2. Compila in EN e IT località, descrizione e nota personale della fondatrice. Aggiungi il link HTTPS della struttura.
 3. Per preparare la scheda in attesa dell’accordo, scegli **Bozza** in **Stato nel catalogo** e premi **Salva luogo**. Quando la struttura ha confermato l’accordo, registralo nella scheda.

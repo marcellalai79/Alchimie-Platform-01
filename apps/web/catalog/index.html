@@ -16,10 +16,20 @@
   <main>
     <header class="intro">
       <h1 data-copy="title">The catalogue</h1>
-      <p data-copy="intro">A personal selection of places to stay, seen through my work as a yoga and somatic movement teacher.</p>
     </header>
-    <p id="disclosure" data-copy="disclosure" hidden>Some property links earn Alchimie a commission. I choose each place independently.</p>
-    <div id="places"></div>
+    <div id="places">
+      <section id="partner-places" aria-labelledby="partner-heading" hidden>
+        <h2 id="partner-heading" data-copy="partners"></h2>
+        <p class="catalogue-intro" data-copy="intro"></p>
+        <p id="disclosure" data-copy="disclosure"></p>
+        <div class="catalogue-cards"></div>
+      </section>
+      <section id="example-places" aria-labelledby="example-heading" hidden>
+        <h2 id="example-heading" data-copy="examples"></h2>
+        <p class="catalogue-intro" data-copy="concepts"></p>
+        <div class="catalogue-cards"></div>
+      </section>
+    </div>
     <p id="status" role="status"></p>
     <button class="brand-button brand-button--secondary" id="load-button" type="button" hidden></button>
     <noscript><p>Enable JavaScript to see the places. / Attiva JavaScript per vedere i luoghi.</p></noscript>
@@ -30,9 +40,9 @@
       <img class="place-photo" alt="" loading="lazy" decoding="async" hidden>
       <div class="place-copy">
         <p class="location"></p>
-        <h2 tabindex="-1"></h2>
+        <h3 class="place-name" tabindex="-1"></h3>
         <div class="description cms-prose"></div>
-        <div class="note"><h3></h3><div class="founder-note cms-prose"></div></div>
+        <div class="note"><h4></h4><div class="founder-note cms-prose"></div></div>
         <a class="property-link brand-button" rel="sponsored"></a>
       </div>
     </article>

@@ -1,4 +1,4 @@
-// Only the public projection of approved stays is available through this RPC.
+// The header and catalogue use the public projection of published entries.
 window.AlchimieCatalog = {
   available() {
     // The global header and the homepage footer share this check for this page view.

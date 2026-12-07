@@ -135,10 +135,11 @@
         <form id="place">
           <fieldset id="edit-fields">
             <legend class="sr" data-text="placeDetails"></legend>
+            <label><span data-text="catalogueEntryKind"></span><select name="entry_kind"><option value="place" data-text="cataloguePlaceKind"></option><option value="example" data-text="catalogueExampleKind"></option></select></label>
             <label><span data-text="placeName"></span><input name="name" maxlength="160" required></label>
             <div class="translations" id="translations"></div>
             <div class="form-pair">
-              <label><span data-text="affiliate"></span><input name="affiliate_url" type="url" maxlength="2048" placeholder="https://"></label>
+              <div data-place-only><label><span data-text="affiliate"></span><input name="affiliate_url" type="url" maxlength="2048" placeholder="https://"></label></div>
               <label><span data-text="image"></span><input name="image_url" type="url" maxlength="2048" placeholder="https://"></label>
             </div>
             <div id="place-image-library"></div>
@@ -152,8 +153,9 @@
             <fieldset class="publication">
               <legend data-text="publication"></legend>
               <label><span data-text="visibility"></span><select name="status"><option value="draft" data-text="draft"></option><option value="published" data-text="published"></option></select></label>
-              <label class="checkbox"><input type="checkbox" name="partner_agreement"><span data-text="agreement"></span></label>
-              <p class="hint" data-text="publicationHint"></p>
+              <div data-place-only><label class="checkbox"><input type="checkbox" name="partner_agreement"><span data-text="agreement"></span></label></div>
+              <p class="hint" data-place-only data-text="publicationHint"></p>
+              <p class="hint" data-example-only data-text="catalogueExampleHint" hidden></p>
             </fieldset>
           </fieldset>
           <div class="editor-actions">
