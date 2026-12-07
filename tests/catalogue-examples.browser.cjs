@@ -143,9 +143,13 @@ test('example resorts can be found from home and published individually in the c
     } else assert.ok(before.y + before.height <= cover.y);
     assert.ok(await player.evaluate(node=>node.controls && node.playsInline && node.preload === 'none' && node.paused));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
-    await player.evaluate(async node => { node.muted = true; await node.play(); });
+    const play = lead.getByRole('button',{name:lang === 'it' ? 'Riproduci il filmato' : 'Play film'});
+    await play.focus();
+    await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.querySelector('video').currentTime > 0);
     assert.ok(await player.evaluate(node => node.videoWidth > 0 && node.duration > 0));
+    assert.ok(await play.isHidden());
+    assert.ok(await player.evaluate(node => node === document.activeElement));
     const after = await player.boundingBox();
     assert.ok(Math.abs(before.width-after.width)<2 && Math.abs(before.height-after.height)<2);
     assert.ok(media.length > 0);

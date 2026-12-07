@@ -2,7 +2,7 @@ import { richHtml, safeMediaUrl } from '/rich-text.mjs';
 
 const copy = {
   en: {
-    title: 'The catalogue', back: 'Back to the catalogue',
+    title: 'The catalogue', back: 'Back to the catalogue', play: 'Play film',
     intro: 'A personal selection of places to stay, seen through my work as a yoga and somatic movement teacher.',
     disclosure: 'Some property links earn Alchimie a commission. I choose each place independently.',
     partners: 'The founder’s selection', examples: 'Example resorts', example: 'Example resort',
@@ -16,7 +16,7 @@ const copy = {
     retry: 'Try again', more: 'Show more places', previous: 'Previous places'
   },
   it: {
-    title: 'Il catalogo', back: 'Torna al catalogo',
+    title: 'Il catalogo', back: 'Torna al catalogo', play: 'Riproduci il filmato',
     intro: 'Una selezione personale di luoghi in cui soggiornare, scelti attraverso il mio lavoro di insegnante di yoga e movimento somatico.',
     disclosure: 'Alcuni link alle strutture possono generare una commissione per Alchimie. Scelgo ogni luogo in modo indipendente.',
     partners: 'La selezione della fondatrice', examples: 'Resort di esempio', example: 'Resort di esempio',
@@ -206,12 +206,25 @@ async function loadDetail() {
   const first = body.firstElementChild;
   if (first?.matches('figure') && first.querySelector('video')) {
     const media = detail.querySelector('.detail-media');
+    const player = first.querySelector('video');
+    const frame = document.createElement('div');
+    frame.className = 'film-frame';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'play-film brand-button brand-button--inverse';
+    play.textContent = t.play;
+    player.before(frame);
+    frame.append(play,player);
+    play.addEventListener('click',() => {
+      player.focus({preventScroll:true});
+      player.play().catch(() => { play.hidden = false; });
+    });
+    player.addEventListener('play',() => { play.hidden = true; });
     media.prepend(first);
     description.before(media);
     if (cover) {
       media.classList.add('leading-film');
       const photo = media.querySelector('.detail-cover');
-      const player = first.querySelector('video');
       const fit = () => {
         const coverRatio = photo.naturalWidth / photo.naturalHeight || Number(photo.getAttribute('width')) / Number(photo.getAttribute('height')) || 1.5;
         const filmRatio = (player.videoWidth || player.width) / (player.videoHeight || player.height) || 16/9;

@@ -78,6 +78,10 @@ h2 { font-size: var(--heading-section); }
 }
 .leading-film .detail-cover { grid-area: cover; width: 100%; margin: 0; }
 #resort-detail .leading-film figure { grid-area: film; margin: 0; }
+.film-frame { position: relative; width: fit-content; max-width: 100%; }
+.leading-film .film-frame { width: 100%; }
+.play-film { position: absolute; z-index: 1; inset: 45% auto auto 50%; transform: translate(-50%,-50%); white-space: nowrap; }
+.play-film::before { content: ''; margin-inline-end: .3em; border-block: .35em solid transparent; border-inline-start: .55em solid currentColor; }
 #resort-detail .leading-film video { width: 100%; }
 #resort-detail video[width="1080"][height="1920"] { aspect-ratio: 9 / 16; object-fit: contain; }
 .detail-body { max-width: 64ch; font: 400 var(--text-body)/1.75 var(--font-reading); overflow-wrap: anywhere; }
