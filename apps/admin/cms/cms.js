@@ -538,6 +538,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     bookPreview = createBookPreview({
       name, lang: contentLang, draft: editing.draft, localUrl: () => uploads.get('image')?.url,
       hasRetreat: records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published),
+      previewRequestForms: preview ? layouts.get('book')?.previewRequestForms : undefined,
       imageUrl:layouts.get('book')?.imageUrl, device, chooseDevice(value) { device = value; }
     });
     return bookPreview.root;

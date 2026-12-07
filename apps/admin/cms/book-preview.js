@@ -5,7 +5,7 @@ import { coverSources } from './cms-fields.js';
 import { publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 
-export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice, imageUrl }) {
+export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice, imageUrl, previewRequestForms }) {
   const root = el('section', undefined, 'book-preview');
   const controls = el('div', undefined, 'languages book-devices');
   const heading = el('h2', name('bookPreview'));
@@ -39,6 +39,7 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
     });
     for (const slot of page.querySelectorAll('template[data-book-native]')) slot.replaceWith(native[slot.dataset.bookNative]);
     publicPreviewLinks(page);
+    void previewRequestForms?.(page, lang);
   }
   screen.append(page);
   root.append(heading, controls, viewport);

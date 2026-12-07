@@ -29,8 +29,8 @@ export function renderPageBlock(block, lang, { imageUrl = path => path, lazy = f
     case 'request-form': {
       if (!validModuleKey(block.moduleKey)) return '';
       if (preview) {
-        content = escape(lang === 'it' ? 'Modulo di richiesta' : 'Request form') + ' · ' + escape(block.moduleKey);
-        break;
+        const label = lang === 'it' ? 'Modulo di richiesta' : 'Request form';
+        return `<div class="${classes}" data-block-id="${escape(block.id)}" data-preview-module="${escape(block.moduleKey)}">${label} · ${escape(block.moduleKey)}</div>`;
       }
       return `<alchimie-request-form class="${classes}" data-layout="${escape(layout)}" lang="${lang}" data-block-id="${escape(block.id)}" data-module-key="${escape(block.moduleKey)}" hidden></alchimie-request-form>`;
     }

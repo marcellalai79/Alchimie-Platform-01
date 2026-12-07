@@ -14,6 +14,7 @@ import { byId, element } from './dom.js';
 import { withActionIcon } from './action-icon.js';
 import { translate } from './i18n.js';
 import { installFieldHelp } from './field-help.js';
+import { installHelpReader } from './help.js';
 
 const login = byId('login');
 const passwordForm = byId('set-password');
@@ -574,3 +575,4 @@ async function init() {
 }
 void init();
 installFieldHelp(byId('main'));
+installHelpReader(byId('help-panel'));

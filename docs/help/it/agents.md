@@ -15,7 +15,11 @@ Usa la sessione autorizzata nella scheda corrente del pannello. Se devi accedere
 
 Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su ciascun blocco. Due blocchi consecutivi con `gridSpan` pari a 6 occupano una riga. Imposta `newRow` a `true` per iniziare una nuova riga. Entrambi i campi sono facoltativi e condivisi tra EN e IT. In loro assenza valgono la larghezza 12 e il ritorno a capo automatico. Controlla l’anteprima su schermo largo e stretto prima di pubblicare.
 
-Per esercitarti, apri **Pagina di prova del CMS** (`page`, `cms-practice-page`). Il blocco `request-form` punta alla bozza `cms-practice-form`. Usa l’azione `draft` per salvare gli esercizi. Verifica le modifiche rileggendo le due bozze con le RPC amministrative.
+## Esercizio – Verificare una pagina con colonne e modulo
+
+1. Leggi la **Pagina di prova del CMS** con `admin_list_cms_items()`. Cerca `kind = page` e `item_key = cms-practice-page`. In `draft.blocks`, la foto `water-photo` e la citazione `editing-note` hanno in origine lo stesso `parentId`, `practice-intro`, e una larghezza di 6 colonne ciascuna. Annota l’assetto attuale della bozza condivisa prima di fare confronti.
+2. Nella stessa bozza cerca `practice-request`. Leggi il suo `moduleKey` e trova la riga corrispondente in `admin_list_request_modules()`. La pagina iniziale dell’esercizio usa `cms-practice-form`. Confronta il titolo e le opzioni EN/IT della bozza con quanto appare nel blocco in **Anteprima della pagina**.
+3. Controlla la riga della foto su computer e su cellulare, poi prova il modulo con un indirizzo fittizio e **Simula invio**. Registra la lingua, la larghezza scelta e il risultato visibile. Per questo controllo sono sufficienti le letture e l’anteprima. Se è richiesta anche una modifica, salva con l’azione `draft` e verifica il documento rileggendolo.
 
 ## Pubblicare il contenuto richiesto
 
@@ -29,11 +33,15 @@ Aggiorna [Versioni](https://back.alchimiejourney.com/#versions). Il controllo de
 
 ## Riutilizzare i media editoriali
 
+Leggi i campi tecnici facoltativi restituiti da `admin_list_media_assets`. `width_px` e `height_px` sono le dimensioni in pixel di foto e video, `duration_seconds` è la durata di video e audio e `size_bytes` è il peso in byte. Un valore mancante indica un dato sconosciuto. Il pannello può ricavare le misure anche da un file già presente. Invia alla RPC di modifica soltanto i metadati editoriali previsti.
+
 In [Biblioteca multimediale](https://back.alchimiejourney.com/#media), usa `admin_list_media_assets` con `archive_filter: active`. Identifica il file tramite `kind` e `path`. Usa `sort_order` con `title-asc`, `name-desc`, `largest` o `newest` per ordinare prima di paginare. Per modificare titolo e testo alternativo usa `admin_save_media_asset` con entrambe le traduzioni, la revisione appena letta e l’azione `save`. Gestisci un conflitto rileggendo la scheda. Le azioni `archive` e `restore` cambiano la disponibilità nei selettori. Il file conserva il proprio indirizzo.
 
 Nel documento del modulo, `media` è un elenco facoltativo di massimo 12 allegati ordinati. Ogni voce contiene `kind`, `url`, `en.label` e `it.label`. Per pubblicare, fornisci un indirizzo valido ed entrambe le etichette. I moduli precedenti possono omettere il campo. Conserva gli allegati quando aggiorni le domande.
 
 ## Gestire moduli di richiesta e risposte di cortesia
+
+Per verificare le etichette, gli allegati e la validazione usa **Anteprima** dal modulo o dalla pagina. La prova usa la bozza, conserva le risposte nella vista aperta e simula la conferma. Non crea richieste nella casella di posta e non attiva email di cortesia.
 
 1. Nel **CMS editoriale**, apri [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules) o chiama `admin_list_request_modules()`. Usa `admin_save_request_module(module_key, expected_revision, document, action)` con `draft`, `publish` o `unpublish`. Conserva gli ID di campi e opzioni. Crea o modifica i modelli in [Risposte di cortesia](https://back.alchimiejourney.com/#courtesy). Nell’editor del modulo scegli un modello per ciascuna lingua che deve ricevere una risposta.
 2. Inserisci il modulo pubblicato in un blocco `request-form` usando `moduleKey`. Dopo la pubblicazione del blocco, il modulo compare quando Hosting aggiorna il sito. Il modulo carica `public_request_module(module_key)` durante la visita. La ripubblicazione o il ritiro del modulo riguarda tutte le pagine che lo usano.

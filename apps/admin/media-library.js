@@ -1,6 +1,7 @@
 import { rpc, publicMedia, publicPhotoUrl, storagePhotoUrl } from './api.js';
 import { button, element as el, field, select } from './dom.js';
 import { safeMediaUrl } from './rich-text.mjs';
+import { propertiesFromElement, readMediaProperties } from './media-properties.js';
 
 const pageSize = 12;
 const sortLabels = {
@@ -21,6 +22,109 @@ export function mediaAssetUrl(item) {
     if (url.origin === new URL(publicMedia).origin && /^\/(?:assets|media)\//.test(url.pathname)) return url.href;
   }
   return item.kind === 'external' ? safeMediaUrl(item.path) : null;
+}
+
+function durationLabel(seconds, lang) {
+  const total = Math.round(seconds);
+  if (seconds < 1) return {clock:'< 1 s', spoken:lang === 'it' ? 'Meno di un secondo' : 'Less than one second'};
+  const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60];
+  const clock = (parts[0] ? parts : parts.slice(1)).map((n,i) => i ? String(n).padStart(2,'0') : n).join(':');
+  const units = ['hour','minute','second'];
+  const spoken = parts.flatMap((n,i) => n ? new Intl.NumberFormat(lang,{style:'unit',unit:units[i],unitDisplay:'long'}).format(n) : []).join(' ');
+  return {clock,spoken};
+}
+
+// Keep technical details outside the editable EN/IT metadata. A thumbnail or
+// player already present on screen can supply missing facts without a second request.
+export function mediaMeasurements(item, {t, preview, url, signal, offerExternalRead = false}) {
+  const facts = el('span',undefined,'media-measurements');
+  const type = item.media_type;
+  const image = type === 'image', video = type === 'video', timed = video || type === 'audio';
+  const language = document.documentElement.lang === 'it' ? 'it' : 'en';
+  const canProbe = timed && item.kind !== 'external' && url;
+  const manualProbe = offerExternalRead && timed && item.kind === 'external' && url;
+  let attempted = false;
+  let reading = Boolean(preview || canProbe);
+  function line(label, value, spoken) {
+    const text = el('small',t(label) + ' ');
+    const valueNode = el('span',value);
+    if (spoken) {
+      valueNode.setAttribute('aria-hidden','true');
+      text.append(valueNode,el('span',spoken,'sr'));
+    } else text.append(valueNode);
+    facts.append(text);
+  }
+  const hasDimensions = () => Number.isInteger(item.width_px) && item.width_px > 0 && Number.isInteger(item.height_px) && item.height_px > 0;
+  const hasDuration = () => Number.isFinite(item.duration_seconds) && item.duration_seconds > 0;
+  function draw() {
+    facts.replaceChildren();
+    if ((image || video) && hasDimensions()) {
+      line('mediaDimensions',item.width_px + ' × ' + item.height_px + ' px',t('mediaPixelDimensions',{width:item.width_px,height:item.height_px}));
+    } else if (image) facts.append(el('small',t(reading ? 'mediaReadingDimensions' : 'mediaDimensionsUnknown')));
+    if (timed && hasDuration()) {
+      const {clock,spoken} = durationLabel(item.duration_seconds,language);
+      line('mediaDuration',clock,spoken);
+    } else if (timed) {
+      const state = reading ? 'mediaReadingDuration' : manualProbe && !attempted ? 'mediaDurationUnchecked' : 'mediaDurationUnknown';
+      facts.append(el('small',t(state)));
+    }
+    if (Number.isFinite(item.size_bytes) && item.size_bytes >= 0) {
+      const bytes = item.size_bytes;
+      const [unit, divisor] = bytes < 1000 ? ['byte',1] : bytes < 1000000 ? ['kilobyte',1000] : ['megabyte',1000000];
+      line('mediaFileWeight',new Intl.NumberFormat(language,{style:'unit',unit,maximumFractionDigits:2}).format(bytes/divisor));
+    }
+    facts.hidden = !facts.childElementCount;
+  }
+  function apply(values) {
+    if (signal.aborted) return;
+    reading = false;
+    if (!hasDimensions() && Number.isInteger(values?.width_px) && values.width_px > 0 && Number.isInteger(values.height_px) && values.height_px > 0) {
+      item.width_px = values.width_px;
+      item.height_px = values.height_px;
+    }
+    if (!hasDuration() && Number.isFinite(values?.duration_seconds) && values.duration_seconds > 0) item.duration_seconds = values.duration_seconds;
+    draw();
+  }
+  draw();
+  const missingDimensions = (image || video) && !hasDimensions();
+  const missingDuration = timed && !hasDuration();
+  if (!missingDimensions && !missingDuration) return facts;
+  if (manualProbe) {
+    const group = el('div',undefined,'media-external-properties');
+    facts.setAttribute('role','status');
+    facts.setAttribute('aria-atomic','true');
+    const check = button(t('mediaReadProperties'), async () => {
+      if (reading || signal.aborted) return;
+      reading = attempted = true;
+      check.setAttribute('aria-disabled','true');
+      draw();
+      const values = await readMediaProperties(url,type,{version:item.updated_at || item.revision,allowExternal:true,signal});
+      apply(values);
+      check.removeAttribute('aria-disabled');
+    },'quiet');
+    group.append(facts,check);
+    return group;
+  }
+  if (preview) {
+    const measure = () => apply(propertiesFromElement(preview,type));
+    preview.addEventListener(image ? 'load' : 'loadedmetadata',measure,{once:true,signal});
+    preview.addEventListener('error',() => apply(null),{once:true,signal});
+    if (timed) preview.addEventListener('durationchange',measure,{signal});
+    if (image ? preview.complete : (preview.readyState >= 1 || preview.error)) measure();
+  } else if (canProbe) {
+    const measure = () => {
+      void readMediaProperties(url,type,{version:item.updated_at || item.revision,signal}).then(apply);
+    };
+    if (typeof IntersectionObserver === 'undefined') measure();
+    else {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); measure(); }
+      });
+      observer.observe(facts);
+      signal.addEventListener('abort',() => observer.disconnect(),{once:true});
+    }
+  }
+  return facts;
 }
 
 export function createMediaChooser({ t, language, choose, label, type = 'all', editorialOnly = false }) {
@@ -75,10 +179,11 @@ export function createMediaLibrary({ t, choose, language, editorialOnly = false,
   const selection = el('p', '', 'meta');
   selection.setAttribute('role', 'status');
   root.append(fields, status, grid, nav, selection);
-  let offset = 0, generation = 0, timer, selected, active = false;
+  let offset = 0, generation = 0, timer, selected, active = false, measurements;
 
   function load(delay = 0) {
     clearTimeout(timer);
+    measurements?.abort();
     const request = ++generation;
     if (!active) return;
     grid.replaceChildren();
@@ -94,6 +199,7 @@ export function createMediaLibrary({ t, choose, language, editorialOnly = false,
         });
         if (request !== generation || !root.isConnected) return;
         if (!Array.isArray(page)) throw new Error('requestFailed');
+        measurements = new AbortController();
         for (const item of page.slice(0,pageSize)) {
           const url = mediaAssetUrl(item);
           if (!url) continue;
@@ -101,17 +207,19 @@ export function createMediaLibrary({ t, choose, language, editorialOnly = false,
           tile.type = 'button';
           tile.setAttribute('aria-pressed', String(url === selected?.url));
           const title = item[lang]?.title || item.name;
+          const previewUrl = item.kind === 'storage' ? storagePhotoUrl(item.path) : url;
           if (item.media_type === 'image') {
             const img = el('img');
             img.alt = '';
             img.loading = 'lazy';
             img.decoding = 'async';
             img.referrerPolicy = 'no-referrer';
-            img.src = item.kind === 'storage' ? storagePhotoUrl(item.path) : url;
+            img.src = previewUrl;
             tile.append(img);
           } else tile.append(el('small', item.mime_type || item.name));
           tile.append(el('span', title));
           if (item.name && item.name !== title) tile.append(el('small', item.name));
+          tile.append(mediaMeasurements(item,{t,preview:tile.querySelector('img'),url:previewUrl,signal:measurements.signal}));
           tile.title = item.path;
           tile.addEventListener('click', () => {
             for (const btn of grid.children) btn.setAttribute('aria-pressed', String(btn === tile));

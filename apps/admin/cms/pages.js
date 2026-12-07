@@ -10,6 +10,7 @@ import { templateSections, templateBlocks, templateBlockKey } from '../template-
 import { blockTree, moveBlock, subtreeIds } from '../block-tree.mjs';
 import { coverSources, fieldName, slug } from './cms-fields.js';
 import { blockStatus, publishedLayout } from './block-state.mjs';
+import { createRequestFormPreview } from './request-form-preview.js';
 
 const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
 const fields = { text:['body'], image:['alt','caption'], 'image-text':['alt','caption','body'], quote:['body','attribution'], button:['label','href'], 'request-form':[] };
@@ -147,6 +148,45 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     return field(label, input);
   }
 
+  function loadModules() {
+    moduleList ??= rpc('admin_list_request_modules').then(rows => {
+      if (!Array.isArray(rows)) throw new Error('requestFailed');
+      return rows;
+    }).catch(error => { moduleList = undefined; throw error; });
+    return moduleList;
+  }
+
+  async function previewRequestForms(canvas, lang) {
+    const slots = [...canvas.querySelectorAll('[data-preview-module]')];
+    if (!slots.length) return;
+    try {
+      const modules = await loadModules();
+      for (const slot of slots) {
+        if (disposed || !slot.isConnected) continue;
+        const key = slot.dataset.previewModule;
+        const item = modules.find(row => row.module_key === key);
+        if (!item?.draft) {
+          slot.textContent = t('formPreviewMissing', {key});
+          continue;
+        }
+        const form = createRequestFormPreview(item.draft, lang);
+        form.classList.add('page-block');
+        form.dataset.blockId = slot.dataset.blockId;
+        slot.replaceWith(form);
+      }
+    } catch (error) {
+      if (disposed || !canvas.isConnected) return;
+      if (error.status === 401 || error.status === 403) { handleError(error); return; }
+      for (const slot of slots) {
+        const retry = actionButton(t('retry'), 'refresh', () => {
+          retry.disabled = true;
+          void previewRequestForms(canvas, lang);
+        });
+        slot.replaceChildren(el('p',t('formPreviewLoadError')), retry);
+      }
+    }
+  }
+
   function modulePicker(block, changed) {
     const wrap = el('div', undefined, 'page-module-picker');
     const selector = choice('moduleKey', [], '');
@@ -164,8 +204,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       retry.hidden = true; selector.disabled = true;
       status.textContent = t('loading');
       try {
-        moduleList ??= rpc('admin_list_request_modules').catch(error => { moduleList = undefined; throw error; });
-        const rows = await moduleList;
+        const rows = await loadModules();
         if (disposed) return;
         const options = [['',t('pageModuleChoose')]];
         for (const row of rows) {
@@ -797,6 +836,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       if (fallback) img.addEventListener('error', () => { img.src = fallback; }, {once:true});
     }
     publicPreviewLinks(canvas);
+    void previewRequestForms(canvas, lang);
     const viewport = createPreviewViewport(canvas,'book-viewport',displayName('bookPreview'));
     function switchDevice(id) {
       device = id;
@@ -821,7 +861,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       for (const lang of locales) block[lang].href = safeRichHref(block[lang].href);
     }
   }
-  return {edit,preview,showIssue,preparePublication,settle,
+  return {edit,preview,previewRequestForms,showIssue,preparePublication,settle,
     focusBlock(id) { structure?.show(id)?.focus(); },
     composition(form) {
       currentForm = form; uploadState = new Map();

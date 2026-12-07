@@ -1,4 +1,6 @@
 (() => {
+  const previewOnly = document.currentScript?.hasAttribute('data-preview-only');
+  const website = 'https://alchimiejourney.com';
   const language = {
     en: {
       name: 'Name', email: 'Email', optional: 'optional', choose: 'Choose an option',
@@ -9,6 +11,9 @@
       changed: 'The form has changed. Please review your answers and send it again.',
       unavailable: 'This form is no longer available.', emailErr: 'Enter a valid email address.',
       consentErr: 'Please confirm that we can contact you.', required: 'Please complete this field.',
+      previewInfo: 'Test this form locally with sample answers.', previewSend: 'Simulate submission',
+      previewAccepted: 'Simulation complete. Your sample answers stayed in this preview.', previewAgain: 'Try the form again',
+      previewTitle: 'Untitled form', previewField: 'Field', previewOption: 'Option', previewMedia: 'Attachment',
     },
     it: {
       name: 'Nome', email: 'Email', optional: 'facoltativo', choose: 'Seleziona un’opzione',
@@ -19,6 +24,9 @@
       changed: 'Il modulo è cambiato. Controlla le tue risposte e invialo di nuovo.',
       unavailable: 'Questo modulo non è più disponibile.', emailErr: 'Inserisci un indirizzo email valido.',
       consentErr: 'Conferma il consenso per essere contattato.', required: 'Completa questo campo.',
+      previewInfo: 'Prova il modulo in questa anteprima con dati di esempio.', previewSend: 'Simula invio',
+      previewAccepted: 'Simulazione completata. I dati di prova sono rimasti in questa anteprima.', previewAgain: 'Prova di nuovo',
+      previewTitle: 'Modulo senza titolo', previewField: 'Campo', previewOption: 'Opzione', previewMedia: 'Allegato',
     },
   };
   // DC may replace a first-paint block when it mounts. Keep its draft in this page only.
@@ -43,15 +51,51 @@
   };
   const redraw = state => state.views.forEach(view => view.render());
 
-  function formMedia(item, lang) {
+  function previewDocument(doc, lang) {
+    const copy = language[lang];
+    const text = value => typeof value === 'string' ? value.trim() : '';
+    const items = (value,count) => Array.isArray(value) ? value.slice(0,count) : [];
+    function stableId(id, index, seen) {
+      if (typeof id !== 'string' || id.length > 96 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || seen.has(id)) return 'preview:'+index;
+      seen.add(id);
+      return id;
+    }
+    const fields = new Set();
+    return {
+      [lang]: {title:text(doc?.[lang]?.title) || copy.previewTitle,description:text(doc?.[lang]?.description)},
+      fields:items(doc?.fields,50).map((field,index) => {
+        const options = new Set();
+        return {
+          type:['text','textarea','select','checkbox'].includes(field?.type) ? field.type : 'text',
+          id:stableId(field?.id,index,fields), required:field?.required === true,
+          [lang]:{label:text(field?.[lang]?.label) || copy.previewField+' '+(index+1)},
+          options:items(field?.options,50).map((item,i) => ({
+            id:stableId(item?.id,i,options), [lang]:text(item?.[lang]) || copy.previewOption+' '+(i+1)
+          }))
+        };
+      }),
+      media:items(doc?.media,12).map((item,i) => ({
+        kind:item?.kind, url:item?.url, [lang]:{label:text(item?.[lang]?.label) || copy.previewMedia+' '+(i+1)}
+      }))
+    };
+  }
+
+  function formMedia(item, lang, preview) {
     const label = item?.[lang]?.label;
     if (typeof label !== 'string' || !label.trim() || typeof item.url !== 'string' ||
         !['image','audio','video','document'].includes(item.kind)) return null;
-    const local = /^\/(?:assets|media)\//.test(item.url);
-    if ((!local && !/^https:\/\//i.test(item.url)) || /[\s\\]/.test(item.url)) return null;
     let url;
-    try { url = new URL(item.url, location.origin); } catch { return null; }
-    if (url.username || url.password || (local && !/^\/(?:assets|media)\//.test(url.pathname))) return null;
+    try {
+      const address = preview?.resolveMedia ? preview.resolveMedia(item) : item.url;
+      if (typeof address !== 'string' || /[\s\\]/.test(address)) return null;
+      const local = /^\/(?:assets|media)\//.test(address);
+      url = new URL(address, preview ? website : location.origin);
+      const storage = preview && window.AlchimieConfig?.supabaseUrl && url.origin === new URL(window.AlchimieConfig.supabaseUrl).origin &&
+        url.pathname.startsWith('/storage/v1/object/public/web-media/');
+      const localStorage = storage && url.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+      if ((!local && !/^https:\/\//i.test(address) && !localStorage) || url.username || url.password ||
+          (local && !/^\/(?:assets|media)\//.test(url.pathname))) return null;
+    } catch { return null; }
 
     if (item.kind === 'image') {
       const image = element('img');
@@ -122,7 +166,23 @@
   }
 
   class RequestForm extends HTMLElement {
+    setPreview(doc, lang, {resolveMedia} = {}) {
+      this.state?.views.delete(this);
+      this.lang = lang === 'it' ? 'it' : 'en';
+      this.copy = language[this.lang];
+      this.classList.add('page-request-form');
+      this.state = {lang:this.lang, preview:{resolveMedia}, status:'ready', draft:new Map(), views:new Set(),
+        definition:{document:previewDocument(doc,this.lang)}};
+      if (this.isConnected) this.connectedCallback();
+    }
+
     connectedCallback() {
+      if (this.state?.preview) {
+        this.state.views.add(this);
+        this.render();
+        return;
+      }
+      if (previewOnly) { this.hidden = true; return; }
       const key = this.dataset.moduleKey;
       const lang = this.lang;
       if (!key || !Object.hasOwn(language, lang)) return;
@@ -145,10 +205,20 @@
       this.hidden = state.status === 'new' || state.status === 'hidden';
       if (this.hidden) return;
       if (state.status !== 'ready') {
-        const notice = element('p', copy[state.status]);
+        const notice = element('p', copy[state.preview && state.status === 'accepted' ? 'previewAccepted' : state.status]);
         notice.setAttribute('role', state.status === 'accepted' ? 'status' : 'alert');
         notice.tabIndex = -1;
         this.append(notice);
+        if (state.preview && state.status === 'accepted') {
+          const again = button(copy.previewAgain);
+          again.addEventListener('click', () => {
+            state.status = 'ready';
+            this.render();
+            this.querySelector('input')?.focus();
+          });
+          this.append(again);
+          return;
+        }
         if (state.status === 'loadError') {
           const retry = button(copy.retry);
           retry.addEventListener('click', () => { retry.disabled = true; refresh(state, Boolean(state.message === 'changed')); });
@@ -163,8 +233,9 @@
       const heading = element('h2', info.title);
       this.append(heading);
       if (info.description) this.append(element('p', info.description));
+      if (state.preview) this.append(element('p',copy.previewInfo));
       if (Array.isArray(definition.media)) {
-        const attachments = definition.media.map(item => formMedia(item, state.lang)).filter(Boolean);
+        const attachments = definition.media.map(item => formMedia(item, state.lang, state.preview)).filter(Boolean);
         if (attachments.length) {
           const media = element('div');
           media.className = 'request-media';
@@ -174,7 +245,8 @@
       }
       const form = element('form');
       form.noValidate = true;
-      form.method = 'post';
+      form.method = state.preview ? 'dialog' : 'post';
+      if (state.preview) form.autocomplete = 'off';
       form.setAttribute('aria-label', info.title);
       form.setAttribute('aria-busy', String(Boolean(state.sending)));
       const controls = new Map();
@@ -187,7 +259,7 @@
         control.disabled = Boolean(state.sending);
         if (control.tagName === 'INPUT') control.type = type;
         if (type !== 'checkbox') control.className = 'brand-field';
-        if (name === 'email' || name === 'name') control.autocomplete = name;
+        if (!state.preview && (name === 'email' || name === 'name')) control.autocomplete = name;
         if (type === 'text' || type === 'email' || type === 'textarea') {
           control.maxLength = { email: 254, name: 160 }[name] || (type === 'textarea' ? 4000 : 500);
         }
@@ -213,12 +285,14 @@
         addField('field-' + field.id, field.type, field[state.lang].label, field.required, field.options);
       }
       addField('consent', 'checkbox', copy.consent, true);
-      const privacy = link(copy.privacy, state.lang === 'it' ? '/legal/it/#privacy' : '/legal/#privacy');
+      const policy = state.lang === 'it' ? '/legal/it/#privacy' : '/legal/#privacy';
+      const privacy = link(copy.privacy, state.preview ? website+policy : policy);
+      if (state.preview) { privacy.target = '_blank'; privacy.rel = 'noopener noreferrer'; }
       const status = element('p', copy[state.message]);
       status.setAttribute('role', 'alert');
       status.tabIndex = -1;
       if (state.message === 'deliveryErr') status.append(' ', link(copy.contact, 'mailto:info@alchimiejourney.com'));
-      const send = button(state.sending ? copy.sending : copy.send, 'submit');
+      const send = button(state.preview ? copy.previewSend : state.sending ? copy.sending : copy.send, 'submit');
       send.disabled = Boolean(state.sending);
       form.append(privacy, status, send);
       const remember = control => {
@@ -228,10 +302,13 @@
         state.draft.set(control.name, { type, value: type === 'checkbox' ? control.checked : control.value });
         control.removeAttribute('aria-invalid');
       };
-      form.addEventListener('input', event => remember(event.target));
-      form.addEventListener('change', event => remember(event.target));
+      for (const type of ['input','change']) form.addEventListener(type, event => {
+        if (state.preview) event.stopPropagation();
+        remember(event.target);
+      });
       form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (state.preview) event.stopPropagation();
         if (state.sending) return;
         const answers = Object.create(null);
         for (const [name, { control, type }] of controls) {
@@ -245,6 +322,13 @@
             return;
           }
           if (name.startsWith('field-') && (value !== '' || type === 'checkbox')) answers[name.slice(6)] = value;
+        }
+        if (state.preview) {
+          state.status = 'accepted';
+          state.draft.clear();
+          this.render();
+          this.querySelector('[role="status"]').focus();
+          return;
         }
         const fields = { moduleKey: state.key, moduleRevision: state.definition.revision, lang: state.lang, answers,
           name: controls.get('name').control.value, email: controls.get('email').control.value, consent: controls.get('consent').control.checked };

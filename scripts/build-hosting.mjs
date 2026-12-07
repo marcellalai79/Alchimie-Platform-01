@@ -216,18 +216,19 @@ async function buildPublic(staging, config) {
 async function buildAdmin(staging) {
   const modules = [
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'action-icon.js', 'rich-editor.js', 'text-selection.js', 'preview-devices.js',
-    'field-help.js', 'field-help-operations.js', 'mail/field-help.js',
+    'field-help.js', 'field-help-operations.js', 'mail/field-help.js', 'help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
     'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js', 'cms/pages.js',
-    'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
+    'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
-    'mail/email-editor.js', 'mail/email-layout.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js', 'media-formats.mjs', 'cms/media.js',
+    'mail/email-editor.js', 'mail/email-layout.js', 'mail/editor-i18n.js', 'mail/email-editor.css', 'media-library.js', 'media-formats.mjs', 'media-properties.js', 'cms/media.js',
   ];
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
   await buildAdminHelp(staging, join(root, 'docs/help'));
+  await copyAsset(staging, 'request-modules.js', join(web, 'forms/request-modules.js'));
   await copyAsset(staging, 'cms-tree.mjs', 'supabase/functions/_shared/cms-tree.mjs');
   await copyAsset(staging, 'block-tree.mjs', 'supabase/functions/_shared/block-tree.mjs');
   await copyAsset(staging, 'page-links.mjs', 'supabase/functions/_shared/page-links.mjs');

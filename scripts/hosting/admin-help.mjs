@@ -33,7 +33,7 @@ const fence = /^ {0,3}(`{3,})[^`]*$/;
 const startsImage = /^ {0,3}!\[/;
 const isNewBlock = line => heading.test(line) || listItem.test(line) || fence.test(line) || startsImage.test(line);
 
-function markdownBlocks(source, routes) {
+function markdownBlocks(source, routes, lang) {
   const lines = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
@@ -56,18 +56,22 @@ function markdownBlocks(source, routes) {
       const alt = image?.[1].replace(/\\([\\\[\]])/g, '$1').trim();
       const file = image?.[2].startsWith(imageUrl) ? image[2].slice(imageUrl.length) : '';
       if (!alt || !imageName.test(file)) throw new Error('Invalid help image or missing alternative text');
-      blocks.push({tag:'figure', image:file, content:'<img src="/help/images/' + file + '" alt="' +
-        escape(alt) + '" loading="lazy" decoding="async">'});
+      const path = '/help/images/' + file;
+      const enlarge = lang === 'it' ? 'Ingrandisci immagine' : 'Enlarge image';
+      blocks.push({tag:'figure', image:file, content:'<a class="help-image-link" href="' + path +
+        '" target="_blank" rel="noopener noreferrer"><img src="' + path + '" alt="' + escape(alt) +
+        '" loading="lazy" decoding="async"><span>' + enlarge + '</span></a>'});
       continue;
     }
     const title = line.match(heading);
     if (title) {
-      blocks.push({tag:'h' + title[1].length, content:inline(title[2].trim(), routes)});
+      blocks.push({tag:'h' + title[1].length, content:inline(title[2].trim(), routes), tutorial:/^Tutorial\s*[–—-]\s+/i.test(title[2])});
       continue;
     }
     let item = line.match(listItem);
     if (item) {
       const ordered = Boolean(item[1]);
+      const start = ordered ? Number(item[1]) : 1;
       const items = [];
       while (item) {
         const parts = [item[2].trim()];
@@ -77,7 +81,7 @@ function markdownBlocks(source, routes) {
         if (!item || Boolean(item[1]) !== ordered) break;
         i++;
       }
-      blocks.push({tag:ordered ? 'ol' : 'ul', content:items.join('\n')});
+      blocks.push({tag:ordered ? 'ol' : 'ul', start, content:items.join('\n')});
       continue;
     }
     const parts = [line.trim()];
@@ -88,24 +92,32 @@ function markdownBlocks(source, routes) {
 }
 
 function guideArticle(source, lang, audience, routes) {
-  const [title, intro, ...body] = markdownBlocks(source, routes);
+  const [title, intro, ...body] = markdownBlocks(source, routes, lang);
   if (title?.tag !== 'h1' || intro?.tag !== 'p' || body[0]?.tag !== 'h2') {
     throw new Error('Expected a title, an introduction and topics in ' + lang + '/' + audience + '.md');
   }
   const topics = [];
   for (const block of body) {
-    if (block.tag === 'h2') topics.push({title:block.content, parts:[]});
+    if (block.tag === 'h2') topics.push({title:block.content, tutorial:block.tutorial, parts:[]});
     else if (block.tag === 'h1') throw new Error('Unexpected second title in ' + lang + '/' + audience + '.md');
-    else topics.at(-1).parts.push('<' + block.tag + '>' + block.content + '</' + block.tag + '>');
+    else {
+      const start = block.tag === 'ol' && block.start !== 1 ? ' start="' + block.start + '"' : '';
+      topics.at(-1).parts.push('<' + block.tag + start + '>' + block.content + '</' + block.tag + '>');
+    }
   }
   const download = lang === 'it' ? 'Scarica la guida in Markdown' : 'Download guide as Markdown';
+  const topicGroup = 'help-topics-' + lang + '-' + audience;
+  const filter = audience === 'people' && topics.some(topic => topic.tutorial) ?
+    '<label class="help-tutorial-filter"><input type="checkbox" aria-controls="' + topicGroup + '">' +
+    (lang === 'it' ? 'Mostra solo i tutorial' : 'Show tutorials only') + '</label>' : '';
   const article = `<article lang="${lang}" data-help-guide="${audience}" hidden>
 <header class="help-header"><h1 tabindex="-1">${title.content}</h1>
 <a href="/help/${lang}/${audience}.md" download>${download}</a></header>
 <p class="help-intro">${intro.content}</p>
-${topics.map((topic, index) => `<details class="help-topic"${index === 0 ? ' open' : ''}><summary>${topic.title}</summary>
+${filter}<div class="help-topics" id="${topicGroup}">
+${topics.map((topic, index) => `<details class="help-topic"${topic.tutorial ? ' data-tutorial' : ''}${index === 0 ? ' open' : ''}><summary><h2>${topic.title}</h2></summary>
 <div class="help-topic-body">${topic.parts.join('\n')}</div></details>`).join('\n')}
-</article>`;
+</div></article>`;
   return {article, images:body.filter(block => block.image).map(block => block.image)};
 }
 

@@ -38,7 +38,7 @@ test('page markup shares draft layout, validates photos and supplies a local act
   assert.match(renderPageContent(doc, 'it'), /href="\/offers\/\?lang=it"/);
 });
 
-test('a request block exposes only its published lookup key and its admin preview is inert', async () => {
+test('a request block uses a public lookup on the site and a draft placeholder in admin', async () => {
   const { renderPageBlocks } = await import('../supabase/functions/_shared/page-blocks.mjs');
   const block = {id:'stay', type:'request-form', moduleKey:'retreat-visit', en:{}, it:{}};
   for (const lang of ['en','it']) {
@@ -47,6 +47,7 @@ test('a request block exposes only its published lookup key and its admin previe
     assert.ok(markup.includes(`lang="${lang}" data-block-id="stay" data-module-key="retreat-visit" hidden`));
     assert.doesNotMatch(markup, /<form|<input/);
     const preview = renderPageBlocks([block], lang, {preview:true});
+    assert.ok(preview.includes('data-preview-module="retreat-visit"'));
     assert.ok(preview.includes(lang === 'it' ? 'Modulo di richiesta · retreat-visit' : 'Request form · retreat-visit'));
     assert.doesNotMatch(preview, /alchimie-request-form|<form|<input/);
   }

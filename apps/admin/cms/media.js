@@ -1,7 +1,7 @@
 import { mediaAccept, publicMedia, rpc, storagePhotoUrl, uploadMedia } from '../api.js';
 import { button, element as el, field, secondary, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
-import { mediaAssetUrl, mediaSortControl } from '../media-library.js';
+import { mediaAssetUrl, mediaMeasurements, mediaSortControl } from '../media-library.js';
 
 const pageSize = 12;
 const primary = 'primary brand-button';
@@ -48,21 +48,16 @@ function copyMetadata(row) {
 
 export function createMediaManager(root, { t, language, feedback, handleError }) {
   let view, query, search, offset, rows, hasNext, listedLanguage, loading, listFailed, epoch;
-  let row, metadata, job, busy, notice, errorNotice;
+  let row, metadata, job, busy, notice, errorNotice, measurements;
   const word = key => labels[key]?.[language() === 'it' ? 1 : 0] ?? t(key);
   const title = item => item[language()]?.title || item.name || item.path;
   const updated = item => item.updated_at ? new Intl.DateTimeFormat(language(), {dateStyle:'medium',timeStyle:'short'}).format(new Date(item.updated_at)) : '';
-  function fileSize(item) {
-    if (!Number.isFinite(item.size_bytes)) return '';
-    const bytes = item.size_bytes;
-    const [unit, divisor] = bytes < 1000 ? ['byte',1] : bytes < 1000000 ? ['kilobyte',1000] : ['megabyte',1000000];
-    return new Intl.NumberFormat(language(), {style:'unit',unit,maximumFractionDigits:2}).format(bytes/divisor);
-  }
   const dirty = () => view === 'upload' ? Boolean(job) : view === 'details' && JSON.stringify(metadata) !== JSON.stringify(copyMetadata(row));
   const canLeave = () => !busy && (!dirty() || window.confirm(t('confirmDiscard')));
   const control = (key, icon, click, style) => withActionIcon(button(word(key),click,style),icon);
 
   function reset() {
+    measurements?.abort();
     epoch = (epoch || 0) + 1;
     view = 'list';
     query = filters();
@@ -282,21 +277,22 @@ export function createMediaManager(root, { t, language, feedback, handleError })
       const tile = el('button',undefined,'media-asset');
       tile.type = 'button';
       const url = mediaAssetUrl(item);
+      const previewUrl = url && item.kind === 'storage' ? storagePhotoUrl(item.path) : url;
       if (url && item.media_type === 'image') {
         const image = el('img');
         image.alt = '';
         image.loading = 'lazy';
         image.decoding = 'async';
         image.referrerPolicy = 'no-referrer';
-        image.src = item.kind === 'storage' ? storagePhotoUrl(item.path) : url;
+        image.src = previewUrl;
         tile.append(image);
       } else {
         tile.append(el('span',word(item.media_type),'media-type'));
       }
       const copy = el('span',undefined,'media-asset-copy');
-      const sortedValue = ['newest','oldest'].includes(query.sort_order) ? updated(item) :
-        ['largest','smallest'].includes(query.sort_order) ? fileSize(item) : '';
+      const sortedValue = ['newest','oldest'].includes(query.sort_order) ? updated(item) : '';
       copy.append(el('strong',title(item)), el('small',[word(item.kind), sortedValue, item.archived ? word('archivedOne') : ''].filter(Boolean).join(' · ')));
+      copy.append(mediaMeasurements(item,{t,preview:tile.querySelector('img'),url:previewUrl,signal:measurements.signal}));
       tile.append(copy);
       tile.addEventListener('click',() => show(item));
       grid.append(tile);
@@ -358,7 +354,10 @@ export function createMediaManager(root, { t, language, feedback, handleError })
   function fileDetails() {
     const box = el('div',undefined,'media-preview');
     const url = mediaAssetUrl(row);
-    if (!url) return box;
+    if (!url) {
+      box.append(mediaMeasurements(row,{t,signal:measurements.signal}));
+      return box;
+    }
     const src = row.kind === 'storage' ? storagePhotoUrl(row.path) : url;
     if (row.media_type === 'image') {
       const image = el('img');
@@ -376,6 +375,7 @@ export function createMediaManager(root, { t, language, feedback, handleError })
     } else if (row.kind === 'storage' && row.media_type === 'document') {
       box.append(externalLink('previewDoc',src));
     }
+    box.append(mediaMeasurements(row,{t,preview:box.querySelector('img,video,audio'),url:src,signal:measurements.signal,offerExternalRead:true}));
     const address = el('input');
     address.readOnly = true;
     address.value = url;
@@ -398,7 +398,7 @@ export function createMediaManager(root, { t, language, feedback, handleError })
     actions.append(control('back','back',list));
     header(null,actions,title(row));
     if (notice === 'conflict') root.append(control('reload','refresh',list));
-    const facts = [word(row.media_type),word(row.kind),row.name,fileSize(row)].filter(Boolean);
+    const facts = [word(row.media_type),word(row.kind),row.name].filter(Boolean);
     if (row.updated_at) facts.push(t('updated') + ' ' + updated(row));
     if (row.in_cms) facts.push(word('used'));
     if (row.archived) facts.push(word('archivedOne'));
@@ -439,6 +439,8 @@ export function createMediaManager(root, { t, language, feedback, handleError })
   }
 
   function render() {
+    measurements?.abort();
+    measurements = new AbortController();
     if (view === 'list' && listedLanguage && listedLanguage !== language()) {
       offset = 0;
       void load();

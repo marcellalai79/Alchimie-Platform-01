@@ -17,6 +17,7 @@ export function templatePreview({ kind, draft, lang, records, name, editor, devi
   screen.innerHTML = renderTemplateGrid(draft,kind,block => block.type === 'section'
     ? renderNativeSection(kind,block.id,draft,lang,options) : renderTemplateBlock(block,lang,{imageUrl:editor.imageUrl,preview:true,layout:kind}));
   publicPreviewLinks(screen);
+  void editor.previewRequestForms(screen, lang);
   const viewport = createPreviewViewport(screen,'book-viewport',name('bookPreview'));
   function select(id) {
     for (const control of controls.children) control.setAttribute('aria-pressed',String(control.dataset.device === id));

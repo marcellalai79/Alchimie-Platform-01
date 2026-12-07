@@ -35,7 +35,7 @@ test('Help ships a guide and its original Markdown for each audience and panel l
         assert.ok(article[2].includes(`href="${target}"`), target);
       }
       if (guide === 'people') {
-        for (const topic of ['grid','columns','form','edit-row']) {
+        for (const topic of ['grid','columns','form','edit-row','form-preview','content-tree','media-details','mail-columns']) {
           const image = `help/images/${lang}-${topic}.webp`;
           assert.ok(source.includes(`(https://back.alchimiejourney.com/${image})`), image);
           assert.ok(article[2].includes(`<img src="/${image}" alt="`), image);
@@ -66,8 +66,8 @@ test('the panel ships its scripts and every imported feature module', async () =
     }
     dependencies.set(file, imports);
   }
-  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'cms/media.js', 'cms/request-modules.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
-    'auth/password-manager.js', 'mail/composer.js', 'mail/email-editor.js', 'media-library.js', 'email-html.mjs']) {
+  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'cms/media.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'request-modules.js', 'media-properties.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
+    'auth/password-manager.js', 'mail/composer.js', 'mail/email-editor.js', 'media-library.js', 'email-html.mjs', 'help.js']) {
     assert.ok(files.has(resolve(admin, module)), 'Missing panel entry point: ' + module);
   }
 

@@ -2,6 +2,9 @@ import { rpc } from '../api.js';
 import { button, element as el, field, secondary, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { createMediaChooser } from '../media-library.js';
+import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
+import { fieldName } from './cms-fields.js';
+import { createRequestFormPreview } from './request-form-preview.js';
 
 const languages = { en: 'english', it: 'italian' };
 const fieldTypes = { text: 'moduleText', textarea: 'moduleTextarea', select: 'moduleSelect', checkbox: 'moduleCheckbox' };
@@ -19,7 +22,7 @@ function suggestedKey(document) {
 export function createRequestModules(root, { t, language, feedback, handleError }) {
   let records = [], templates = [], row = null, draft = null, key = '';
   let dirty = false, busy = false, loaded = false, loadFailed = false, epoch = 0;
-  let spareOptions = new Map();
+  let spareOptions = new Map(), preview = null;
   const canLeave = () => !busy && (!dirty || window.confirm(t('confirmDiscard')));
   const control = (label, icon, click, style) => withActionIcon(button(t(label), click, style), icon);
   const titleOf = item => item.draft[language()]?.title || item.draft.en?.title || item.draft.it?.title || item.module_key;
@@ -28,6 +31,7 @@ export function createRequestModules(root, { t, language, feedback, handleError 
     epoch++;
     records = templates = [];
     draft = row = null;
+    preview = null;
     spareOptions.clear();
     dirty = busy = loaded = loadFailed = false;
     root.inert = false;
@@ -98,6 +102,65 @@ export function createRequestModules(root, { t, language, feedback, handleError 
     feedback();
     render();
     root.querySelector('h1').focus();
+  }
+
+  function previewButton(item) {
+    const show = control('modulePreview','preview',() => {
+      preview = {
+        definition:item?.draft || draft, fromKey:item?.module_key, lang:language(), views:new Map(),
+        device:window.matchMedia('(max-width: 640px)').matches ? 'mobile' : 'desktop'
+      };
+      render();
+      root.querySelector('h1').focus();
+    });
+    show.dataset.moduleAction = 'preview';
+    if (item) show.setAttribute('aria-label',t('modulePreviewNamed',{name:titleOf(item)}));
+    return show;
+  }
+
+  function closePreview() {
+    const from = preview.fromKey;
+    preview = null;
+    render();
+    const context = from ? root.querySelector('[data-module-key="' + CSS.escape(from) + '"]') : root;
+    context?.querySelector('[data-module-action="preview"]')?.focus();
+  }
+
+  function renderPreview(actions) {
+    const back = control(preview.fromKey ? 'moduleBack' : 'resumeEditing','back',closePreview);
+    back.dataset.moduleAction = 'close-preview';
+    actions.append(back);
+    const name = key => fieldName(key,language());
+    const panel = el('div',undefined,'module-preview');
+    const langs = el('div',undefined,'actions languages');
+    langs.setAttribute('role','group');
+    langs.setAttribute('aria-label',t('modulePreviewLanguage'));
+    const devices = el('div',undefined,'languages book-devices');
+    devices.setAttribute('role','group');
+    devices.setAttribute('aria-label',t('modulePreviewWidth'));
+    const screen = el('div',undefined,'module-preview-screen');
+    const viewport = createPreviewViewport(screen,'book-viewport',t('moduleDraftPreview'));
+    function showLanguage(code) {
+      preview.lang = screen.lang = code;
+      if (!preview.views.has(code)) preview.views.set(code,createRequestFormPreview(preview.definition,code));
+      screen.replaceChildren(preview.views.get(code));
+      for (const choice of langs.children) choice.setAttribute('aria-pressed',String(choice.dataset.previewLang === code));
+    }
+    for (const [code,key] of Object.entries(languages)) {
+      const choice = button(t(key),() => showLanguage(code),'quiet');
+      choice.dataset.previewLang = code;
+      langs.append(choice);
+    }
+    function showDevice(id) {
+      preview.device = id;
+      viewport.setWidth(previewDevices.find(device => device.id === id).width);
+      for (const choice of devices.children) choice.setAttribute('aria-pressed',String(choice.dataset.device === id));
+    }
+    for (const device of previewDevices) devices.append(previewDeviceButton(device,name,showDevice));
+    panel.append(langs,devices,viewport);
+    root.append(panel);
+    showLanguage(preview.lang);
+    showDevice(preview.device);
   }
 
   function save(action) {
@@ -335,13 +398,14 @@ export function createRequestModules(root, { t, language, feedback, handleError 
 
   function render() {
     const header = el('div', undefined, 'section-head');
-    const heading = el('h1', draft ? (row ? titleOf(row) : t('moduleCreate')) : t('requestModules'));
+    const heading = el('h1', preview ? t('moduleDraftPreview') : draft ? (row ? titleOf(row) : t('moduleCreate')) : t('requestModules'));
     heading.tabIndex = -1;
     const actions = el('div', undefined, 'actions');
     header.append(heading, actions);
     root.replaceChildren(header);
+    if (preview) { renderPreview(actions); return; }
     if (draft) {
-      actions.append(control('moduleBack', 'back', list));
+      actions.append(control('moduleBack', 'back', list),previewButton());
       renderEditor();
       return;
     }
@@ -356,13 +420,16 @@ export function createRequestModules(root, { t, language, feedback, handleError 
     const recordsList = el('div', undefined, 'records');
     for (const item of [...records].sort((a, b) => titleOf(a).localeCompare(titleOf(b), language()))) {
       const card = el('article', undefined, 'record place-record');
+      card.dataset.moduleKey = item.module_key;
       const info = el('div');
       const title = titleOf(item);
       const status = !item.published ? 'draft' : JSON.stringify(item.draft) === JSON.stringify(item.published) ? 'published' : 'changedDraft';
       info.append(el('h2', title), el('p', [item.module_key, t(status)].join(' · '), 'meta'));
       const editButton = control('moduleEdit', 'edit', () => edit(item));
       editButton.setAttribute('aria-label', t('moduleEditNamed', { name: title }));
-      card.append(info, editButton);
+      const options = el('div',undefined,'actions');
+      options.append(editButton,previewButton(item));
+      card.append(info,options);
       recordsList.append(card);
     }
     root.append(recordsList);

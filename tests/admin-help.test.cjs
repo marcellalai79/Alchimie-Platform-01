@@ -59,8 +59,9 @@ test('builds accessible English and Italian people and agent guides with byte-id
     assert.deepEqual(await readFile(join(staging, 'help', path)), await readFile(join(guides, path)));
     assert.match(article, /<p class="help-intro">An <strong>important<\/strong> introduction to <code>&lt;fields&gt;<\/code> and \$&amp;\.<\/p>/);
     assert.equal((article.match(/<details class="help-topic" open>/g) || []).length, 1);
-    assert.match(article, /<details class="help-topic" open><summary><strong>First<\/strong> topic<\/summary>/);
-    assert.match(article, /<details class="help-topic"><summary>Next topic<\/summary>/);
+    assert.match(article, /<details class="help-topic" open><summary><h2><strong>First<\/strong> topic<\/h2><\/summary>/);
+    assert.match(article, /<details class="help-topic"><summary><h2>Next topic<\/h2><\/summary>/);
+    assert.ok(!article.includes('class="help-tutorial-filter"'));
     assert.match(article, /<div class="help-topic-body"><ol><li>Visit <a href="#cms">Content<\/a> then <a href="#versions">Versions<\/a>\.<\/li>/);
     assert.match(article, /<li>Use <a href="#help">the <strong>help<\/strong><\/a>\. Follow the steps\.<\/li><\/ol>/);
     assert.match(article, /<ul><li>Open <code>\[literal\]\(#help\)<\/code>\.<\/li>\n<li>Enter <strong>EN &amp; IT<\/strong>\.<\/li><\/ul>/);
@@ -105,15 +106,20 @@ test('only referenced local screenshots are copied, with alternative text and un
     const example = '![' + lang + '](' + url + lang + '-form.webp)';
     const reference = '![' + lang + ' "A" & <B>\\[1\\]](' + url + lang + '-grid.webp)';
     await writeFile(join(guides, lang, 'people.md'), markdown(lang,'people') +
-      '\r\n1. Choose a width.\r\n' + reference + '\r\nUse the preview.\r\n\r\n```md\r\n' + example + '\r\n```\r\n');
+      '\r\n## Tutorial – Columns\r\n\r\n1. Choose a width.\r\n2. Look at the row.\r\n3. Open it.\r\n' + reference +
+      '\r\n4. Use the preview.\r\n5. Save the draft.\r\n\r\n```md\r\n' + example + '\r\n```\r\n');
   }
   await buildAdminHelp(staging, guides);
   assert.deepEqual((await readdir(join(staging, 'help/images'))).sort(), ['en-grid.webp','it-grid.webp']);
   const html = await readFile(indexFile, 'utf8');
   for (const lang of ['en','it']) {
     const file = 'help/images/' + lang + '-grid.webp';
-    const expected = '<figure><img src="/' + file + '" alt="' + lang + ' &quot;A&quot; &amp; &lt;B&gt;[1]" loading="lazy" decoding="async"></figure>';
-    assert.ok(html.includes('</ol>\n' + expected + '\n<p>Use the preview.</p>'));
+    const enlarge = lang === 'it' ? 'Ingrandisci immagine' : 'Enlarge image';
+    const expected = '<figure><a class="help-image-link" href="/' + file + '" target="_blank" rel="noopener noreferrer"><img src="/' +
+      file + '" alt="' + lang + ' &quot;A&quot; &amp; &lt;B&gt;[1]" loading="lazy" decoding="async"><span>' + enlarge + '</span></a></figure>';
+    assert.ok(html.includes('</ol>\n' + expected + '\n<ol start="4"><li>Use the preview.</li>\n<li>Save the draft.</li></ol>'));
+    assert.ok(html.includes('aria-controls="help-topics-' + lang + '-people">' + (lang === 'it' ? 'Mostra solo i tutorial' : 'Show tutorials only')));
+    assert.ok(html.includes('<details class="help-topic" data-tutorial><summary><h2>Tutorial – Columns</h2></summary>'));
     assert.deepEqual(await readFile(join(staging,file)), image);
     assert.deepEqual(await readFile(join(staging,'help',lang,'people.md')), await readFile(join(guides,lang,'people.md')));
   }

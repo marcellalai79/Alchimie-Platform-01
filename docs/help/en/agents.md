@@ -15,7 +15,11 @@ Use the authorised session in the current panel tab. If you need to sign in, ope
 
 To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
 
-For practice, open **CMS practice page** (`page`, `cms-practice-page`). Its `request-form` block points to the `cms-practice-form` draft. Use the `draft` action to save exercises. Verify your edits by reading both drafts through the admin RPCs.
+## Exercise – Check a page with columns and a form
+
+1. Read the **CMS practice page** with `admin_list_cms_items()`. Find `kind = page` and `item_key = cms-practice-page`. In `draft.blocks`, the original photo `water-photo` and quote `editing-note` share the `parentId` value `practice-intro` and span six columns each. Record the current layout of the shared draft before comparing results.
+2. In the same draft, find `practice-request`. Read its `moduleKey` and look up that row in `admin_list_request_modules()`. The original exercise uses `cms-practice-form`. Compare the English and Italian draft titles and options with the form displayed inside **Page preview**.
+3. Check the photo row on desktop and phone, then try the form with a fictitious address and **Simulate submission**. Record the language, selected width and visible result. Reading the drafts and using the preview is sufficient for this check. If an edit is also requested, save with the `draft` action and read the document again to verify it.
 
 ## Publish the requested scope
 
@@ -29,11 +33,15 @@ Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock us
 
 ## Reuse editorial media
 
+Read the optional technical fields returned by `admin_list_media_assets`. `width_px` and `height_px` give the dimensions of images and video in pixels, `duration_seconds` gives the running time of video and audio, and `size_bytes` gives the file size in bytes. A missing value means the property is unknown. The panel can also read measurements from an existing file. Send only the supported editorial metadata to the edit RPC.
+
 In [Media library](https://back.alchimiejourney.com/#media), use `admin_list_media_assets` with `archive_filter: active`. Identify a file by `kind` and `path`. Set `sort_order` to values such as `title-asc`, `name-desc`, `largest` or `newest` to order results before pagination. To edit its title and alternative text, call `admin_save_media_asset` with both translations, the revision you read and the `save` action. Reload the record on a revision conflict. The `archive` and `restore` actions change its availability in pickers. Its address stays the same.
 
 In a form document, `media` is an optional ordered list of up to 12 attachments. Each entry contains `kind`, `url`, `en.label` and `it.label`. Publishing requires a valid address and both labels. Older forms can omit this field. Preserve attachments when updating questions.
 
 ## Operate request forms and courtesy replies
+
+Use **Preview** in the form or page editor to check labels, attachments and validation. The preview uses the draft, keeps test answers in the open view and simulates confirmation. It creates no inbox entry or courtesy email.
 
 1. Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) or call `admin_list_request_modules()`. Use `admin_save_request_module(module_key, expected_revision, document, action)` with `draft`, `publish` or `unpublish`. Keep field and option IDs stable. Create or edit templates in [Courtesy replies](https://back.alchimiejourney.com/#courtesy). In the form editor, select a template for each language that needs a reply.
 2. Place the published module in a `request-form` block using its `moduleKey`. Publishing that block makes it available after Hosting updates. Once placed, the form reads `public_request_module(module_key)` at runtime. Republishing or withdrawing the module affects all its placements.

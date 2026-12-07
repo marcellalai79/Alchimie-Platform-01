@@ -1,6 +1,6 @@
 # Using the Alchimie panel
 
-Open the section you need to update the website, reply to a visitor or send a campaign.
+If this is your first time using the panel, start with the practice page and practice form. Both are shared drafts in the CMS. Use them to compare two layouts and test a request in both languages. The other two tutorials show how to choose a file and compose an email.
 
 ## Sign in
 
@@ -8,21 +8,74 @@ Open the section you need to update the website, reply to a visitor or send a ca
 2. On your first invitation, follow the link and choose **Save password**. To recover your password, choose **Set or reset your password**, then **Send password link**.
 3. On a phone, tap **Menu** for navigation. **EN** and **IT** at the top change the panel language.
 
-## Try all six blocks on the practice page
+## Tutorial – Prepare a page with two columns
 
-In [Content](https://back.alchimiejourney.com/#cms), find **CMS practice page** and choose **Edit**. This shared draft contains text, an image, image with text, a quote, a button and a request form. Expand **Page content** to inspect the blocks. Use **Page preview → Desktop** to see how they fit together.
+On the **CMS practice page**, a photograph and a quotation belong to the same parent text block. In this exercise you will change their proportions and check the reading order on a phone.
 
-![Desktop preview of the practice page showing the photo and a quote side by side](https://back.alchimiejourney.com/help/images/en-grid.webp)
+1. Under **Editorial CMS**, open [Content](https://back.alchimiejourney.com/#cms). Use ▸ to expand **CMS practice page**, then expand the first text block. The indented rows show which blocks share a parent.
+2. Choose **Edit** on the photograph’s row. Open the adjacent quotation block. Check that the **Parent block** for both is the first text block.
 
-**Try two columns.** Choose **Continue editing**. Expand the image block and the quote beside it. They have the same **Parent block**, and **Width (columns out of 12)** is **6** on both. Change the photo to **8** and the quote to **4**. Switch between **Desktop** and **Compact mobile** in the preview to see the wide image beside the quote and then above it. For a fresh line with space left on the previous row, turn on **Start a new row** on the block that should move down. Choose **Save draft** before leaving the page.
+![Practice page in the content tree with nested blocks and an Edit button for each](https://back.alchimiejourney.com/help/images/en-content-tree.webp)
 
-![Block settings in the editor showing its parent, a width of six columns and the new-row checkbox](https://back.alchimiejourney.com/help/images/en-columns.webp)
+3. Under **Width (columns out of 12)**, set the photo to **8** and the quotation to **4**. Leave **Start a new row** unchecked for the quotation.
 
-**Try the form.** Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) and edit **Practice request form**. It contains short text, long text, a dropdown and a checkbox. In the **Preferred time** field, use **Add option**, enter the English and Italian labels and choose **Save draft**. Name, email and contact consent are included automatically.
+![Block settings for choosing the parent, column width and start of a new row](https://back.alchimiejourney.com/help/images/en-columns.webp)
 
-![The practice form editor showing the Preferred time dropdown and the Morning option in both languages](https://back.alchimiejourney.com/help/images/en-form.webp)
+4. Choose **Page preview → Desktop**. The photograph should take up about two thirds of the row. Switch to **Compact mobile** and scroll to the photograph. The quotation should appear directly below it.
+5. Choose **Continue editing**. To restore the original layout shown below, set both blocks to **6**. Review the photo caption in **English** and **Italiano**, then choose **Save draft**. The practice page stays in the CMS.
 
-Return to **CMS practice page** and expand its **Request form** block. The selector points to **Practice request form · Draft**. To add this component to another draft, choose **Insert here** at the desired position, select **Request form** under **Block type**, click **Add block**, then pick the form in the new block. In the page preview the form is identified by its key, `cms-practice-form`. Use **Save draft** for your exercises so the page and form stay in the panel.
+![Desktop example showing the photograph and quotation in two equal columns](https://back.alchimiejourney.com/help/images/en-grid.webp)
+
+The same page also has an image-with-text block, a button leading to the Journal and a request form. Together with text, image and quotation, these are the six block types you can try.
+
+## Tutorial – Build and test a request form
+
+Open the **Practice request form** to try adding a time slot for a session. You will see what a visitor can select and what happens when they leave a required field empty.
+
+1. Open [Request forms](https://back.alchimiejourney.com/#request-modules) and choose **Edit form** on the practice form.
+2. Under **Preferred time**, choose **Add option**. Enter “After lunch” in English and “Dopo pranzo” in Italian. Use **Move up** to change its position. Name, email and contact consent are included automatically.
+3. To show a programme or photo above the questions, choose **Files on the form → Add a file from the library**. Check **Description or link label** in both languages and the order of your attachments.
+
+![Practice form editor showing Preferred time and both translations of the Morning option](https://back.alchimiejourney.com/help/images/en-form.webp)
+
+4. Choose **Preview** in the editor to test your unsaved changes. **Preview** in the list opens the latest saved draft. Select **English** or **Italian** and try **Compact mobile**.
+5. Choose **Simulate submission** with the email field empty to see the validation message. Enter `practice@example.com`, complete **Session title**, choose the new time and tick the consent box. Choose **Simulate submission** again. The confirmation is part of the test. Sample answers stay in the preview. Courtesy emails are triggered only by a submission on the public form. **Try the form again** clears the sample answers.
+
+![English draft preview with the device controls and the first questions on the practice form](https://back.alchimiejourney.com/help/images/en-form-preview.webp)
+
+6. If you opened the preview from the editor, choose **Continue editing → Save draft** to keep the new option. From the list, **Back to forms** returns you to the list. Choose **Edit form** on the practice form to make changes. To try it on the page, open **CMS practice page → Page preview** and scroll to the form. On another page, choose **Insert here**, select **Request form** under **Block type**, then choose **Add block**. Pick the form in the new block and choose **Save draft**.
+
+To create your own form after the exercise, choose **Create form**, enter both titles and use **Add field**. Under **Field type**, choose short text, long text, dropdown list or checkbox.
+
+For a form intended for the website, you can prepare a [courtesy reply](https://back.alchimiejourney.com/#courtesy) of type **Custom request form** and assign it under **Courtesy email** for the relevant language. **Publish form** updates every block using that form. A newly added block also needs to be published on its page. **Withdraw form** withdraws the form everywhere, while **Withdraw block** removes it from one page.
+
+## Tutorial – Choose a file and reuse it on a page
+
+Check a photograph’s resolution and alternative text before adding it. For video, you can also check the running time.
+
+1. Open [Media library](https://back.alchimiejourney.com/#media). To find a video, select **Video** under **File type**, enter part of the filename or title, and choose **Search**. Combine source, status and **Sort by** as needed. Search also matches paths, formats and EN/IT descriptions.
+2. Open the file. **Dimensions** shows width × height in pixels, **File size** shows how much space it occupies, and **Duration** shows the running time. The example “Morning on the water” measures **960 × 540 px** and has a duration of **0:12**, or twelve seconds. For externally hosted audio or video, choose **Read details from external file**. A link to a player page may have no available duration.
+
+![An example file in the media library with its technical details and preview](https://back.alchimiejourney.com/help/images/en-media-details.webp)
+
+3. For a photograph, find **File details** and describe what you see in each **Alternative text** field. For the overhead photograph of a swimmer, for example, you could write “Swimmer seen from above with arms outstretched”. Check the title and select **Save details**.
+4. Return to [Content](https://back.alchimiejourney.com/#cms), edit an image block and open **Image library**. Find the file, select it, and check **Image description** in each language. Open **Page preview** to check the crop and caption, then choose **Continue editing → Save draft** to keep the selection.
+5. For a PDF, use a button block and **Choose a file for this link**. In any block, **Add a file after this block** inserts an image or linked button in the next position. In formatted text, select a word before opening the library to link that word to the file.
+
+For new files, **Upload file** accepts JPEG, PNG and WebP images up to 5 MiB and MP4/WebM video, MP3/M4A/Ogg audio and PDFs up to 25 MiB. The uploaded file is public in Storage immediately. Its Alchimie website URL becomes available after the next media sync. **Archive file** removes it from new selections and preserves existing links. To use it again, filter by **Archived** and select **Restore file**.
+
+## Tutorial – Compose an email with text and a photograph side by side
+
+Try the layout in a campaign draft. The same editor is available for individual replies, courtesy templates and signatures.
+
+1. Open [Campaign history](https://back.alchimiejourney.com/#campaigns) and choose **New campaign**. Select an available list and enter a sample subject such as “An invitation to practise”.
+2. In the message body, select **Design**. Under **Blocks and columns**, use **Current block** to choose the paragraph that should come before the row. In an empty message, leave **Message body** selected. Choose **6 + 6** under **Column widths out of 12**, then select **Insert row**.
+3. Write a short invitation in the left column. Click in the right column, choose **Insert from media library** and select a photograph. To add practice notes as in the example, place the cursor after your invitation in the left column and choose the PDF from the library. A link appears there with the file’s title or filename. Audio and video also appear as links.
+
+![Email editor showing a two-column message and the control for inserting a file from the media library](https://back.alchimiejourney.com/help/images/en-mail-columns.webp)
+
+4. Choose **Preview** and compare the desktop and phone layouts. Check that the invitation is readable and the photograph is in its intended column. To give the text more room, return to **Design**, select **Column row · 6 + 6** under **Current block**, choose **8 + 4**, and select **Apply to selected row**. **Undo** restores the previous layout.
+5. Choose **Save draft**. To continue later, expand the saved draft in campaign history and choose **Edit email**. For a live send, follow the steps under **Prepare and send a campaign**.
 
 ## Find a page or a block
 
@@ -37,52 +90,42 @@ Return to **CMS practice page** and expand its **Request form** block. The selec
 3. Once the page and parent block are published, use **Publish block** to update just that block. To withdraw it, choose **Withdraw block** or **Withdraw block and children**. Drafts on other branches stay private.
 4. **Publish whole page** publishes the entire draft in both languages, including individually withdrawn blocks still in the draft. **Withdraw whole page** withdraws the page and keeps its draft. For an editorial page, review the affected links and choose an optional destination for the old address before confirming.
 
-## Place multiple blocks on one row
+## Choose a block width
 
-In [Content](https://back.alchimiejourney.com/#cms), open the page and choose two blocks with the same **Parent block**. Set **Width (columns out of 12)** to **6** on each and put them next to each other in the block order. For three equal blocks, choose **4** on each. You can also mix widths, for example **8** for text and **4** for a photo.
-
-A block wraps when the remaining columns are too narrow. Select **Start a new row** on the block that should wrap earlier. A width of **12** takes the full row. Children are arranged within their parent. Check **Preview** in both languages and in desktop and mobile views. On small screens blocks stack in reading order. Save the draft, then publish the changed blocks or the whole page.
-
-The editor groups sibling blocks on the same row as soon as you change their widths. On a narrow screen, the blocks stack in reading order.
+- **12** takes the full row. **6 + 6** makes two equal columns. **8 + 4** gives more space to the first block. **4 + 4 + 4** makes three equal columns.
+- Widths add up among blocks that share a parent. The next block wraps when it is wider than the remaining space. Select **Start a new row** to move it to the next line even when there is room.
+- With two blocks open on a wide screen, you can edit the image and quotation side by side. On narrow screens the blocks read from top to bottom.
 
 ![The image and quote are open side by side in the editor, both set to six columns under the same text block](https://back.alchimiejourney.com/help/images/en-edit-row.webp)
 
-## Manage and reuse media
-
-1. Under **Editorial CMS**, open [Media library](https://back.alchimiejourney.com/#media). Search by filename or title, or filter by file type, source and status. Search also matches paths, formats and descriptions in either language. Use **Sort by** for title, filename, type, source, update date or size. Sorting includes every result. Files with an unknown size or date appear last when sorted by that value. Open a file to preview it, copy its public URL or edit its English and Italian titles and alternative text.
-2. Choose **Upload file** for a JPEG, PNG or WebP up to 5 MiB, or an MP4, WebM, MP3, M4A, Ogg audio file or PDF up to 25 MiB. The uploaded file is public in Storage immediately. Its Alchimie website URL becomes available after the next media sync.
-3. When editing an image block, open **Image library** to select a photo. In a button block, use **Choose a file for this link** to link to a PDF, recording or other file. In any block, **Add a file after this block** inserts a neighbouring image or file link. In a text editor, select a word before opening the library to turn it into a link. These choices apply to the draft you are editing.
-4. In [Request forms](https://back.alchimiejourney.com/#request-modules), open a form and choose files from the library. Review the English and Italian labels, put the attachments in the order you want, then save the draft. Publishing the form makes the attachments visible above its questions wherever that form is used.
-5. **Archive file** removes a file from future selections. Existing pages, forms and shared URLs keep working. To make the file available again, filter by **Archived**, open it and choose **Restore file**.
-
 ## Check which edition visitors can see
 
-1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Absent from the website** after withdrawal.
+1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Awaiting removal** while a withdrawal is in progress. Once the site updates, the status becomes **Absent from the website**.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
 
-## Add a request form to a page
+## Read a submission and draft a reply
 
-1. If you want an automatic reply, open [Courtesy replies](https://back.alchimiejourney.com/#courtesy), choose **Create template** and select **Custom request form** as the reply type. Enter the language, name, subject and message, then choose **Save template**. You can also reuse an existing template in the same language.
-2. Under **Editorial CMS**, open [Request forms](https://back.alchimiejourney.com/#request-modules) and choose **Create form**. Enter the EN and IT titles and an optional description. Use **Add field** for short text, long text, a dropdown list or a checkbox. Translate each label and option, select **Required field** where needed and arrange the fields in order. Each form already includes an optional name, a required email address and consent to be contacted.
-3. Under **Courtesy email**, choose a template for each language or select **No courtesy email**. Choose **Publish form**. In [Content](https://back.alchimiejourney.com/#cms), open the page, add a **Request form** block, select the form and publish the block or page.
-4. **Publish form** updates all pages that use it. **Withdraw form** withdraws it everywhere. To remove it from one page, use **Withdraw block**.
-
-## Read and reply to a submission
-
-Open [Form submissions](https://back.alchimiejourney.com/#inbox). Choose **Request form** in the **Form** filter to find custom form submissions. Open a submission to see contact details and answers. Choose **Reply and history** to check earlier replies, then **Write a reply** for a personal response. Check the address and message with **Review before sending**, then choose **Confirm and send reply**.
+1. Open [Form submissions](https://back.alchimiejourney.com/#inbox). Choose **Request form** in the **Form** filter and apply the filters. This inbox contains visitors’ submissions. A preview simulation stays in the editor.
+2. Open a submission and read its language, contact address and answers. Choose **Reply and history** to check whether a courtesy or personal reply has already been prepared.
+3. Choose **Write a reply**, check the recipient and prepare the subject and message. Use **Save draft** to finish it later.
+4. When you are ready to send it, choose **Review before sending**. Check the recipient and content, then choose **Confirm and send reply**. Return to the history and choose **Refresh** to check the status.
 
 ## Publish a place in the catalogue
 
-In [Catalogue](https://back.alchimiejourney.com/#catalogue), choose **New place**. Enter the name and complete the location, description and founder’s personal note in EN and IT. Add the property’s HTTPS link and confirm the partner agreement. Set **Catalogue status** to **Published** and choose **Save place**. The public catalogue updates immediately. To withdraw a place, set it back to **Draft** and save.
-
-## Compose email with blocks and columns
-
-In a campaign, reply, courtesy template or signature, open the visual editor. Under **Blocks and columns**, choose the current block to add a paragraph, heading or quotation, move it up or down, or remove it. Use **Undo** to recover a change.
-
-For a new row choose **Column widths out of 12**, for example **8 + 4**, then **Insert row**. Put the cursor in a column and choose **Insert from media library** to insert a photo or a link to a recording or PDF. The picker also works in HTML mode. Use the preview to check the message before saving. To resize an existing column row, select it and choose **Apply to selected row**.
+1. Open [Catalogue](https://back.alchimiejourney.com/#catalogue), select **New place** and enter the property name.
+2. Complete the location, description and founder’s personal note in EN and IT. Add the property’s HTTPS link.
+3. To prepare the entry while awaiting the partner agreement, choose **Draft** under **Catalogue status** and select **Save place**. Once the property has confirmed its agreement, record it on the entry.
+4. Choose **Published → Save place** and open the public catalogue to check the listing. The change is visible immediately. To withdraw it, return it to **Draft** and save.
 
 ## Prepare and send a campaign
 
 1. Open [Newsletter subscribers](https://back.alchimiejourney.com/#subscribers) to find an address or add a subscriber who has agreed to receive the newsletter. Before adding someone who enquired about a retreat, check their newsletter consent.
 2. In [Distribution lists](https://back.alchimiejourney.com/#distribution-lists), choose **Create a list**, then enter a name and language. An automatic list includes current and future subscribers matching its filter. For a smaller group, select the recipients manually, then choose **Save list**.
 3. Open [Campaign history](https://back.alchimiejourney.com/#campaigns), choose **New campaign** and enter the list, subject and message. Choose **Review before sending**, check the content and recipient count, then choose **Confirm and send campaign**. The message enters the sending queue. Use **Refresh** in the history to check its progress.
+
+## When the result looks different from the preview
+
+- **Two blocks appear on separate rows.** Check the preview device first, then each block’s parent, the two widths, and **Start a new row** on the second block.
+- **A form appears in preview but is missing on the site.** Check that the form itself has been published. In [Content](https://back.alchimiejourney.com/#cms), check publication of the page, the parent block and the request form block. Use [Versions](https://back.alchimiejourney.com/#versions) to see which edition the site is serving.
+- **A newly uploaded photo does not open on the site yet.** Open it in the library. The panel can preview the file in Storage before the next media sync makes its website URL available.
+- **The page draft has not synced.** Keep the tab open and select **Try again**. If the panel reports a concurrent edit, **Keep my draft** replaces the server version after confirmation. **Use server draft** reopens that version and discards this tab’s edits after confirmation.

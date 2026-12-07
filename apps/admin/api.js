@@ -1,4 +1,5 @@
 import { formatForMime, formatForPath, imageMime, matchesMediaSignature } from './media-formats.mjs';
+import { readMediaProperties } from './media-properties.js';
 export { mediaAccept } from './media-formats.mjs';
 
 // Each tab restores its own session. The server checks its admin role on every page load.
@@ -21,10 +22,12 @@ function settings() {
   return { origin: url.origin, key: supabaseKey };
 }
 
-async function request(path, body, bearer, method = 'POST', keepalive = false) {
+async function request(path, body, bearer, method = 'POST', { keepalive = false, mediaProperties } = {}) {
   const { origin, key } = settings();
   const isFile = body instanceof Blob;
   const headers = { apikey: key, 'Content-Type': isFile ? body.type : 'application/json' };
+  // Supabase's binary upload endpoint accepts custom object metadata as base64 JSON.
+  if (isFile && mediaProperties) headers['x-metadata'] = btoa(JSON.stringify(mediaProperties));
   if (bearer) headers.Authorization = 'Bearer ' + bearer;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), isFile ? 120000 : 20000);
@@ -143,20 +146,20 @@ async function refreshSession(active) {
   await active.refreshing;
 }
 
-async function authenticated(path, body, method) {
+async function authenticated(path, body, method, options) {
   const active = session;
   if (!active) throw new ApiError('expired');
   if (active.expiresAt < Date.now() + 30000) await refreshSession(active);
   requireCurrent(active);
   const access = active.access;
   try {
-    return await request(path, body, access, method);
+    return await request(path, body, access, method, options);
   } catch (error) {
     requireCurrent(active);
     if (error.status !== 401) throw error;
     if (active.access === access) await refreshSession(active);
     requireCurrent(active);
-    return await request(path, body, active.access, method);
+    return await request(path, body, active.access, method, options);
   } finally {
     requireCurrent(active);
   }
@@ -201,8 +204,12 @@ export async function mediaFileType(file) {
 async function uploadFile(file, uploadId, retry, format, stem = '') {
   if (typeof uploadId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(uploadId)) throw new ApiError('mediaFileType');
   const filename = uploadId + (stem ? '-' + stem : '') + '.' + format.extension;
+  const active = session;
+  if (!active) throw new ApiError('expired');
+  const mediaProperties = await readMediaProperties(file, format.kind).catch(() => null);
+  requireCurrent(active);
   try {
-    await authenticated('/storage/v1/object/web-media/' + filename, file.slice(0, file.size, format.mime), 'POST');
+    await authenticated('/storage/v1/object/web-media/' + filename, file.slice(0, file.size, format.mime), 'POST', { mediaProperties });
   } catch (error) {
     // A previous attempt with this same file and UUID may already have reached Storage.
     if (!retry || !['Duplicate', 'KeyAlreadyExists', 'ResourceAlreadyExists'].includes(error.code)) throw error;
@@ -239,7 +246,7 @@ export function signOut() {
   const active = session;
   session = undefined;
   saveSession();
-  if (active) return request('/auth/v1/logout?scope=local', {}, active.access, 'POST', true).catch(() => {});
+  if (active) return request('/auth/v1/logout?scope=local', {}, active.access, 'POST', { keepalive:true }).catch(() => {});
 }
 
 // Dashboard invites use an implicit callback. Custom templates may send a token hash.

@@ -6,6 +6,8 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 El menú lateral incluye **Editorial CMS / CMS editoriale** para el contenido de la web, los formularios de petición y el catálogo, **Marketing** para campañas, listas y suscriptores, y **Visitor enquiries / Richieste e risposte** para la bandeja de entrada, las respuestas de cortesía y las firmas.
 
+En **CMS editoriale → Moduli di richiesta**, abre **Anteprima** desde el listado o mientras editas. La vista usa el borrador actual y permite simular la validación y la confirmación en EN e IT, tanto en móvil como en escritorio. La vista previa de la página muestra el mismo formulario dentro de la columna elegida. Las respuestas de prueba sólo viven en la vista previa.
+
 En **Help / Aiuto**, abre **Panel guide / Guida al pannello** para seguir los pasos de una tarea, o **AI agent guide / Guida per agenti IA** para consultar los procedimientos técnicos. Puedes cambiar el idioma con **EN** o **IT** y descargar la guía abierta en Markdown. [Guía del panel en italiano](help/it/people.md) · [Guía para agentes en italiano](help/it/agents.md)
 
 En **Content / Contenuti** encontrarás la portada, la introducción de Offers, el libro, las ofertas Earth to Heart y The Alchimie Immersion, y el artículo inicial del Journal con sus dos traducciones. Para cambiar el título o la introducción que preceden a las fichas, edita **Offers page / Pagina delle proposte** en EN e IT. Cada ficha tiene su propia foto, descripción y opciones de inscripción. Para añadir un retiro o viaje, selecciona **New offer / Nuova offerta**.
@@ -76,6 +78,8 @@ Las fichas publicadas aparecen en [el catálogo de la web](https://alchimiejourn
 ### Subir una foto
 
 En la ficha, selecciona **Upload a public photo / Carica una foto pubblica**. Elige un JPG, PNG o WebP de hasta 5 MiB. El panel lo sube a Supabase Storage y rellena la URL que tendrá en la web. Puedes guardar el borrador inmediatamente. Para publicarlo con esa foto, espera a que el panel compruebe que la imagen ya abre en Firebase.
+
+Las tarjetas de la biblioteca y los selectores de los editores muestran las dimensiones de fotos y vídeos en píxeles, la duración de vídeos y audios y el peso del archivo cuando se conoce. En los archivos antiguos, el panel puede leer las medidas al mostrar la ficha o la miniatura. Un enlace a una página de reproducción externa puede carecer de duración.
 
 El contenedor `web-media` contiene archivos editoriales públicos. En **CMS editoriale → Biblioteca multimediale** puedes subir imágenes de hasta 5 MiB, y vídeo MP4/WebM, audio MP3/M4A/Ogg o PDF de hasta 25 MiB. Desde la ficha del archivo puedes editar sus textos EN/IT, copiar la URL, archivarlo y restaurarlo. Al archivarlo se retira de los selectores y las referencias existentes siguen funcionando. Subir una foto la hace accesible por enlace, incluso si su ficha sigue como borrador. También puedes añadir fotos desde **Supabase → Storage → Files → web-media**. Cada ruta corresponde a `https://alchimiejourney.com/media/<ruta>`. Eliminar un archivo desde Supabase lo retirará de la web en la siguiente sincronización; cambia antes las fichas que lo utilicen.
 
