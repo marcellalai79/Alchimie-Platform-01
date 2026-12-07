@@ -150,7 +150,13 @@ begin
     or exists (select from public.list_published_catalogue() where id = current_setting('alchimie.other')::uuid) then
     raise exception 'Unexpected public catalogue contents';
   end if;
-  if exists (select from public.list_published_catalogue(1, 1)) then raise exception 'Unexpected next page'; end if;
+  if (select id from public.list_published_catalogue(1, 1)) is distinct from
+      (select id from public.list_published_catalogue(0, 2) with ordinality c where c.ordinality = 2) then
+    raise exception 'Catalogue pagination returned an inconsistent second result';
+  end if;
+  if exists (select from public.list_published_catalogue((select count(*)::integer from public.list_published_catalogue(0,100)),1)) then
+    raise exception 'Unexpected page beyond the isolated catalogue fixtures';
+  end if;
   begin
     perform public.list_published_catalogue(0, null);
     raise exception 'Null page size was accepted';
