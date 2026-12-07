@@ -103,7 +103,7 @@ const labels = {
   email: ['Email', 'Email'],
   password: ['Password', 'Password'],
   signIn: ['Sign in', 'Accedi'],
-  signOut: ['Sign out', 'Esci'],
+  signOut: ['Sign out', 'Esci'], signOutAccount: ['Sign out of your account', 'Esci dall’account'],
   recover: ['Set or reset your password', 'Imposta o reimposta la password'],
   recoveryIntro: ['Enter your account email to request a password link.', 'Inserisci l’email del tuo account per richiedere un link per impostare la password.'],
   sendRecovery: ['Send password link', 'Invia il link'],

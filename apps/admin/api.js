@@ -1,6 +1,5 @@
-// Supabase tokens stay in memory for the lifetime of this page.
+// Each tab restores its own session. The server checks its admin role on every page load.
 let session;
-let refreshing;
 
 export class ApiError extends Error {
   constructor(key, status, code) {
@@ -19,7 +18,7 @@ function settings() {
   return { origin: url.origin, key: supabaseKey };
 }
 
-async function request(path, body, bearer, method = 'POST') {
+async function request(path, body, bearer, method = 'POST', keepalive = false) {
   const { origin, key } = settings();
   const isFile = body instanceof Blob;
   const headers = { apikey: key, 'Content-Type': isFile ? body.type : 'application/json' };
@@ -29,7 +28,7 @@ async function request(path, body, bearer, method = 'POST') {
   try {
     const response = await fetch(origin + path, {
       method, headers, body: isFile ? body : JSON.stringify(body), signal: controller.signal,
-      referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit', redirect: 'error'
+      referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit', redirect: 'error', keepalive
     });
     const text = await response.text();
     const result = text ? JSON.parse(text) : null;
@@ -43,12 +42,53 @@ async function request(path, body, bearer, method = 'POST') {
   }
 }
 
-function accept(tokens) {
-  if (!tokens?.access_token || !tokens.refresh_token) throw new ApiError('invalidLink');
-  session = {
+function tokenValues(tokens) {
+  if (typeof tokens?.access_token !== 'string' || !tokens.access_token ||
+      typeof tokens.refresh_token !== 'string' || !tokens.refresh_token) throw new ApiError('invalidLink');
+  return {
     access: tokens.access_token, refresh: tokens.refresh_token,
     expiresAt: Date.now() + 1000 * (Number(tokens.expires_in) || 0)
   };
+}
+
+function storageKey() {
+  return 'alchimie-admin-session:' + settings().origin;
+}
+
+function saveSession() {
+  try {
+    if (session) {
+      const { access, refresh, expiresAt, passwordRequired } = session;
+      window.sessionStorage.setItem(storageKey(), JSON.stringify({ access, refresh, expiresAt, passwordRequired }));
+    } else {
+      window.sessionStorage.removeItem(storageKey());
+    }
+  } catch { /* The current page still works when browser storage is disabled. */ }
+}
+
+export function restoreSession() {
+  try {
+    const raw = window.sessionStorage.getItem(storageKey());
+    if (!raw) return null;
+    const { access, refresh, expiresAt, passwordRequired } = JSON.parse(raw);
+    if (typeof access === 'string' && access && typeof refresh === 'string' && refresh &&
+        Number.isFinite(expiresAt) && typeof passwordRequired === 'boolean') {
+      session = { access, refresh, expiresAt, passwordRequired };
+      return { passwordRequired };
+    }
+  } catch { /* Invalid or unavailable session storage falls back to sign-in. */ }
+  session = undefined;
+  saveSession();
+  return null;
+}
+
+function accept(tokens, passwordRequired = false) {
+  session = { ...tokenValues(tokens), passwordRequired };
+  saveSession();
+}
+
+function requireCurrent(active) {
+  if (active !== session) throw new ApiError('sessionChanged');
 }
 
 export async function signIn(email, password) {
@@ -61,42 +101,52 @@ export function requestPasswordRecovery(email) {
 }
 
 export async function acceptInvite(link) {
+  // An explicit invite or recovery starts its own session, even in a previously signed-in tab.
+  session = undefined;
+  saveSession();
   if (link.error) throw new ApiError('invalidLink');
   if (link.token_hash) {
-    accept(await request('/auth/v1/verify', { token_hash: link.token_hash, type: link.type }));
+    accept(await request('/auth/v1/verify', { token_hash: link.token_hash, type: link.type }), true);
   } else {
-    accept(link);
+    accept(link, true);
   }
 }
 
-async function refreshSession() {
-  const active = session;
-  if (!active) throw new ApiError('expired');
-  if (!refreshing) {
-    refreshing = request('/auth/v1/token?grant_type=refresh_token', { refresh_token: active.refresh })
+async function refreshSession(active) {
+  requireCurrent(active);
+  if (!active.refreshing) {
+    active.refreshing = request('/auth/v1/token?grant_type=refresh_token', { refresh_token: active.refresh })
       .then(tokens => {
-        if (session !== active) throw new ApiError('expired');
-        accept(tokens);
+        requireCurrent(active);
+        Object.assign(active, tokenValues(tokens));
+        saveSession();
       })
       .catch(error => {
+        requireCurrent(active);
         if (error.status === 400 || error.status === 401) throw new ApiError('expired');
         throw error;
       })
-      .finally(() => { refreshing = undefined; });
+      .finally(() => { delete active.refreshing; });
   }
-  await refreshing;
+  await active.refreshing;
 }
 
 async function authenticated(path, body, method) {
-  if (!session) throw new ApiError('expired');
-  if (session.expiresAt < Date.now() + 30000) await refreshSession();
   const active = session;
+  if (!active) throw new ApiError('expired');
+  if (active.expiresAt < Date.now() + 30000) await refreshSession(active);
+  requireCurrent(active);
+  const access = active.access;
   try {
-    return await request(path, body, active.access, method);
+    return await request(path, body, access, method);
   } catch (error) {
-    if (error.status !== 401 || !session) throw error;
-    if (session === active) await refreshSession();
-    return request(path, body, session.access, method);
+    requireCurrent(active);
+    if (error.status !== 401) throw error;
+    if (active.access === access) await refreshSession(active);
+    requireCurrent(active);
+    return await request(path, body, active.access, method);
+  } finally {
+    requireCurrent(active);
   }
 }
 
@@ -149,14 +199,20 @@ export async function uploadPhoto(file, uploadId, retry = false) {
   return publicPhotoUrl(await uploadPhotoObject(file, uploadId, retry));
 }
 
-export function setPassword(password) {
-  return authenticated('/auth/v1/user', { password }, 'PUT');
+export async function setPassword(password) {
+  const active = session;
+  const result = await authenticated('/auth/v1/user', { password }, 'PUT');
+  requireCurrent(active);
+  active.passwordRequired = false;
+  saveSession();
+  return result;
 }
 
 export function signOut() {
   const active = session;
   session = undefined;
-  if (active) return request('/auth/v1/logout?scope=local', {}, active.access).catch(() => {});
+  saveSession();
+  if (active) return request('/auth/v1/logout?scope=local', {}, active.access, 'POST', true).catch(() => {});
 }
 
 // Dashboard invites use an implicit callback. Custom templates may send a token hash.

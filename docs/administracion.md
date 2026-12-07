@@ -1,6 +1,6 @@
 # Administración de Alchimie
 
-Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta de administración. Para el primer acceso, abre el correo de invitación y elige una contraseña. Si el enlace ya se usó o caducó, selecciona **Set or reset your password / Imposta o reimposta la password** en el panel para solicitar otro. Puedes cambiar entre inglés e italiano. Al recargar el panel tendrás que volver a iniciar sesión. Tras un acceso correcto, el gestor de contraseñas de tu navegador puede ofrecerte **Guardar** o **Actualizar**. Si aceptas, podrás autocompletar el correo y la contraseña en el próximo acceso desde ese navegador.
+Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta de administración. Para el primer acceso, abre el correo de invitación y elige una contraseña. Si el enlace ya se usó o caducó, selecciona **Set or reset your password / Imposta o reimposta la password** en el panel para solicitar otro. Puedes cambiar entre inglés e italiano. Al recargar la misma pestaña, el panel recupera tu sesión, verifica tus permisos y abre la sección en la que estabas. Para salir, pulsa **Sign out / Esci** en la cabecera. La siguiente recarga te pedirá iniciar sesión. Tras un acceso correcto, el gestor de contraseñas de tu navegador puede ofrecerte **Guardar** o **Actualizar**. Si aceptas, podrás autocompletar el correo y la contraseña en el próximo acceso desde ese navegador.
 
 ## Contenido editorial
 

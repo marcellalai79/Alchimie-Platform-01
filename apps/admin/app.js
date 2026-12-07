@@ -1,4 +1,4 @@
-import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, rpc, setPassword, signIn, signOut } from './api.js';
+import { acceptInvite, ApiError, readInvite, requestPasswordRecovery, restoreSession, rpc, setPassword, signIn, signOut } from './api.js';
 import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
 import { createCatalogEditor } from './cms/catalogue.js';
@@ -28,6 +28,7 @@ try {
 } catch {}
 let authView = 'login';
 let inviteMode = false;
+let submittedLogin = false;
 let section = 'inbox';
 let activeRoute = 'inbox';
 let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adminIndex : 0;
@@ -211,6 +212,7 @@ function resetAccess(key = '') {
   readInSession.clear();
   authView = 'login';
   inviteMode = false;
+  submittedLogin = false;
   section = 'inbox';
   activeRoute = 'inbox';
   byId('nav-toggle').setAttribute('aria-expanded', 'false');
@@ -229,6 +231,7 @@ function resetAccess(key = '') {
 }
 
 function handleError(error, fallback = 'requestFailed') {
+  if (error.message === 'sessionChanged') return;
   if (error.message === 'expired' || error.status === 401) return resetAccess('expired');
   if (error.status === 403 || error.code === '42501') return resetAccess('denied');
   const known = ['misconfigured', 'network', 'invalidLink'];
@@ -240,13 +243,13 @@ function handleError(error, fallback = 'requestFailed') {
 
 async function checkAccess() {
   // Keep the submitted form visible until both authentication and the admin check succeed.
-  const passwordLogin = !inviteMode && Boolean(login.elements.password.value);
-  if (!passwordLogin) authView = 'pending';
+  if (!submittedLogin) authView = 'pending';
   lock(true);
   feedback('checking');
   try {
     if (await rpc('admin_is_authorized') !== true) return resetAccess('denied');
-    if (passwordLogin) {
+    if (submittedLogin) {
+      submittedLogin = false;
       void offerToSaveLogin(login);
       // Removing the submitted form also signals success to autofill managers on AJAX logins.
       login.remove();
@@ -309,6 +312,7 @@ login.addEventListener('submit', async event => {
   feedback('signingIn');
   try {
     await signIn(login.elements.email.value.trim(), login.elements.password.value);
+    submittedLogin = true;
   } catch (error) {
     if ([400, 401, 403].includes(error.status)) feedback('credentials', 'error');
     else handleError(error);
@@ -512,14 +516,21 @@ byId('logout').addEventListener('click', () => {
   if (inboxEditor.canLeave() && replies.canLeave() && marketing.canLeave() && cms.canLeave() && signatures.canLeave() && courtesy.canLeave() && catalog.canLeave()) resetAccess();
 });
 byId('retry-access').addEventListener('click', checkAccess);
-window.addEventListener('pageshow', event => { if (event.persisted) resetAccess(); });
+// A history entry may predate a logout or a token rotation in this tab.
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
 async function init() {
-  render();
   if (!window.AlchimieConfig?.supabaseUrl || !window.AlchimieConfig?.supabaseKey) {
+    render();
     feedback('misconfigured', 'error');
     return;
   }
+  const restored = !initialLink && restoreSession();
+  if (restored || initialLink) {
+    authView = 'pending';
+    busy = true;
+  }
+  render();
   if (initialLink) {
     inviteMode = true;
     lock(true);
@@ -532,6 +543,9 @@ async function init() {
       resetAccess(error.message === 'network' ? 'network' : 'invalidLink');
       return;
     }
+    await checkAccess();
+  } else if (restored) {
+    inviteMode = restored.passwordRequired;
     await checkAccess();
   }
 }
