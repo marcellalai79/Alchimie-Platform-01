@@ -3,6 +3,7 @@ import { byId, element } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { richField } from '../rich-editor.js';
 import { createMediaChooser } from '../media-library.js';
+import { createCatalogueIntro } from './catalogue-intro.js';
 
 export function createCatalogEditor({ t, language, dateText, canEdit, showEditor, loadPage, feedback, handleError, lock }) {
   const form = byId('place');
@@ -15,6 +16,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   let pickerLocale;
   let dirty = false;
   let pendingPhoto = null;
+  const intro = createCatalogueIntro({t, canEdit, showEditor, loadPage, feedback, handleError, lock});
 
   function photoFeedback(key = '') {
     const node = byId('photo-feedback');
@@ -109,11 +111,12 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   }
 
   function canLeave() {
-    return !dirty || window.confirm(t('confirmDiscard'));
+    return intro.canLeave() && (!dirty || window.confirm(t('confirmDiscard')));
   }
 
   function closeEditor(ask = true) {
     if (ask && !canLeave()) return false;
+    intro.reset();
     editing = null;
     dirty = false;
     form.reset();
@@ -267,6 +270,7 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   });
 
   function render(busy) {
+    intro.render(busy);
     byId('editor').hidden = !editing;
     byId('edit-title').textContent = t(editing?.revision ? 'editPlace' : 'create');
     byId('delete').hidden = !editing?.revision;
@@ -289,6 +293,6 @@ export function createCatalogEditor({ t, language, dateText, canEdit, showEditor
   createTranslationFields();
   return {
     catalogueRow, close: closeEditor, canLeave, render,
-    get isOpen() { return Boolean(editing); }
+    get isOpen() { return Boolean(editing) || intro.isOpen; }
   };
 }

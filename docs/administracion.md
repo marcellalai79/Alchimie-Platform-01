@@ -75,6 +75,8 @@ En **Catalogue / Catalogo**, crea una ficha como borrador y complétala con la u
 
 Las fichas publicadas aparecen en [el catálogo de la web](https://alchimiejourney.com/catalog/) sin un despliegue. La cabecera de las páginas públicas muestra el enlace al catálogo cuando hay al menos una ficha publicada.
 
+Para cambiar el título y el párrafo que aparecen encima de los resorts de ejemplo, abre **Catalogo → Introduzione dei resort**. **Salva bozza** conserva el trabajo en el panel. Cuando estén completas las versiones en inglés e italiano, pulsa **Pubblica**. Al recargar el catálogo se verán los nuevos textos.
+
 ### Subir una foto
 
 En la ficha, selecciona **Upload a public photo / Carica una foto pubblica**. Elige un JPG, PNG o WebP de hasta 5 MiB. El panel lo sube a Supabase Storage y rellena la URL que tendrá en la web. Puedes guardar el borrador inmediatamente. Para publicarlo con esa foto, espera a que el panel compruebe que la imagen ya abre en Firebase.

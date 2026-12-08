@@ -199,6 +199,7 @@ function render() {
   if (section === 'marketing') marketing.render();
   if (replies.isReply) replies.render();
   byId('create').hidden = section !== 'catalogue';
+  byId('edit-catalogue-intro').hidden = section !== 'catalogue';
   byId('page-title').textContent = t(section);
   catalog.render(busy);
   byId('refresh').disabled = loading;

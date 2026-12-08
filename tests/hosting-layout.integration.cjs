@@ -66,7 +66,7 @@ test('the panel ships its scripts and every imported feature module', async () =
     }
     dependencies.set(file, imports);
   }
-  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'cms/media.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'request-modules.js', 'media-properties.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
+  for (const module of ['cms/cms.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/media.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'request-modules.js', 'media-properties.js', 'inbox/submissions.js', 'inbox/replies.js', 'marketing/workspace.js',
     'auth/password-manager.js', 'mail/composer.js', 'mail/email-editor.js', 'media-library.js', 'email-html.mjs', 'help.js']) {
     assert.ok(files.has(resolve(admin, module)), 'Missing panel entry point: ' + module);
   }

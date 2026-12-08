@@ -110,6 +110,12 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 3. Scegli **Scrivi una risposta**, controlla il destinatario e prepara oggetto e messaggio. Premi **Salva bozza** per riprendere il lavoro in seguito.
 4. Quando vuoi inviare davvero, scegli **Controlla prima di inviare**. Controlla indirizzo e contenuto, poi premi **Conferma e invia la risposta**. Torna alla cronologia e usa **Aggiorna** per seguirne lo stato.
 
+## Modificare l’introduzione sopra i resort di esempio
+
+1. In **CMS editoriale → Catalogo**, seleziona **Introduzione dei resort** sopra l’elenco delle strutture.
+2. Modifica il titolo della sezione e il paragrafo introduttivo in italiano e in inglese. Scegli **Salva bozza** per riprendere il lavoro in seguito. I visitatori continuano a vedere l’ultima versione pubblicata.
+3. Quando entrambe le traduzioni sono pronte, scegli **Pubblica**. Ricarica il catalogo pubblico e passa da **IT** a **EN** per controllare il titolo e il paragrafo sopra le schede.
+
 ## Pubblicare un luogo nel catalogo
 
 Per una struttura immaginaria, scegli **Resort di esempio** in **Tipo di scheda** prima del primo salvataggio. Aggiungi una foto di copertina e compila ambientazione e descrizione in entrambe le lingue. Scegli **Pubblicato** per mostrarla nella sezione **Resort di esempio** o **Bozza** per tenerla nel pannello.

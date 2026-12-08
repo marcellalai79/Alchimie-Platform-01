@@ -14,16 +14,13 @@ const photo = { kind:'site', path:base+'.webp', name:'cala-di-ginepro.webp', med
 const reel = { kind:'site', path:base+'-reel.mp4', name:'cala-di-ginepro-reel.mp4', media_type:'video', mime_type:'video/mp4',
   duration_seconds:8, width_px:1080, height_px:1920, en:{title:'A minute by the pool'}, it:{title:'Un momento in piscina'} };
 
-test('catalogue details preserve bilingual headings, inline photos and reels across saves', async t => {
+async function openCatalogue(t, handleRpc) {
   const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium', channel = process.env.PLAYWRIGHT_CHANNEL;
   const browser = await playwright[engine].launch(channel ? {channel} : {});
   t.after(() => browser.close());
   const context = await browser.newContext({locale:'it',serviceWorkers:'block'});
-  const page = await context.newPage(), requests = [], writes = [], errors = [];
+  const page = await context.newPage(), errors = [];
   page.on('pageerror', err => errors.push(err.message));
-  const row = { id:'db8a21bb-b983-445f-9f2d-c2a96771c2e9', revision:1, entry_kind:'example', status:'published',
-    name:'Cala di ginepro', image_url:site+photo.path, location_en:'Coast', location_it:'Costa', description_en:'A quiet cove.',
-    description_it:'Una baia tranquilla.', updated_at:'2026-12-01T10:00:00Z' };
   const token = 'local.'+Buffer.from(JSON.stringify({sub:'99887766-0000-4000-8000-ffeeddccbbaa'})).toString('base64url')+'.fixture';
   await page.addInitScript(({origin,token}) => {
     if (location.origin !== origin) return;
@@ -38,16 +35,7 @@ test('catalogue details preserve bilingual headings, inline photos and reels acr
     if (host === origin && pathname.startsWith('/rest/v1/rpc/')) {
       const rpc = pathname.split('/').pop(), body = route.request().postDataJSON();
       if (rpc === 'admin_is_authorized') return route.fulfill({json:true});
-      if (rpc === 'admin_list_catalogue') return route.fulfill({json:[row]});
-      if (rpc === 'admin_list_media_assets') { requests.push(body); return route.fulfill({json:[photo,reel]}); }
-      if (rpc === 'admin_save_catalogue_item') {
-        assert.equal(body.item_id,row.id);
-        assert.equal(body.expected_revision,row.revision);
-        writes.push(body.item);
-        Object.assign(row,body.item,{revision:row.revision+1});
-        return route.fulfill({json:row});
-      }
-      return route.fulfill({status:404});
+      return handleRpc(route,rpc,body);
     }
     const filename = pathname === '/' ? '/index.html' : pathname;
     try {
@@ -56,6 +44,26 @@ test('catalogue details preserve bilingual headings, inline photos and reels acr
     } catch { return route.fulfill({status:404}); }
   });
   await page.goto(origin+'/#catalogue');
+  return {page,errors};
+}
+
+test('catalogue details preserve bilingual headings, inline photos and reels across saves', async t => {
+  const requests = [], writes = [];
+  const row = { id:'db8a21bb-b983-445f-9f2d-c2a96771c2e9', revision:1, entry_kind:'example', status:'published',
+    name:'Cala di ginepro', image_url:site+photo.path, location_en:'Coast', location_it:'Costa', description_en:'A quiet cove.',
+    description_it:'Una baia tranquilla.', updated_at:'2026-12-01T10:00:00Z' };
+  const {page,errors} = await openCatalogue(t,(route,rpc,body) => {
+    if (rpc === 'admin_list_catalogue') return route.fulfill({json:[row]});
+    if (rpc === 'admin_list_media_assets') { requests.push(body); return route.fulfill({json:[photo,reel]}); }
+    if (rpc === 'admin_save_catalogue_item') {
+      assert.equal(body.item_id,row.id);
+      assert.equal(body.expected_revision,row.revision);
+      writes.push(body.item);
+      Object.assign(row,body.item,{revision:row.revision+1});
+      return route.fulfill({json:row});
+    }
+    return route.fulfill({status:404});
+  });
   const open = page.locator('#records article').getByRole('button'), form = page.locator('#place');
   await open.click();
   const field = lang => form.locator('[data-field=detail_'+lang+']');
@@ -111,5 +119,90 @@ test('catalogue details preserve bilingual headings, inline photos and reels acr
   await save();
   assert.equal(writes[2].detail_en,'');
   assert.equal(writes[2].detail_it,writes[1].detail_it);
+  assert.deepEqual(errors,[]);
+});
+
+test('resort introduction handles partial bilingual drafts, publishing, failures and concurrent edits',async t => {
+  const initial = {en:{title:'Example resorts',intro:'Explore the coast.'},it:{title:'Resort di esempio',intro:'Esplora la costa.'}};
+  let record = {revision:1,draft:initial,published:initial}, saveError = 0;
+  const calls = [];
+  const {page,errors} = await openCatalogue(t,(route,rpc,body) => {
+    if (rpc === 'admin_list_catalogue') return route.fulfill({json:[]});
+    if (rpc === 'admin_get_catalogue_intro') return route.fulfill({json:record});
+    if (rpc === 'admin_save_catalogue_intro') {
+      calls.push(body);
+      if (saveError) return route.fulfill({status:saveError,json:{code:saveError===409?'PT409':'unavailable'}});
+      assert.equal(body.expected_revision,record.revision);
+      record = {revision:record.revision+1,draft:body.document,published:body.action==='publish'?body.document:record.published};
+      return route.fulfill({json:record});
+    }
+    return route.fulfill({status:404});
+  });
+  const trigger = page.getByRole('button',{name:'Introduzione dei resort',exact:true});
+  await trigger.click();
+  const pane = page.locator('#catalogue-intro'), form=pane.locator('form');
+  const field = name => form.locator('[name="'+name+'"]');
+  const action = name => pane.locator('[data-intro-action="'+name+'"]');
+  await page.waitForFunction(()=>document.querySelector('[name=title_it]').value==='Resort di esempio');
+  await field('title_en').fill('<Resorts & places>');
+  await field('intro_it').fill('   ');
+  await action('publish').click();
+  assert.ok(await field('intro_it').evaluate(el=>!el.validity.valid && document.activeElement===el));
+  assert.equal(calls.length,0);
+  await action('draft').click();
+  await page.getByText('Bozza salvata.',{exact:true}).waitFor();
+  assert.deepEqual(record.published,initial);
+  assert.equal(record.draft.it.intro,'   ');
+  assert.equal(record.draft.en.title,'<Resorts & places>');
+
+  await field('intro_it').fill('Vienici a trovare.');
+  await field('title_en').fill('🌊'.repeat(201));
+  await action('draft').click();
+  assert.equal(calls.length,1);
+  assert.match(await field('title_en').evaluate(el=>el.validationMessage),/200/);
+  await field('title_en').fill('🌊'.repeat(200));
+  await field('intro_en').fill('q'.repeat(2001));
+  await action('draft').click();
+  assert.equal(calls.length,1);
+  assert.match(await field('intro_en').evaluate(el=>el.validationMessage),/2000/);
+  await field('intro_en').fill('Sea and hills.');
+  await page.locator('[data-lang=en]').click();
+  assert.equal(await pane.locator('h1').textContent(),'Resort introduction');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await action('back').click();
+  assert.ok(await pane.isVisible());
+  saveError = 503;
+  await action('publish').click();
+  await page.locator('#feedback[data-kind=error]').waitFor();
+  assert.equal(await field('intro_en').inputValue(),'Sea and hills.');
+  assert.equal(await field('intro_it').inputValue(),'Vienici a trovare.');
+  saveError = 0;
+  await action('publish').click();
+  await page.getByText('Resort introduction published.',{exact:true}).waitFor();
+  assert.equal(record.published.en.title,'🌊'.repeat(200));
+  assert.equal(record.published.it.intro,'Vienici a trovare.');
+
+  await field('intro_it').fill('La mia modifica');
+  const expected = record.revision;
+  record = {...record,draft:{...record.draft,it:{...record.draft.it,intro:'Altra revisione'}},revision:expected+1};
+  saveError = 409;
+  await action('draft').click();
+  await action('reload').waitFor();
+  assert.equal(calls.at(-1).expected_revision,expected);
+  assert.equal(await field('intro_it').inputValue(),'La mia modifica');
+  assert.ok(await action('draft').isDisabled());
+  page.once('dialog',dialog=>dialog.dismiss());
+  await action('reload').click();
+  assert.equal(await field('intro_it').inputValue(),'La mia modifica');
+  page.once('dialog',dialog=>dialog.accept());
+  await action('reload').click();
+  await page.waitForFunction(()=>document.querySelector('[name=intro_it]').value==='Altra revisione');
+  assert.equal(await field('intro_en').inputValue(),'Sea and hills.');
+  await action('back').click();
+  const back = page.getByRole('button',{name:'Resort introduction',exact:true});
+  await back.waitFor();
+  assert.ok(await back.evaluate(el=>document.activeElement===el));
+  await back.click();
+  await page.waitForFunction(()=>document.querySelector('[name=intro_it]').value==='Altra revisione');
   assert.deepEqual(errors,[]);
 });

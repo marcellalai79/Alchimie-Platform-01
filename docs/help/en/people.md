@@ -110,6 +110,12 @@ Try the layout in a campaign draft. The same editor is available for individual 
 3. Choose **Write a reply**, check the recipient and prepare the subject and message. Use **Save draft** to finish it later.
 4. When you are ready to send it, choose **Review before sending**. Check the recipient and content, then choose **Confirm and send reply**. Return to the history and choose **Refresh** to check the status.
 
+## Edit the introduction above the example resorts
+
+1. In **Editorial CMS → Catalogue**, select **Resort introduction** above the list of places.
+2. Edit the section title and introductory paragraph in English and Italian. Select **Save draft** to return to the text later. Visitors continue to see the last published version.
+3. When both translations are ready, select **Publish**. Reload the public catalogue and switch between **EN** and **IT** to check the heading and paragraph above the resort cards.
+
 ## Publish a place in the catalogue
 
 For an imagined property, choose **Example resort** under **Entry type** before saving for the first time. Add a cover photo and fill in the setting and description in both languages. Choose **Published** to show the entry under **Example resorts**, or **Draft** to keep it in the panel.

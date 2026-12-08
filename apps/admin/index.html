@@ -102,6 +102,7 @@
           <h1 id="page-title" tabindex="-1"></h1>
           <div class="actions">
             <button type="button" id="refresh" class="secondary brand-button brand-button--secondary" data-icon="refresh"><span data-text="refresh"></span></button>
+            <button type="button" id="edit-catalogue-intro" class="secondary brand-button brand-button--secondary" data-icon="edit" hidden><span data-text="catalogueIntro"></span></button>
             <button type="button" id="create" class="primary brand-button" data-icon="add" hidden><span data-text="create"></span></button>
           </div>
         </div>
@@ -129,6 +130,31 @@
           <span id="page-range"></span>
           <button type="button" id="next" class="secondary brand-button brand-button--secondary" data-icon="arrow-right"><span data-text="next"></span></button>
         </nav>
+      </section>
+      <section id="catalogue-intro" class="editor" hidden>
+        <div class="section-head">
+          <h1 tabindex="-1" data-text="catalogueIntro"></h1>
+          <button type="button" data-intro-action="back" class="secondary brand-button brand-button--secondary" data-icon="back"><span data-text="catalogueIntroBack"></span></button>
+        </div>
+        <p data-text="catalogueIntroHint" class="hint"></p>
+        <p data-intro-status class="meta" role="status"></p>
+        <form novalidate>
+          <div class="translations">
+            <fieldset class="copy-group"><legend data-text="english"></legend>
+              <label><span data-text="catalogueIntroTitle"></span><input name="title_en" lang="en"></label>
+              <label><span data-text="catalogueIntroParagraph"></span><textarea name="intro_en" lang="en" rows="5"></textarea></label>
+            </fieldset>
+            <fieldset class="copy-group"><legend data-text="italian"></legend>
+              <label><span data-text="catalogueIntroTitle"></span><input name="title_it" lang="it"></label>
+              <label><span data-text="catalogueIntroParagraph"></span><textarea name="intro_it" lang="it" rows="5"></textarea></label>
+            </fieldset>
+          </div>
+          <div class="editor-actions">
+            <button type="submit" data-intro-action="draft" class="secondary brand-button brand-button--secondary" data-icon="save"><span data-text="saveDraft"></span></button>
+            <button type="submit" data-intro-action="publish" class="primary brand-button" data-icon="publish"><span data-text="publishCms"></span></button>
+          </div>
+        </form>
+        <button type="button" data-intro-action="reload" class="secondary brand-button brand-button--secondary" data-icon="refresh" hidden><span data-text="catalogueIntroReload"></span></button>
       </section>
       <section id="editor" class="editor" hidden>
         <h1 id="edit-title" tabindex="-1"></h1>

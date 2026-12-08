@@ -228,7 +228,7 @@ async function buildAdmin(staging) {
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'action-icon.js', 'rich-editor.js', 'text-selection.js', 'preview-devices.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js', 'help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
-    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/field-help.js', 'cms/pages.js',
+    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/field-help.js', 'cms/pages.js',
     'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',

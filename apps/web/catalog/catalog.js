@@ -99,6 +99,17 @@ function catalogueAvailable() {
   document.dispatchEvent(new Event('alchimie:catalog-available'));
 }
 
+async function loadExampleIntro() {
+  try {
+    const text = (await window.AlchimieCatalog.intro())?.[lang];
+    if (typeof text?.title !== 'string' || !text.title.trim() || typeof text.intro !== 'string' || !text.intro.trim()) return;
+    document.getElementById('example-heading').textContent = text.title;
+    document.querySelector('#example-places [data-copy="concepts"]').textContent = text.intro;
+  } catch {
+    // The localised heading and introduction are already in place.
+  }
+}
+
 async function loadList(moveFocus) {
   const page = await window.AlchimieCatalog.list(offset, pageSize + 1);
   const visible = page.slice(0,pageSize);
@@ -276,3 +287,4 @@ if (placeId !== null) {
 }
 button.addEventListener('click',() => load(true));
 load();
+if (placeId === null) void loadExampleIntro();

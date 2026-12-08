@@ -56,6 +56,7 @@ Use **Preview** in the form or page editor to check labels, attachments and vali
 
 ## Publish a catalogue entry or send a campaign
 
+- To edit the shared heading and paragraph above the example resorts, open **Catalogue → Resort introduction**. Read `admin_get_catalogue_intro()` for the draft, published copy and revision. Send both translations to `admin_save_catalogue_intro` with that revision and the requested action, `draft` or `publish`. After publication, check `get_published_catalogue_intro()` and reload the catalogue in each language.
 - **Catalogue.** Read the entry and revision in [Catalogue](https://back.alchimiejourney.com/#catalogue). Before publishing, verify the property agreement, HTTPS link, location, description and founder’s note in both languages. Save with `admin_save_catalogue_item(item_id, expected_revision, item)` and the requested status, `published` or `draft`. Reload `/catalog/` and verify the listing. The website reads current entries through `list_published_catalogue` on each query.
 - **Campaigns.** Open [Campaign history](https://back.alchimiejourney.com/#campaigns). Save a draft, preview the selected list with `admin_mail_preview(list_id)` and check its eligible recipient count, language and message. When the send is authorised, confirm the preview. The panel calls `admin_queue_mail(message_id, expected_revision, audience_fingerprint)`. If the audience changes, review the new preview before confirming. Refresh the campaign history to verify the provider status.
 

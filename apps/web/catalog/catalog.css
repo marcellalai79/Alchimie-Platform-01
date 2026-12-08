@@ -27,6 +27,7 @@ h2 { font-size: var(--heading-section); }
   margin: .75rem 0 1.75rem;
   font-size: clamp(1.1rem, 2vw, 1.35rem);
 }
+#example-places .catalogue-intro { white-space: pre-line; overflow-wrap: anywhere; }
 #partner-places:not([hidden]) + #example-places { margin-block-start: 3.5rem; }
 .catalogue-cards {
   display: grid;

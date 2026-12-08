@@ -33,6 +33,10 @@
     list(offset, size) {
       return rows('list_published_catalogue', {page_offset:offset, page_size:size}, 'id,name,location_en,location_it,image_url,entry_kind');
     },
+    async intro() {
+      const items = await rows('get_published_catalogue_intro', {});
+      return items[0] ?? null;
+    },
     async get(id) {
       const items = await rows('get_published_catalogue_item', {item_id:id});
       return items[0] ?? null;
