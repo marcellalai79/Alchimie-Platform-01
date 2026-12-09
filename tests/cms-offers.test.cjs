@@ -73,3 +73,34 @@ test('withdrawing all offers removes their cards and booking destinations', asyn
   assert.doesNotMatch(home, /href="\/offers\/#(?:earth-to-heart|immersion)"/);
   assert.deepEqual(formData.offers, { en: [], it: [] });
 });
+
+test('the CMS previews and published cards follow the edited price fields in each translation', async t => {
+  const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
+  const { renderNativeSection } = await import('../supabase/functions/_shared/template-sections.mjs');
+  const { entries } = await readInitialContent();
+  const offer = entries.find(entry => entry.item_key === 'earth-to-heart');
+  const offersPage = entries.find(entry => entry.kind === 'offers').document;
+  const homePage = entries.find(entry => entry.kind === 'home').document;
+  for (const lang of ['en', 'it']) {
+    assert.equal(renderNativeSection('home', 'offers', homePage, lang, { offers:[] }), '');
+    assert.doesNotMatch(renderNativeSection('home', 'hero', homePage, lang, { offersAvailable:false }), /href="\/offers\//);
+    const copy = offer.document[lang];
+    copy.facts = [['Price', '€123'], ['Duration', '5']];
+    copy.homePrice = '€123 · 5';
+    const previewOffers = () => renderNativeSection('offers', 'listing', offersPage, lang, { offers:[offer] });
+    const previewHome = () => renderNativeSection('home', 'offers', homePage, lang, { offers:[offer] });
+    assert.match(previewOffers(), /<dd>€123<\/dd>/);
+    assert.match(previewHome(), /€123 · 5/);
+    copy.facts.shift();
+    copy.homePrice = lang === 'en' ? '5 days' : '';
+    assert.doesNotMatch(previewOffers() + previewHome(), /€123/);
+    assert.match(previewOffers(), /<dd>5<\/dd>/);
+  }
+  const { cards, home, formData } = await render(t, entries);
+  const card = cards.find(([,id]) => id === offer.item_key)[2];
+  assert.doesNotMatch(card + home + JSON.stringify(formData), /€123/);
+  for (const lang of ['en', 'it']) {
+    const details = formData.offers[lang].find(entry => entry.id === offer.item_key);
+    assert.deepEqual(details.facts, [['Duration', '5']]);
+  }
+});

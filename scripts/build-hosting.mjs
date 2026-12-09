@@ -251,7 +251,22 @@ async function buildAdmin(staging) {
   await copyAsset(staging, 'alchimie-offers.js', originalOffers);
 }
 
-const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
+async function buildMaintenance(staging) {
+  const page = join(web, 'maintenance/index.html');
+  await copyAsset(staging, 'index.html', page);
+  // Firebase serves 404.html for every missing path, including past articles and media.
+  await copyAsset(staging, '404.html', page);
+  await copyAsset(staging, 'sw.js', join(web, 'maintenance/sw.js'));
+  const state = { maintenance: true, release: process.env.GITHUB_SHA || null };
+  await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
+}
+
+const { maintenance } = JSON.parse(await readFile(join(root, 'site-visibility.json'), 'utf8'));
+if (typeof maintenance !== 'boolean') throw new Error('Expected a boolean maintenance setting in site-visibility.json.');
+const preview = process.argv.includes('--editorial-preview');
+if (preview && (process.argv.includes('--sync-cms') || process.argv.includes('--sync-media'))) {
+  throw new Error('The local editorial preview uses the offline seed.');
+}
 await mkdir(dist, { recursive: true });
 for (const [site, build] of [
   ['hosting', buildPublic],
@@ -261,19 +276,25 @@ for (const [site, build] of [
       (site === 'admin' && process.argv.includes('--public'))) continue;
   const staging = await mkdtemp(join(dist, site + '-'));
   try {
-    for (const asset of sharedAssets) {
-      await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
+    if (site === 'hosting' && maintenance && !preview) {
+      await buildMaintenance(staging);
+    } else {
+      const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
+      if (site === 'admin') config.siteMaintenance = maintenance && !preview;
+      for (const asset of sharedAssets) {
+        await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
+      }
+      await copyAsset(staging, 'book.css', 'shared/styles/book.css');
+      await copyAsset(staging, 'page-blocks.css', 'shared/styles/page-blocks.css');
+      await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
+      await build(staging, config);
+      await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
     }
-    await copyAsset(staging, 'book.css', 'shared/styles/book.css');
-    await copyAsset(staging, 'page-blocks.css', 'shared/styles/page-blocks.css');
-    await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
-    await build(staging, config);
-    await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
     const destination = join(dist, site);
     await rm(destination, { recursive: true, force: true });
     await rename(staging, destination);
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
-  console.log('Built dist/' + site + (config.supabaseUrl ? ' with Supabase configured.' : ' for offline preview.'));
+  console.log('Built dist/' + site + (site === 'hosting' && maintenance && !preview ? ' for maintenance.' : '.'));
 }

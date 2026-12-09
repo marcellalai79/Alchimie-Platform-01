@@ -83,6 +83,13 @@ Try the layout in a campaign draft. The same editor is available for individual 
 2. Choose **Edit** on the row for the page or block you want. To create a page, choose **New page**.
 3. Use **English** and **Italiano** in the editor to review both translations. **Save draft** keeps your edits for the next publication.
 
+## Remove the price of an offer
+
+1. In **Content**, expand **Offers page** and choose **Edit** beside the name of the retreat or journey.
+2. Choose **English**. Under **Offer details**, select **Remove row** on the price row. If you use the original **From** row with a published price, you can also clear the amount. Publishing will remove that row. Under **Home card price and duration**, keep only the duration or clear the field.
+3. Repeat in **Italiano**. Choose **Publish** in the offer editor when both translations are ready. In **Versions**, check that the edition is **Visible on the website**, then check the home card and the offer details.
+4. To hide the offer while you work on it, choose **Withdraw** in its editor. You can continue editing the draft and publish it again when ready.
+
 ## Move, publish or withdraw content
 
 1. To move an editorial page, open **Position in the site** and choose its **Parent**. Lower numbers appear first. **After** and **Before** identify the neighbouring pages.
@@ -102,6 +109,8 @@ Try the layout in a campaign draft. The same editor is available for individual 
 
 1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Awaiting removal** while a withdrawal is in progress. Once the site updates, the status becomes **Absent from the website**.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
+
+When the whole Offers page is withdrawn, Versions shows **Hidden while the Offers page is withdrawn** for its published offers.
 
 ## Read a submission and draft a reply
 

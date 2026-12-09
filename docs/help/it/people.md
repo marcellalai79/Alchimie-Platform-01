@@ -83,6 +83,13 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 2. Premi **Modifica** sulla riga della pagina o del blocco da aprire. Per creare una pagina scegli **Nuova pagina**.
 3. Rivedi le traduzioni con i pulsanti **English** e **Italiano** dell’editor. **Salva bozza** conserva le modifiche per la prossima pubblicazione.
 
+## Togliere il prezzo di una proposta
+
+1. In **Contenuti**, espandi **Pagina delle proposte** e apri **Modifica** accanto al nome del ritiro o del viaggio.
+2. Scegli **Italiano**. In **Dettagli della proposta**, premi **Rimuovi riga** sulla riga del prezzo. Se usi la riga originale **Da** con il prezzo già pubblicato, puoi anche svuotare l’importo: **Pubblica** rimuoverà la riga. In **Prezzo e durata nella home** lascia solo la durata oppure svuota il campo.
+3. Ripeti in **English**. Premi **Pubblica** nella scheda della proposta quando entrambe le traduzioni sono pronte. In **Versioni**, controlla che l’edizione sia **Visibile sul sito**, poi verifica la scheda nella home e i dettagli della proposta.
+4. Per nascondere la proposta mentre ci lavori, scegli **Ritira** nella sua scheda. Potrai continuare a modificare la bozza e ripubblicarla quando sarà pronta.
+
 ## Spostare, pubblicare o ritirare
 
 1. Per spostare una pagina editoriale, apri **Posizione nel sito** e scegli **Elemento padre**. Il numero più basso viene prima. **Dopo** e **Prima di** indicano le pagine vicine.
@@ -102,6 +109,8 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli **Pagina o articolo**. Cerca **Visibile sul sito** per l’edizione servita da Firebase, **In attesa di pubblicazione** per una modifica in attesa e **In attesa di ritiro** quando la rimozione è in corso. Dopo la sincronizzazione compare **Assente dal sito**.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
+
+Se ritiri la pagina delle proposte, in Versioni ogni offerta pubblicata mostra **Nascosta finché la pagina delle proposte è ritirata**.
 
 ## Leggere una richiesta e preparare una risposta
 

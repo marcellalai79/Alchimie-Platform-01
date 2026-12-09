@@ -78,16 +78,17 @@ En el menú **Help / Aiuto**, `#help` abre la guía del panel y `#help-agents` a
 ## Compilación y despliegue
 
 - Desde la raíz, `node scripts/build-hosting.mjs` genera las dos salidas. En `firebase.json`, el destino `public` sirve `dist/hosting/` para `alchimiejourney.com` y `admin` sirve `dist/admin/` para `back.alchimiejourney.com`. `.firebaserc` asocia ambos destinos con sus sitios en el proyecto Firebase. Firebase Hosting usa el plan Spark y Supabase el plan Free.
+- Con `maintenance: true` en `site-visibility.json`, Hosting sirve un aviso bilingüe para la portada y los enlaces directos. El panel sigue disponible y las publicaciones se guardan en el CMS. Para reabrir, cambia `maintenance` a `false` y despliega ambos destinos con el workflow de producción.
 - Para conectar una compilación, proporciona `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_ANON_KEY`). El proceso genera un `alchimie-config.js` público por sitio. `BOOK_AMAZON_URL` activa la compra en la web pública cuando existe el enlace oficial. Mantén fuera de Git las credenciales, los archivos de entorno con secretos, las exportaciones y los datos personales. Guarda `SUPABASE_DB_URL` y cualquier clave `service_role` únicamente en entornos de confianza.
 - `.github/workflows/deploy.yml` valida las PR a `main`. En producción, tras la validación, `supabase/deploy.sh` aplica las migraciones y `.github/workflows/firebase-hosting.yml` despliega ambos sitios y verifica sus archivos publicados. Para un despliegue manual de Hosting, comprueba el proyecto de destino y usa `firebase deploy --only hosting --project <project-id>` con las variables de compilación. [Configuración de GitHub Actions y reintentos](docs/github-actions.md)
 
 ## Verificación local
 
-Desde la raíz, ejecuta las pruebas del cliente y genera las mismas carpetas que publica Firebase.
+Desde la raíz, ejecuta las pruebas del cliente y compila la vista previa editorial con la semilla local. La opción `--editorial-preview` permite probar la navegación mientras el sitio está en mantenimiento.
 
 ```sh
 node --test tests/*.test.cjs
-node scripts/build-hosting.mjs
+node scripts/build-hosting.mjs --editorial-preview
 node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
 
@@ -100,6 +101,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/hosting
 ```sh
 python3 -m http.server 8081 --bind 127.0.0.1 --directory dist/admin
 ```
+
+Al terminar la vista previa, ejecuta `node scripts/build-hosting.mjs` para regenerar ambos destinos con la visibilidad configurada.
 
 - **Web pública** (`http://127.0.0.1:8080/`). Abre las cinco secciones por su URL y navega desde ambas traducciones de un artículo. Cambia de idioma con una oferta seleccionada y comprueba el ancla al recargar un enlace antiguo. Sigue los enlaces de ambas tarjetas, comprueba el regreso desde el logotipo y prueba el formulario en inglés e italiano. Usa datos ficticios y un receptor local para comprobar tanto la aceptación como el fallo. Con el teclado, verifica que el foco se ve, queda dentro del diálogo y vuelve al botón que lo abrió al pulsar Escape. Comprueba en móvil las fotos responsivas, la cabecera fija y el hero con movimiento reducido.
 - **Panel y catálogo** (`http://127.0.0.1:8081/`). Comprueba el acceso como visitante, usuario autenticado sin permisos y administrador. Con la cuenta autorizada, abre una petición, crea un borrador, publícalo, edítalo y retíralo. Recarga la portada y `/catalog/` después de retirar la última ficha.

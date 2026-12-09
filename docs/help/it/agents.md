@@ -29,7 +29,7 @@ Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su cia
 
 ## Verificare l’edizione pubblica
 
-Aggiorna [Versioni](https://back.alchimiejourney.com/#versions). Il controllo delle modifiche concorrenti usa `revision`. Il CMS registra le modifiche pubbliche in `publication_version`. Confronta l’edizione con la voce in `cmsVersions` del file `/media-release.json` servito dal sito e apri entrambe le traduzioni su `alchimiejourney.com`. Dopo un ritiro verifica l’indirizzo o il blocco interessato e l’eventuale collegamento sostitutivo. Se Hosting è ancora in attesa, segnala la pubblicazione nel CMS e l’aggiornamento del sito ancora da verificare.
+Aggiorna [Versioni](https://back.alchimiejourney.com/#versions). Il controllo delle modifiche concorrenti usa `revision`. Il CMS registra le modifiche pubbliche in `publication_version`. Per un’offerta verifica anche `withdrawnRoutes`. Se la revisione include `/offers/` fra le pagine ritirate, le schede delle proposte sono nascoste anche in home. Confronta l’edizione con la voce in `cmsVersions` del file `/media-release.json` servito dal sito e apri entrambe le traduzioni su `alchimiejourney.com`. Dopo un ritiro verifica l’indirizzo o il blocco interessato e l’eventuale collegamento sostitutivo. Se Hosting è ancora in attesa, segnala la pubblicazione nel CMS e l’aggiornamento del sito ancora da verificare.
 
 ## Riutilizzare i media editoriali
 
@@ -62,10 +62,12 @@ Per verificare le etichette, gli allegati e la validazione usa **Anteprima** dal
 
 ## Verificare il codice e Hosting in locale
 
-Modifica i sorgenti in `apps/`, i componenti condivisi o una nuova migrazione in `supabase/migrations/`. Esegui questi comandi dalla radice del repository. La compilazione predefinita usa il contenuto iniziale locale. Per verificare l’edizione pubblicata in un progetto di prova, configura i suoi parametri pubblici di Supabase e compila con `--public --require-config --sync-cms --sync-media`.
+Modifica i sorgenti in `apps/`, i componenti condivisi o una nuova migrazione in `supabase/migrations/`. Esegui questi comandi dalla radice del repository per verificare la navigazione con i contenuti iniziali locali, anche durante la manutenzione.
 
 ```sh
 node --test tests/*.test.cjs
-node scripts/build-hosting.mjs
+node scripts/build-hosting.mjs --editorial-preview
 node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
+
+Al termine esegui `node scripts/build-hosting.mjs` per ripristinare la visibilità definita in `site-visibility.json`. Con `maintenance: true`, la pagina pubblica mostra l’avviso di manutenzione e il pannello rimane disponibile. Per verificare l’edizione pubblicata di un progetto di prova, usa una copia locale con `maintenance: false`, configura i parametri pubblici di quel progetto e compila con `--public --require-config --sync-cms --sync-media`.

@@ -36,7 +36,7 @@ jobs:
         env:
           SUPABASE_URL: https://ci.example.invalid
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
-        run: node scripts/build-hosting.mjs --require-config
+        run: node scripts/build-hosting.mjs --require-config --editorial-preview
       - name: Verify public routes, navigation and historical links
         run: node --test tests/navigation.integration.cjs
       - name: Check that the admin build contains every imported module

@@ -40,11 +40,13 @@ export function hiddenEdition(edition, layout) {
 
 export function editionState(row, index, withdrawnRoutes = []) {
   const layout = row.layout || row.kind;
-  const live = index === null ? undefined : index[versionKey(row)] ?? null;
+  const offersWithdrawn = layout === 'offer' && withdrawnRoutes.includes('/offers/');
+  const live = index === null ? undefined : offersWithdrawn ? null : index[versionKey(row)] ?? null;
   const published = layoutDocument(row.published, layout);
   const draft = comparable(layoutDocument(row.draft,layout)) !== comparable(published);
   let publication;
   if (live === undefined) publication = 'unknown';
+  else if (offersWithdrawn && published) publication = 'offersWithdrawn';
   else if (published) publication = row.publication_version === live ? 'live' : 'pending';
   else if (row.published && (live === row.publication_version || withdrawnRoutes.includes(routes[layout]))) publication = 'absent';
   else if (live !== null) publication = 'pendingRemoval';

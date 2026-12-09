@@ -52,6 +52,7 @@ jobs:
     environment: production
     outputs:
       mail_mode: ${{ steps.mail.outputs.mode }}
+      maintenance: ${{ steps.capture.outputs.maintenance }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -114,9 +115,16 @@ jobs:
           fi
 
       - name: Capture pending editorial changes before Hosting starts
+        id: capture
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
+          maintenance=$(jq -er '.maintenance | if type == "boolean" then tostring else error("Invalid site visibility") end' site-visibility.json)
+          echo "maintenance=$maintenance" >> "$GITHUB_OUTPUT"
+          if [[ "$maintenance" == true ]]; then
+            echo "Editorial changes will be served when the site reopens."
+            exit 0
+          fi
           psql "${SUPABASE_DB_URL:?Missing production database connection}" -X -v ON_ERROR_STOP=1 -v run="$GITHUB_RUN_ID" <<'SQL'
           select alchimie_private.begin_cms_build(:'run');
           SQL
@@ -166,7 +174,7 @@ jobs:
   record_publication:
     name: Record verified publication for the editor
     needs: [supabase, firebase]
-    if: always() && needs.supabase.result == 'success'
+    if: always() && needs.supabase.result == 'success' && needs.supabase.outputs.maintenance == 'false'
     runs-on: ubuntu-24.04
     environment: production
     steps:

@@ -98,4 +98,16 @@ test('the editor links only a verified saved edition and discards checks from pr
   partial.respond(Response.json({ cmsVersions:{'book/book':12}, bookRevision:'0'.repeat(64) }));
   await nextTurn();
   assert.equal(partial.link.hidden, false);
+
+  const maintenance = await check();
+  maintenance.respond(Response.json({maintenance:true}));
+  await nextTurn();
+  assert.match(maintenance.label.textContent, /hidden while the site is under maintenance/);
+  assert.equal(maintenance.link.hidden, true);
+
+  global.window = {AlchimieConfig:{siteMaintenance:true}};
+  t.after(() => { delete global.window; });
+  const paused = status.view(row, 'it', 'it', true);
+  assert.match(paused.children[0].textContent, /Modifiche da salvare.*nascosta durante la manutenzione/);
+  assert.equal(paused.children.length, 1);
 });

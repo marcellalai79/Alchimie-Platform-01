@@ -77,12 +77,14 @@ jobs:
           HOSTING_TARGET: ${{ steps.deploy.outputs.target }}
         run: |
           check_file() {
-            local site="$1" directory="$2" file="$3" public_path
-            public_path="${file// /%20}"
+            local site="$1" directory="$2" file="$3" public_path="${4:-$3}" expected_status="${5:-200}" status
+            local response="$RUNNER_TEMP/hosting-verification-response"
+            public_path="${public_path// /%20}"
             public_path="${public_path%index.html}"
             for attempt in 1 2 3 4 5; do
-              if curl --fail --silent --show-error --max-time 20 "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt" |
-                  cmp -s "$directory/$file" -; then
+              status=$(curl --silent --show-error --max-time 20 -H 'Cache-Control: no-cache' -o "$response" -w '%{http_code}' \
+                "$site/$public_path?release=$GITHUB_SHA&attempt=$attempt") || status=000
+              if [[ "$status" == "$expected_status" ]] && cmp -s "$directory/$file" "$response"; then
                 return 0
               fi
               sleep 3
@@ -93,51 +95,66 @@ jobs:
           # Both Hosting targets must serve the same binaries as the tested build.
           shopt -s nullglob
           shared_styles=(assets/fonts/editorial.css book.css page-blocks.css)
-          for font in dist/hosting/assets/fonts/*.woff2; do
-            shared_styles+=("${font#dist/hosting/}")
-          done
-          public_files=(
-            catalog/index.html
-            legal/index.html legal/it/index.html legal/legal.css catalog/catalog.css
-            "${shared_styles[@]}"
-            site-nav.css site-nav.js legacy-route.js sw.js
-            analytics/analytics.js analytics/analytics.css analytics/actions.js analytics/frame.html
-            catalog/catalog.js alchimie-catalog.js alchimie-config.js alchimie-submissions.js request-modules.js media-release.json rich-text.mjs
-          )
-          for page in index.html offers/index.html book/index.html journal/index.html; do
-            if [[ -f dist/hosting/$page ]]; then
-              public_files+=("$page")
-            else
-              route="/${page%index.html}"
-              jq -e --arg route "$route" '.withdrawnRoutes | index($route) != null' dist/hosting/media-release.json > /dev/null
-              for attempt in 1 2 3 4 5; do
-                status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' \
-                  "https://alchimie-platform-01.web.app$route?release=$GITHUB_SHA&attempt=$attempt") || status=000
-                if [[ "$status" == 404 || "$status" == 410 ]]; then break; fi
-                sleep 3
+          if jq -e '.maintenance == true' dist/hosting/media-release.json > /dev/null; then
+            for site in https://alchimie-platform-01.web.app https://alchimiejourney.com; do
+              for file in index.html sw.js media-release.json; do
+                check_file "$site" dist/hosting "$file"
               done
-              [[ "$status" == 404 || "$status" == 410 ]] || { echo "::error::Withheld page $page returned $status"; exit 1; }
-            fi
-          done
-          for alias in dist/hosting/*.dc.html; do
-            public_files+=("${alias#dist/hosting/}")
-          done
-          # Every rendered translation in this release must be served, even when
-          # the initial article has been withdrawn or the Journal is empty.
-          for article in dist/hosting/{journal,p}/{en,it}/*/index.html; do
-            public_files+=("${article#dist/hosting/}")
-          done
-          for cover in dist/hosting/book/covers/*.webp; do
-            public_files+=("${cover#dist/hosting/}")
-          done
-          for file in "${public_files[@]}"; do
-            check_file https://alchimie-platform-01.web.app dist/hosting "$file"
-          done
+              for route in offers/ book/ journal/ catalog/ journal/it/scegliere-un-ritiro/ 'Alchimie Offerings.dc.html' alchimie-config.js; do
+                check_file "$site" dist/hosting 404.html "$route" 404
+              done
+            done
+          else
+            for font in dist/hosting/assets/fonts/*.woff2; do
+              shared_styles+=("${font#dist/hosting/}")
+            done
+            public_files=(
+              catalog/index.html
+              legal/index.html legal/it/index.html legal/legal.css catalog/catalog.css
+              "${shared_styles[@]}"
+              site-nav.css site-nav.js legacy-route.js sw.js
+              analytics/analytics.js analytics/analytics.css analytics/actions.js analytics/frame.html
+              catalog/catalog.js alchimie-catalog.js alchimie-config.js alchimie-submissions.js request-modules.js media-release.json rich-text.mjs
+            )
+            for page in index.html offers/index.html book/index.html journal/index.html; do
+              if [[ -f dist/hosting/$page ]]; then
+                public_files+=("$page")
+              else
+                route="/${page%index.html}"
+                jq -e --arg route "$route" '.withdrawnRoutes | index($route) != null' dist/hosting/media-release.json > /dev/null
+                for attempt in 1 2 3 4 5; do
+                  status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' \
+                    "https://alchimie-platform-01.web.app$route?release=$GITHUB_SHA&attempt=$attempt") || status=000
+                  if [[ "$status" == 404 || "$status" == 410 ]]; then break; fi
+                  sleep 3
+                done
+                [[ "$status" == 404 || "$status" == 410 ]] || { echo "::error::Withheld page $page returned $status"; exit 1; }
+              fi
+            done
+            for alias in dist/hosting/*.dc.html; do
+              public_files+=("${alias#dist/hosting/}")
+            done
+            # Every rendered translation in this release must be served, even when
+            # the initial article has been withdrawn or the Journal is empty.
+            for article in dist/hosting/{journal,p}/{en,it}/*/index.html; do
+              public_files+=("${article#dist/hosting/}")
+            done
+            for cover in dist/hosting/book/covers/*.webp; do
+              public_files+=("${cover#dist/hosting/}")
+            done
+            for file in "${public_files[@]}"; do
+              check_file https://alchimie-platform-01.web.app dist/hosting "$file"
+            done
+          fi
           if [[ "$HOSTING_TARGET" == hosting ]]; then
+            admin_styles=(assets/fonts/editorial.css book.css page-blocks.css)
+            for font in dist/admin/assets/fonts/*.woff2; do
+              admin_styles+=("${font#dist/admin/}")
+            done
             while IFS= read -r -d '' module; do
               check_file https://alchimie-platform-back.web.app dist/admin "${module#dist/admin/}"
             done < <(find dist/admin -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
-            for file in index.html help/{en,it}/{people,agents}.md help/images/{en,it}-{grid,columns,form,edit-row,form-preview,content-tree,media-details,mail-columns}.webp styles.css mail/email-editor.css brand.css "${shared_styles[@]}"; do
+            for file in index.html help/{en,it}/{people,agents}.md help/images/{en,it}-{grid,columns,form,edit-row,form-preview,content-tree,media-details,mail-columns}.webp styles.css mail/email-editor.css brand.css "${admin_styles[@]}"; do
               check_file https://alchimie-platform-back.web.app dist/admin "$file"
             done
           fi

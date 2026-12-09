@@ -63,6 +63,7 @@ test('each published page builds both translated routes and disappears from the 
   const doc = sample();
   const fixture = join(dir, 'snapshot.json');
   // Use the ordinary build command and an isolated output directory for each test.
+  await writeFile(join(dir, 'site-visibility.json'), JSON.stringify({maintenance:false}));
   await mkdir(join(dir, 'scripts'));
   await Promise.all(['apps', 'shared', 'supabase', 'scripts/hosting'].map(name => symlink(join(repo, name), join(dir, name), 'dir')));
   await copyFile(join(repo, 'scripts/build-hosting.mjs'), join(dir, 'scripts/build-hosting.mjs'));
@@ -117,6 +118,20 @@ test('each published page builds both translated routes and disappears from the 
   const home = entries.find(entry => entry.kind === 'home').document;
   const article = entries.find(entry => entry.kind === 'article').document;
   const publicFile = route => readFile(join(release,route,'index.html'),'utf8');
+  await t.test('withdrawing Offers also removes the featured panel and offer promotion from Home', async () => {
+    const offers = entries.find(entry => entry.kind === 'offers').document;
+    offers.withdrawn = true;
+    try {
+      await build([]);
+      await assert.rejects(publicFile('offers'), {code:'ENOENT'});
+      const homePage = await publicFile('');
+      assert.doesNotMatch(homePage, /<p class="alc-cover-featured-label"|data-entry-action="hero-offers"|{{ t\.offeringsTitleA }}|data-offer-details="true"/);
+      assert.ok(!homePage.includes(home.en.offeringsDek));
+      assert.match(homePage, /<section id="conversation"/);
+    } finally {
+      delete offers.withdrawn;
+    }
+  });
   await t.test('withdrawing individual native slots preserves their independent siblings', async () => {
     const {templateBlocks} = await import('../supabase/functions/_shared/template-sections.mjs');
     const book = entries.find(entry => entry.kind === 'book').document;

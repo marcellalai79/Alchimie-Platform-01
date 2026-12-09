@@ -11,7 +11,9 @@ import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVers
 const words = {
   page: ['Page or story','Pagina o articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
   absent: ['Absent from the website','Assente dal sito'], pending: ['Awaiting publication','In attesa di pubblicazione'],
+  offersWithdrawn: ['Hidden while the Offers page is withdrawn','Nascosta finché la pagina delle proposte è ritirata'],
   pendingRemoval: ['Awaiting removal','In attesa di ritiro'], unknown: ['Website edition unavailable','Edizione del sito non disponibile'],
+  maintenance: ['Hidden while the site is under maintenance','Contenuto nascosto durante la manutenzione del sito'],
   edition: ['Edition','Edizione'], withdrawal: ['Withdrawal','Ritiro'], baseline: ['Start of history','Inizio dello storico'],
   history: ['Publication history','Storico delle pubblicazioni'], compare: ['Compare changes','Confronta le modifiche'],
   before: ['Before','Prima'], after: ['After','Dopo'], none: ['No published content','Nessun contenuto pubblicato'],
@@ -31,11 +33,13 @@ const empty = 'empty', draft = 'draft';
 const releaseUrl = new URL('/media-release.json', publicMedia);
 
 async function fetchIndex() {
+  if (globalThis.window?.AlchimieConfig?.siteMaintenance) return {maintenance:true};
   try {
     const response = await fetch(releaseUrl, { credentials:'omit', cache:'no-store', redirect:'error',
       referrerPolicy:'no-referrer', signal:AbortSignal.timeout(15000) });
     if (!response.ok) return null;
     const manifest = await response.json();
+    if (manifest?.maintenance === true) return {maintenance:true};
     const versions = readVersionIndex(manifest);
     return versions ? {versions,withdrawnRoutes:Array.isArray(manifest.withdrawnRoutes) ? manifest.withdrawnRoutes : []} : null;
   } catch { return null; }
@@ -71,6 +75,7 @@ export function createVersionView(root, { t, language, handleError }) {
     if (cached?.index === index && cached.draft === record.draft && cached.published === record.published &&
         cached.version === record.publication_version) return cached.state;
     const state = editionState(record,index?.versions ?? null,index?.withdrawnRoutes);
+    if (index?.maintenance) state.publication = 'maintenance';
     summaries.set(record,{index,draft:record.draft,published:record.published,version:record.publication_version,state});
     return state;
   }
@@ -130,7 +135,7 @@ export function createVersionView(root, { t, language, handleError }) {
         if (turn !== generation) return;
         if (canonicalJson(index) !== canonicalJson(next)) {
           index = next;
-          const live = row() && index?.versions[versionKey(row())];
+          const live = row() && index?.versions?.[versionKey(row())];
           if (live && history && !history.versions.some(item => item.version === live)) await getHistory();
           else render();
         }

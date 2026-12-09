@@ -29,7 +29,7 @@ To place sibling blocks side by side, set `gridSpan` on each block to an integer
 
 ## Verify the public edition
 
-Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock uses `revision`. The CMS records public changes in `publication_version`. Compare that edition with the site’s `/media-release.json` entry in `cmsVersions` and open both translations on `alchimiejourney.com`. After a withdrawal, check the affected public route or block and any replacement link. If Hosting is pending, report the CMS publication and the outstanding delivery separately.
+Refresh [Versions](https://back.alchimiejourney.com/#versions). The edit lock uses `revision`. The CMS records public changes in `publication_version`. For an offer, check `withdrawnRoutes` too. A release that lists `/offers/` there hides the offer cards on the home page and the Offers page. Compare that edition with the site’s `/media-release.json` entry in `cmsVersions` and open both translations on `alchimiejourney.com`. After a withdrawal, check the affected public route or block and any replacement link. If Hosting is pending, report the CMS publication and the outstanding delivery separately.
 
 ## Reuse editorial media
 
@@ -62,10 +62,12 @@ Use **Preview** in the form or page editor to check labels, attachments and vali
 
 ## Check code and Hosting locally
 
-Edit sources in `apps/`, shared components or a new migration under `supabase/migrations/`. Run the following commands from the repository root. The default build uses the local seed. To verify current editorial content from a test project, configure that project’s public Supabase settings and build with `--public --require-config --sync-cms --sync-media`.
+Edit sources in `apps/`, shared components or a new migration under `supabase/migrations/`. Run the following commands from the repository root to test navigation against the local seed, including during maintenance.
 
 ```sh
 node --test tests/*.test.cjs
-node scripts/build-hosting.mjs
+node scripts/build-hosting.mjs --editorial-preview
 node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
+
+When finished, run `node scripts/build-hosting.mjs` to restore the visibility configured in `site-visibility.json`. With `maintenance: true`, the public site shows the maintenance notice and the admin panel stays available. To verify the published edition of a test project, set `maintenance: false` in a local copy, configure that project’s public Supabase settings and build with `--public --require-config --sync-cms --sync-media`.

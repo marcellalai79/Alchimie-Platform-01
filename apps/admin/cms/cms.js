@@ -261,7 +261,9 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         contentRow:(row,kind) => contentRow(row,kind,local.some(entry => entry.kind === row.kind && entry.item_key === row.item_key)),
         openBlock(row,kind,id) {
           open(row,kind);
-          (pageEditor || layouts.get(kind))?.focusBlock(id);
+          // Let the new form's field-help observer finish before opening and focusing its details.
+          const editor = pageEditor || layouts.get(kind);
+          queueMicrotask(() => editor?.focusBlock(id));
         }
       }));
     }
@@ -745,6 +747,29 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     };
     for (const locale of locales) {
       const fields = doc[locale];
+      if (editing.kind === 'offer' && Array.isArray(fields.facts)) {
+        // A cleared amount on the original From/Da price row removes that row when publishing.
+        // Custom or ambiguous rows stay in the editor for an explicit correction.
+        const priceLabel = locale === 'it' ? 'Da' : 'From';
+        const hasPriceLabel = pair => Array.isArray(pair) && pair[0] === priceLabel;
+        const previousPrices = (editing.published?.[locale]?.facts || []).filter(hasPriceLabel);
+        const currentPrices = fields.facts.filter(hasPriceLabel);
+        const clearedPrice = previousPrices.length === 1 && /\p{Sc}/u.test(previousPrices[0][1]) &&
+          currentPrices.length === 1 && typeof currentPrices[0][1] === 'string' && !currentPrices[0][1].trim()
+          ? currentPrices[0] : null;
+        const row = fields.facts.findIndex(pair => pair !== clearedPrice &&
+          Array.isArray(pair) && pair.some(value => typeof value === 'string' && !value.trim()));
+        if (row >= 0) {
+          contentLang = locale;
+          preview = false;
+          render();
+          const field = fields.facts[row][0]?.trim?.() ? 'factValue' : 'factLabel';
+          root.querySelectorAll('[data-list="facts"] .cms-repeat')[row]?.querySelector('[name="' + field + '"]')?.focus();
+          feedback('incompleteOfferFact', 'error');
+          return false;
+        }
+        if (clearedPrice) fields.facts = fields.facts.filter(pair => pair !== clearedPrice);
+      }
       for (const key of required[editing.kind]) {
         if (editing.kind === 'article' && ['opening','sections'].includes(key) &&
           !templateBlocks(doc,'article').some(block => block.type === 'section' && block.id === key)) continue;
@@ -778,13 +803,31 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return save(action, undefined, {id, layout});
   }
 
+  function showPublicationResult(action) {
+    if (!editing || !['publish','unpublish'].includes(action)) return;
+    const notice = writer?.conflict ? root.querySelector('[data-draft-status] [role=status]') : document.getElementById('feedback');
+    if (!notice?.textContent) return;
+    notice.tabIndex = -1;
+    notice.focus({preventScroll:true});
+    notice.scrollIntoView({block:'center'});
+  }
+
   async function save(action, replacement, block) {
     if (pending || !editing) return;
-    if (writer?.conflict) { draftState = 'draftCollision'; updateDraftStatus(); return; }
+    if (writer?.conflict) {
+      draftState = 'draftCollision';
+      updateDraftStatus();
+      showPublicationResult(action);
+      return;
+    }
     const position = root.querySelector('.cms-placement input[type=number]');
     if (!block && ['draft','publish'].includes(action) && position && !position.reportValidity()) return;
     const upload = pageEditor?.uploadIssue() || [...layouts.values()].map(editor => editor.uploadIssue()).find(Boolean) || unfinishedUpload()?.state;
-    if (upload) { feedback(upload, upload === 'uploadingPhoto' ? undefined : 'error'); return; }
+    if (upload) {
+      feedback(upload, upload === 'uploadingPhoto' ? undefined : 'error');
+      showPublicationResult(action);
+      return;
+    }
     const withdrawPage = !block && editing.kind === 'page' && editing.published && ['unpublish','archive'].includes(action);
     if (withdrawPage && replacement === undefined) {
       const page = editing;
@@ -796,6 +839,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       } catch (error) { handleError(error); }
       finally { withLock(false); render(); }
       if (review) reviewWithdrawal(review);
+      else showPublicationResult(action);
       return;
     }
     if (!withdrawPage && action === 'archive' && !window.confirm(t(dirty ? 'confirmArchiveEdits' : 'confirmArchivePage'))) return;
@@ -852,7 +896,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       root.querySelector('[name="ends_on"]')?.focus();
       return;
     }
-    const previousNotice = {draft:'savedDraft',publish:'publishedCms',unpublish:'withdrawnCms',archive:'archivedPage',restore:'restoredPage'}[action];
+    const previousNotice = {draft:'editorialDraftSaved',publish:'publishedCms',unpublish:'withdrawnCms',archive:'archivedPage',restore:'restoredPage'}[action];
     withLock(true);
     feedback('saving');
     try {
@@ -884,7 +928,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         editing = null; trash = action === 'archive'; render();
         root.querySelector('[data-action=trash]')?.focus();
       }
-      feedback(saved.kind === 'book' && action === 'publish' ? undefined : previousNotice);
+      const pausedPublication = window.AlchimieConfig?.siteMaintenance && ['publish','unpublish'].includes(action);
+      feedback(pausedPublication ? 'cmsSavedDuringMaintenance' : previousNotice);
     } catch (error) {
       if (error.status === 409 || error.code === 'PT409') {
         if (writer) { writer.collision(); dirty = true; } else feedback('cmsConflict', 'error');
@@ -895,6 +940,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       writer?.resume();
       withLock(false);
       if (editing) render();
+      showPublicationResult(action);
     }
   }
 

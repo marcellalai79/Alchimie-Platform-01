@@ -3,12 +3,14 @@ import { button, element } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 
 const copy = {
-  it:{live:'Sito aggiornato', waiting:'Pubblicazione in attesa', queued:'Pubblicazione in coda', building:'Pubblicazione in corso',
+  it:{live:'Ultima pubblicazione visibile sul sito', waiting:'Pubblicazione in attesa', queued:'Pubblicazione in coda', building:'Pubblicazione in corso',
     scheduled:'In attesa della sincronizzazione programmata', failed:'La pubblicazione richiede un nuovo tentativo',
-    retry:'Riprova pubblicazione', verified:'Ultima verifica', unknown:'Stato della pubblicazione non disponibile'},
-  en:{live:'Site up to date', waiting:'Requesting publication', queued:'Publication queued', building:'Publishing to the site',
+    retry:'Riprova pubblicazione', verified:'Ultima verifica', unknown:'Stato della pubblicazione non disponibile',
+    maintenance:'Sito in manutenzione. I contenuti restano nascosti fino alla riapertura.'},
+  en:{live:'Latest publication is live', waiting:'Requesting publication', queued:'Publication queued', building:'Publishing to the site',
     scheduled:'Waiting for the scheduled sync', failed:'Publication needs another attempt', retry:'Retry publication',
-    verified:'Last verified', unknown:'Publication status unavailable'}
+    verified:'Last verified', unknown:'Publication status unavailable',
+    maintenance:'Site under maintenance. Content stays hidden until the site reopens.'}
 };
 class SiteRelease extends HTMLElement {
   connectedCallback() {
@@ -16,6 +18,10 @@ class SiteRelease extends HTMLElement {
     this.generation = generation;
     const lang = this.lang === 'it' ? 'it' : 'en';
     const words = copy[lang];
+    if (globalThis.window?.AlchimieConfig?.siteMaintenance) {
+      this.replaceChildren(element('span', words.maintenance));
+      return;
+    }
     const refresh = async (retry = false) => {
       clearTimeout(this.timer);
       let state;

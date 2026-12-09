@@ -27,7 +27,7 @@ function copyForPage(source, narrativeKeys) {
 
 // Embedded hydration data must describe the visible edition, including when a
 // historic snapshot still carries the old native fields alongside its block list.
-function publicTemplate(document, kind) {
+function publicTemplate(document, kind, hasFeaturedOffers = true) {
   const result = {...document, en:{...document.en}, it:{...document.it}};
   if (kind === 'home' && !document.journalWithdrawn) {
     for (const lang of languages) Object.assign(result[lang],journalCopy(result[lang]));
@@ -35,7 +35,7 @@ function publicTemplate(document, kind) {
   const homeLabels = { hero:['established','worldwide'], offers:['joinWaitlist','offerDetails','requestPlace'],
     conversation:['consultConsent','consultReceived','fieldName','fieldSeeking','modalCta'] };
   for (const {id, fields} of templateSections[kind]) {
-    if (hasNativeSection(document,kind,id)) continue;
+    if (hasNativeSection(document,kind,id) && !(kind === 'home' && id === 'offers' && !hasFeaturedOffers)) continue;
     const keys = kind === 'home' ? [...fields,...(homeLabels[id] || [])] : fields;
     for (const lang of languages) for (const key of keys) delete result[lang][key];
   }
@@ -186,6 +186,7 @@ function firstArticles(articles) {
 function compose(context, kind, slots, liveCopy) {
   const {document, offers, articles} = context;
   return renderTemplateGrid(document, kind, (block, index) => {
+    if (kind === 'home' && block.type === 'section' && block.id === 'offers' && !offers.length) return '';
     if (block.type === 'section' && Object.hasOwn(slots, block.id)) return slots[block.id];
     const chunks = localized(lang => block.type === 'section'
       ? renderNativeSection(kind, block.id, document, lang, {offers,articles})
@@ -208,7 +209,8 @@ function templateParts(source, name) {
 }
 
 function composeTemplates(template, data, context) {
-  return template.replace(/<!--template:(home|book)-->([\s\S]*?)<!--\/template-->/g, (_,kind,source) => {
+  const withFeatured = template.replace(/<!--featured-->([\s\S]*?)<!--\/featured-->/g, (_,panel) => context.offers.length ? panel : '');
+  return withFeatured.replace(/<!--template:(home|book)-->([\s\S]*?)<!--\/template-->/g, (_,kind,source) => {
     const slots = templateParts(source,'part');
     if (kind === 'book') {
       if (!data.image.src) slots.cover = '';
@@ -279,9 +281,10 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
     if (matches.length !== 1) throw new Error(`Expected one published CMS page for ${kind}`);
     return matches[0].document;
   }
-  const home = publicTemplate(page('home'),'home'), offers = publicTemplate(page('offers'),'offers'), book = publicTemplate(page('book'),'book');
   const available = publishedTargets(entries);
+  const offers = publicTemplate(page('offers'),'offers'), book = publicTemplate(page('book'),'book');
   const offerEntries = available.offers && (available.offerDetails || hasNativeSection(offers,'offers','enquiry')) ? sorted(entries,'offer') : [];
+  const home = publicTemplate(page('home'),'home', available.offerDetails && offerEntries.length > 0);
   const featuredOffers = available.offerDetails && (hasNativeSection(home,'home','offers') || hasNativeSection(home,'home','hero')) ? offerEntries : [];
   const articleEntries = sorted(entries,'article');
   const context = document => ({document, offers:document === home ? featuredOffers : offerEntries, articles:articleEntries, available});

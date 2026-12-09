@@ -77,7 +77,7 @@ export function renderTemplateBlock(block, lang, options) {
 
 // Also used by the CMS draft preview. It receives the related published offers
 // and articles so their stable identifiers, titles and available actions agree.
-export function renderNativeSection(kind, id, doc, lang, { offers = [], articles = [], imageUrl = url => url, journalAction } = {}) {
+export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAvailable = true, articles = [], imageUrl = url => url, journalAction } = {}) {
   const t = doc[lang] || {};
   const url = '/offers/?lang=' + lang;
   const figure = (path, alt, lazy = true) => {
@@ -85,11 +85,12 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], articles
     return src ? '<img' + (lazy ? ' loading="lazy"' : '') + ' src="' + escape(src) + '" alt="' + plain(alt) + '">' : '';
   };
   if (kind === 'home') {
-    if (id === 'hero') return '<header class="template-note">' + figure(doc.image, '') + '<h1>' + plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) + link(url,t.ctaOffers) + ' ' + link('/journal/?lang='+lang,t.ctaJournal) + '</header>';
+    if (id === 'hero') return '<header class="template-note">' + figure(doc.image, '') + '<h1>' + plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) + (offersAvailable ? link(url,t.ctaOffers) : '') + ' ' + link('/journal/?lang='+lang,t.ctaJournal) + '</header>';
     if (id === 'founder') return '<section class="template-note"><h2>' + plain(t.founderTitle) + '</h2>' + prose(t.founderBody) + link('/book/?lang='+lang,t.bookLink) + '</section>';
     if (id === 'conversation') return '<section class="template-note"><h2>' + plain(t.consultTitle || 'The Conversation') + '</h2>' + prose(t.consultSummary) + '</section>';
-    if (id === 'offers') return '<section class="template-note"><h2>' + plain((t.offeringsTitleA || '') + (t.offeringsTitleB || '')) + '</h2>' + prose(t.offeringsDek) +
+    if (id === 'offers' && offers.length) return '<section class="template-note"><h2>' + plain((t.offeringsTitleA || '') + (t.offeringsTitleB || '')) + '</h2>' + prose(t.offeringsDek) +
       offers.map(({item_key,document:o}) => '<article><h3>' + link(url+'#'+item_key,o[lang].title) + '</h3>' + prose(o[lang].homeDesc) +
+        (o[lang].homePrice ? '<p>' + plain(o[lang].homePrice) + '</p>' : '') +
         (o.booking ? link(url+'&enquire=1#'+item_key,t.requestPlace) : '') + ' ' + (o.waitlist ? link(url+'&waitlist=1#'+item_key,t.joinWaitlist) : '') + '</article>').join('') + '</section>';
   }
   if (id === 'stories' && kind === 'journal' || id === 'journal' && kind === 'home') {
@@ -99,7 +100,13 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], articles
   }
   if (kind === 'offers') {
     if (id === 'intro') return '<header class="offers-intro"><h1>'+plain((t.titleA || '')+(t.titleB || ''))+'</h1>'+prose(t.dek)+'</header>';
-    if (id === 'listing') return '<div class="offers-grid">' + offers.map(({item_key,document:o}) => '<article><h2>'+link(url+'#'+item_key,o[lang].title)+'</h2>'+prose(o[lang].lede)+'</article>').join('') + '</div>';
+    if (id === 'listing') return '<div class="offers-grid">' + offers.map(({item_key,document:o}) => {
+      const copy = o[lang];
+      const facts = (copy.facts || []).map(([label,value]) => '<dt>' + plain(label) + '</dt><dd>' + plain(value) + '</dd>').join('');
+      return '<article><h2>' + link(url+'#'+item_key,copy.title) + '</h2>' + prose(copy.lede) +
+        '<details><summary>' + (lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details') + '</summary>' + prose(copy.desc) +
+        (facts ? '<dl>' + facts + '</dl>' : '') + '</details></article>';
+    }).join('') + '</div>';
     if (id === 'founder') return '<section class="template-founder">' + figure(doc.founderImage,'') + '<div><p>' + plain(t.founderLabel) + '</p><blockquote>' + prose(t.quote) + '</blockquote><p>' + plain(t.quoteAttr) + '</p>' + prose(t.founderBody) + '<nav>' + link('/book/?lang='+lang,t.bookLink) + link('/?lang='+lang+'#conversation',t.consultLink) + '</nav></div></section>';
     if (id === 'enquiry') {
       const offer = offers.find(({document:o}) => o.booking || o.waitlist);

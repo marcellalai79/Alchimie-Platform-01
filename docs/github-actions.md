@@ -12,6 +12,12 @@ El flujo [Validate and deploy Alchimie](../.github/workflows/deploy.yml) comprue
 
 La comprobación programada usa la clave publicable existente y el token temporal de GitHub con permiso para iniciar el workflow de producción. Ese workflow mantiene la validación, las migraciones, la serialización y la autenticación OIDC de Firebase. Cuando el código de `main` ya está publicado, la sincronización editorial despliega solo `hosting:public`. La compilación pública usa `--sync-cms --sync-media` para leer el contenido y las fotos de Supabase. Si falla la lectura, el despliegue se detiene y Firebase conserva la última versión. [Subir fotos desde el panel](administracion.md#subir-una-foto)
 
+## Mantenimiento del sitio público
+
+Para ocultar el sitio, establece `"maintenance": true` en [site-visibility.json](../site-visibility.json) y despliega `main`. Hosting sirve el aviso de mantenimiento en la portada y en las antiguas rutas editoriales. El panel de administración sigue disponible para editar. Guardar o publicar desde el CMS durante el mantenimiento conserva el trabajo en Supabase. El sincronizador comprueba que Hosting siga en mantenimiento y el workflow verifica el aviso tanto en el dominio público como en Firebase.
+
+Para reabrir el sitio, revisa las versiones marcadas como publicadas en el CMS, establece `"maintenance": false` y despliega `main`. La compilación incorpora la edición publicada vigente en cada idioma. Los borradores siguen en el panel.
+
 ## Fuente de contenido y fotos
 
 La migración `20261203000006_cms_initial_content.sql` establece la primera edición del CMS. Las compilaciones locales sin `--sync-cms` y la validación de las pull requests leen esa semilla. Con `--sync-cms`, el compilador llama una vez a `public_cms_content()` con la clave publicable. La misma respuesta alimenta la portada, Offers, las ofertas, el libro y el Journal completo en inglés e italiano. Las revisiones de borrador quedan en el panel.
@@ -23,7 +29,7 @@ Después de publicar, `/media-release.json` registra `release` para el commit de
 En **Validate site and database**, el paso **Verify public routes, navigation and historical links** examina las páginas compiladas, la cabecera y los enlaces históricos. Puedes reproducirlo desde la raíz con estos comandos.
 
 ```sh
-node scripts/build-hosting.mjs
+node scripts/build-hosting.mjs --editorial-preview
 node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cjs
 ```
 

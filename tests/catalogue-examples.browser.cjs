@@ -73,6 +73,30 @@ async function localHosting(context, rows, saved, calls) {
   });
 }
 
+test('the catalogue loads its cards and translations when Offers is withdrawn', async t => {
+  const {filterSectionLinks} = await import('../scripts/hosting/public-sections.mjs');
+  const markup = await readFile(resolve(__dirname,'../dist/hosting/catalog/index.html'),'utf8');
+  const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium', channel = process.env.PLAYWRIGHT_CHANNEL;
+  const browser = await playwright[engine].launch(channel ? {channel} : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext({serviceWorkers:'block'});
+  await localHosting(context,exampleRows(),[],[]);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror',error => errors.push(error.message));
+  const target = publicOrigin + '/catalog/?lang=it';
+  for (const offers of [false,true]) {
+    await page.route(target, route => route.fulfill({contentType:'text/html',body:filterSectionLinks(markup,{offers},'/catalog/')}));
+    await page.goto(target);
+    await page.locator('#example-places .place-card').first().waitFor({timeout:5000});
+    assert.deepEqual(errors,[]);
+    assert.equal(await page.locator('#resort-title').textContent(),'Il catalogo');
+    assert.equal(await page.locator('.offers-link').count(),Number(offers));
+    if (offers) assert.equal(await page.locator('.offers-link').getAttribute('href'),'/offers/?lang=it');
+    await page.unroute(target);
+  }
+});
+
 test('example resorts can be found from home and published individually in the catalogue editor', async t => {
   const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium', channel = process.env.PLAYWRIGHT_CHANNEL;
   const browser = await playwright[engine].launch(channel ? {channel} : {});

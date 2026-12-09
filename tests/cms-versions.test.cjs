@@ -20,6 +20,17 @@ test('A visible, B pending and an Italian-only draft C stay distinct through the
   assert.equal(editionState(row,readVersionIndex({cmsVersions:{'book/book':false}})).publication,'unknown');
 });
 
+test('a published offer is hidden when Hosting serves a release without the Offers page', async () => {
+  const { editionState } = await import('../apps/admin/cms/version-diff.mjs');
+  const doc = { en:{title:'Retreat'}, it:{title:'Ritiro'} };
+  const row = {kind:'offer',item_key:'earth-to-heart',published:doc,draft:doc,publication_version:3};
+  const index = {'offer/earth-to-heart':3,'offers/offers':5};
+  assert.deepEqual(editionState(row,index,['/offers/']),{live:null,draft:false,publication:'offersWithdrawn'});
+  assert.deepEqual(editionState(row,index,[]),{live:3,draft:false,publication:'live'});
+  assert.equal(editionState({...row,published:null},index,['/offers/']).publication,'absent');
+  assert.equal(editionState(row,null,['/offers/']).publication,'unknown');
+});
+
 test('the diff follows bilingual block identifiers, reports position, image and link changes, and ignores shifts from insertions',async () => {
   const { compareDocuments } = await import('../apps/admin/cms/version-diff.mjs');
   const block = id => ({id,type:'text',en:{body:id},it:{body:id}});

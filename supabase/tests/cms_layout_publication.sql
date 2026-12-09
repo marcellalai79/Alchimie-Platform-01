@@ -59,6 +59,50 @@ end;
 $$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('alchimie.admin'))::text,true);
 
+savepoint hidden_section_copy;
+do $$
+declare
+  scenario record; item jsonb; doc jsonb; visible_blocks jsonb; public_doc jsonb;
+begin
+  for scenario in select * from (values
+    ('home', 'offers', 'offeringsDek', array['hero','conversation']),
+    ('offers', 'founder', 'quote', array['intro','listing']),
+    ('book', 'author', 'author', array['heading','intro','purchase'])
+  ) as cases(kind, removed_id, copy_key, remaining_ids) loop
+    select jsonb_agg(jsonb_build_object('type','section','id',id) order by position)
+      into visible_blocks from unnest(scenario.remaining_ids) with ordinality as kept(id,position);
+    item := public.admin_cms_versions(scenario.kind,scenario.kind);
+    doc := jsonb_set(item->'draft',array['it',scenario.copy_key],'""') || jsonb_build_object('blocks',visible_blocks);
+    item := public.admin_save_cms_item(scenario.kind,scenario.kind,(item->>'revision')::int,doc,'draft');
+    item := public.admin_set_cms_layout_publication(scenario.kind,scenario.kind,(item->>'revision')::int,doc,'blocks','publish');
+    public_doc := pg_temp.snapshot(scenario.kind);
+    if item->'draft'#>>array['it',scenario.copy_key] is distinct from '' or
+       (public_doc->'it') ? scenario.copy_key or (public_doc->'en') ? scenario.copy_key or
+       public_doc->'blocks' is distinct from visible_blocks then
+      raise exception 'Incorrect public or draft copy for hidden %.%',scenario.kind,scenario.removed_id;
+    end if;
+    begin
+      perform public.admin_set_cms_layout_publication(scenario.kind,scenario.kind,(item->>'revision')::int,
+        jsonb_set(doc,array['it',scenario.copy_key],'false'),'blocks','publish');
+      raise exception 'Accepted incorrectly typed hidden copy';
+    exception when invalid_parameter_value then null;
+    end;
+    doc := jsonb_set(doc,'{blocks}',visible_blocks || jsonb_build_array(jsonb_build_object('type','section','id',scenario.removed_id)));
+    begin
+      perform public.admin_set_cms_layout_publication(scenario.kind,scenario.kind,(item->>'revision')::int,doc,'blocks','publish');
+      raise exception 'Accepted empty visible %.%',scenario.kind,scenario.copy_key;
+    exception when invalid_parameter_value then null;
+    end;
+    doc := jsonb_set(doc,array['it',scenario.copy_key],'"Testo aggiornato"');
+    perform public.admin_set_cms_layout_publication(scenario.kind,scenario.kind,(item->>'revision')::int,doc,'blocks','publish');
+    if pg_temp.snapshot(scenario.kind)#>>array['it',scenario.copy_key] is distinct from 'Testo aggiornato' then
+      raise exception 'Missing corrected visible copy';
+    end if;
+  end loop;
+end;
+$$;
+rollback to hidden_section_copy;
+
 do $$
 declare
   item jsonb; doc jsonb; initial jsonb; published jsonb; history jsonb;

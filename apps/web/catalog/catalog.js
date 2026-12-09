@@ -39,7 +39,8 @@ const t = copy[lang];
 document.documentElement.lang = lang;
 document.title = t.title + ' · Alchimie';
 for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t[node.dataset.copy];
-document.querySelector('.offers-link').href = '/offers/?lang=' + lang;
+const offersLink = document.querySelector('.offers-link');
+if (offersLink) offersLink.href = '/offers/?lang=' + lang;
 
 const placeId = query.get('resort');
 const validId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;

@@ -5,6 +5,7 @@ import { canonicalJson, contentDigest } from './book-revision.mjs';
 const releaseUrl = new URL('/media-release.json', publicMedia);
 const messages = {
   en: {
+    maintenance: 'The book page is hidden while the site is under maintenance.',
     withdrawn: 'Withdrawn. The public page is removed when Hosting syncs.',
     unsaved: 'Changes have not been saved.',
     draft: 'Draft saved. Publish this edition to update the website.',
@@ -15,6 +16,7 @@ const messages = {
     open: 'Open the book page'
   },
   it: {
+    maintenance: 'La pagina del libro è nascosta durante la manutenzione del sito.',
     withdrawn: 'Pagina ritirata. Hosting la rimuove alla sincronizzazione.',
     unsaved: 'Modifiche da salvare.',
     draft: 'Bozza salvata. Pubblica questa edizione per aggiornare il sito.',
@@ -32,6 +34,7 @@ async function siteStatus(version, revision, signal) {
   });
   if (!response.ok) return 'unknown';
   const release = await response.json();
+  if (release?.maintenance === true) return 'maintenance';
   const liveVersion = release?.cmsVersions?.['book/book'];
   if (Number.isSafeInteger(liveVersion) && Number.isSafeInteger(version)) {
     return liveVersion === version ? 'visible' : 'pending';
@@ -51,6 +54,10 @@ export function createBookPublicationStatus() {
     const message = el('span');
     message.setAttribute('role', 'status');
     panel.append(message);
+    if (globalThis.window?.AlchimieConfig?.siteMaintenance) {
+      message.textContent = unsaved ? copy.unsaved + ' ' + copy.maintenance : copy.maintenance;
+      return panel;
+    }
     if (row.published?.withdrawn) { message.textContent = copy.withdrawn; return panel; }
     if (unsaved || !row.published || canonicalJson(row.draft) !== canonicalJson(row.published)) {
       message.textContent = unsaved ? copy.unsaved : copy.draft;
