@@ -145,8 +145,15 @@ jobs:
             for file in "${public_files[@]}"; do
               check_file https://alchimie-platform-01.web.app dist/hosting "$file"
             done
+            check_file https://alchimiejourney.com dist/hosting media-release.json
+            for page in index.html offers/index.html book/index.html journal/index.html; do
+              if [[ -f dist/hosting/$page ]]; then
+                check_file https://alchimiejourney.com dist/hosting "$page"
+              fi
+            done
           fi
           if [[ "$HOSTING_TARGET" == hosting ]]; then
+            check_file https://back.alchimiejourney.com dist/admin index.html
             admin_styles=(assets/fonts/editorial.css book.css page-blocks.css)
             for font in dist/admin/assets/fonts/*.woff2; do
               admin_styles+=("${font#dist/admin/}")
