@@ -862,6 +862,15 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     }
   }
   return {edit,preview,previewRequestForms,showIssue,preparePublication,settle,
+    showBlock(id) {
+      const dialog = currentForm?.querySelector('dialog.page-block-dialog[open]');
+      if (dialog) {
+        const area = dialog.querySelector('.page-block-fields');
+        if (area) dialog.parentElement.append(area);
+        dialog.close();
+      }
+      structure?.show(id);
+    },
     focusBlock(id) { structure?.show(id)?.focus(); },
     composition(form) {
       currentForm = form; uploadState = new Map();

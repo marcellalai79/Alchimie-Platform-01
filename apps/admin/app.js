@@ -84,10 +84,10 @@ const inboxEditor = createSubmissionEditor(byId('submission-editor'), {
   }
 });
 
-function feedback(key = '', kind = '') {
-  notice = { key, kind };
+function feedback(key = '', kind = '', values) {
+  notice = { key, kind, values };
   byId('feedback').dataset.kind = kind;
-  byId('feedback').textContent = key ? t(key) : '';
+  byId('feedback').textContent = key ? t(key, values) : '';
 }
 
 function dateText(value) {
@@ -207,7 +207,7 @@ function render() {
   login.elements.password.readOnly = busy;
   for (const node of [byId('logout'), ...login.querySelectorAll('button'), ...passwordForm.elements, ...recoveryForm.elements]) node.disabled = busy;
   renderRows();
-  feedback(notice.key, notice.kind);
+  feedback(notice.key, notice.kind, notice.values);
 }
 
 function lock(value) {
@@ -247,7 +247,7 @@ function resetAccess(key = '') {
   login.elements.email.focus();
 }
 
-function handleError(error, fallback = 'requestFailed') {
+function handleError(error, fallback = 'requestFailed', values) {
   if (error.message === 'sessionChanged') return;
   if (error.message === 'expired' || error.status === 401) return resetAccess('expired');
   if (error.status === 403 || error.code === '42501') return resetAccess('denied');
@@ -255,7 +255,7 @@ function handleError(error, fallback = 'requestFailed') {
   const key = known.includes(error.message) ? error.message
     : error.status === 429 ? 'rateLimit' : error.status === 409 ? 'conflict'
     : error.code === '22023' ? 'invalidItem' : fallback;
-  feedback(key, 'error');
+  feedback(key, 'error', values);
 }
 
 async function checkAccess() {

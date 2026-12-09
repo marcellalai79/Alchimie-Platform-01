@@ -10,7 +10,7 @@ async function openCms(t, prepareEntries = () => {}) {
   const { entries } = await readInitialContent();
   prepareEntries(entries);
   const items = entries.filter(entry => ['offers','offer'].includes(entry.kind)).map(({kind,item_key,document}) =>
-    ({kind, item_key, revision:1, published:document, draft:document}));
+    ({kind, item_key, revision:1, publication_version:1, published:document, draft:document}));
   const browser = await playwright[process.env.PLAYWRIGHT_BROWSER || 'chromium'].launch(
     process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {}
   );
@@ -29,7 +29,7 @@ async function openCms(t, prepareEntries = () => {}) {
     if (pathname === '/rest/v1/rpc/admin_cms_release_status') return route.fulfill({json:{phase:'live'}});
     if (pathname === '/rest/v1/rpc/admin_set_cms_block_publication') {
       const {document:draft} = route.request().postDataJSON();
-      return route.fulfill({json:{...items.find(item => item.kind === 'offers'), draft, published:draft, revision:2}});
+      return route.fulfill({json:{...items.find(item => item.kind === 'offers'), draft, published:draft, revision:2, publication_version:2}});
     }
     if (pathname.startsWith('/rest/')) return route.fulfill({status:404});
     const filename = pathname === '/' ? 'index.html' : pathname.slice(1);
@@ -57,6 +57,49 @@ test('opening the Offers introduction from the content tree exposes its editable
   assert.equal(action,'publish');
   assert.equal(block_id,'intro');
   assert.equal(payload.it.titleA,'Introduzione modificata');
+});
+
+test('publishing an unchanged Offers block identifies the existing CMS edition', async t => {
+  const page = await openCms(t);
+  await page.route('**/rpc/admin_set_cms_block_publication', async route => {
+    const {document, item_kind, item_key} = route.request().postDataJSON();
+    return route.fulfill({json:{kind:item_kind, item_key, draft:document, published:document, revision:2, publication_version:1}});
+  });
+  await page.locator('#cms [data-edit-block="intro"]').click();
+  await page.locator('#cms [data-block-id="intro"] [data-action=publishBlock]').click();
+  await page.waitForFunction(() => document.getElementById('feedback').textContent.includes('coincide già'));
+});
+
+test('a failed Offers block publication keeps the draft and identifies JSON and gateway errors', async t => {
+  const page = await openCms(t);
+  const outcomes = [
+    {status:404, json:{code:'PGRST202', message:'internal response details'}},
+    {status:502, contentType:'text/html', body:'<p>internal gateway details</p>'},
+    {status:409, json:{code:'PT409'}}
+  ];
+  await page.route('**/rpc/admin_set_cms_block_publication', route => route.fulfill(outcomes.shift()));
+  await page.locator('#cms [data-edit-block="intro"]').click();
+  const intro = page.locator('#cms [data-block-id="intro"]');
+  await intro.locator('[name=titleA]').fill('Introduzione modificata');
+  const moveUp = intro.locator('[data-action=up]');
+  assert.ok(await moveUp.isDisabled());
+  for (const reference of ['HTTP 404 / PGRST202', 'HTTP 502']) {
+    await intro.locator('[data-action=publishBlock]').click();
+    await page.waitForFunction(value => document.querySelector('#feedback').textContent.includes(value), reference);
+    const notice = await page.locator('#feedback').textContent();
+    assert.match(notice, /Pubblicazione non confermata/);
+    assert.ok(!notice.includes('internal'));
+    assert.equal(await intro.locator('[name=titleA]').inputValue(), 'Introduzione modificata');
+    assert.ok(await intro.locator('[data-action=publishBlock]').isVisible());
+    assert.ok(await page.locator('#feedback').evaluate(n => n === document.activeElement));
+    assert.ok(await moveUp.isDisabled());
+  }
+  await intro.locator('[data-action=publishBlock]').click();
+  const collision = page.locator('[data-draft-status] [role=status]');
+  await page.waitForFunction(() => document.activeElement?.matches('[data-draft-status] [role=status]'));
+  assert.match(await collision.innerText(), /revisione più recente/);
+  assert.ok(await page.locator('[data-draft-resolve]').isVisible());
+  assert.equal(await intro.locator('[name=titleA]').inputValue(), 'Introduzione modificata');
 });
 
 test('publishing an offer brings validation and revision errors into view', async t => {

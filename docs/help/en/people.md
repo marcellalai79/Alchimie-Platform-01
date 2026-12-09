@@ -110,6 +110,8 @@ Try the layout in a campaign draft. The same editor is available for individual 
 1. Open [Versions](https://back.alchimiejourney.com/#versions) and select **Page or story**. Look for **Visible on the website** for the edition Firebase serves, **Awaiting publication** for a pending change, and **Awaiting removal** while a withdrawal is in progress. Once the site updates, the status becomes **Absent from the website**.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
 
+When you select **Publish block** on a block that already matches the published edition, the panel confirms this immediately. If you see **Publication could not be confirmed**, open **Versions** and compare the latest edition with **Saved draft**. If the change appears only in the draft, give support the block name and any code shown in the message.
+
 When the whole Offers page is withdrawn, Versions shows **Hidden while the Offers page is withdrawn** for its published offers.
 
 ## Read a submission and draft a reply

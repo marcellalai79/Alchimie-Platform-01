@@ -897,6 +897,9 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       return;
     }
     const previousNotice = {draft:'editorialDraftSaved',publish:'publishedCms',unpublish:'withdrawnCms',archive:'archivedPage',restore:'restoredPage'}[action];
+    const original = editing;
+    const disabled = block ? [...root.querySelectorAll('button[disabled], form > fieldset[disabled]')] : [];
+    const readOnly = block ? [...root.querySelectorAll('.rich-editable[contenteditable="false"]')] : [];
     withLock(true);
     feedback('saving');
     try {
@@ -913,6 +916,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         ? await rpc('admin_withdraw_page', {page_key:key, expected_revision:editing.revision, document:doc, action, replacement:replacement || null})
         : await rpc('admin_save_cms_item', { item_kind: editing.kind, item_key: key, expected_revision: editing.revision, document: doc, action });
       if (!saved?.revision || !saved.draft) throw new Error('requestFailed');
+      const unchangedBlock = block && action === 'publish' && Number.isInteger(saved.publication_version) &&
+        saved.publication_version === editing.publication_version;
       remember(saved);
       writer?.clear(); writer?.dispose(); writer = null; draftState = '';
       editing = structuredClone(saved);
@@ -929,17 +934,27 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         root.querySelector('[data-action=trash]')?.focus();
       }
       const pausedPublication = window.AlchimieConfig?.siteMaintenance && ['publish','unpublish'].includes(action);
-      feedback(pausedPublication ? 'cmsSavedDuringMaintenance' : previousNotice);
+      const editionNotice = unchangedBlock ? 'cmsBlockAlreadyPublished' : previousNotice;
+      feedback(pausedPublication ? 'cmsSavedDuringMaintenance' : editionNotice);
     } catch (error) {
       if (error.status === 409 || error.code === 'PT409') {
         if (writer) { writer.collision(); dirty = true; } else feedback('cmsConflict', 'error');
       }
       else if (error.code === '22023') feedback('invalidCms', 'error');
-      else handleError(error);
+      else if (['publish','unpublish'].includes(action)) {
+        const status = Number.isInteger(error.status) ? 'HTTP ' + error.status : '';
+        const code = /^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(error.code || '') ? error.code : '';
+        const reference = [status, code].filter(Boolean).join(' / ');
+        handleError(error, reference ? 'cmsPublicationReference' : 'cmsPublicationUnconfirmed', {reference});
+      } else handleError(error);
     } finally {
       writer?.resume();
       withLock(false);
-      if (editing) render();
+      if (block && editing === original) {
+        for (const control of disabled) control.disabled = true;
+        for (const editor of readOnly) editor.contentEditable = 'false';
+        (pageEditor || layouts.get(block.layout))?.showBlock(block.id);
+      } else if (editing) render();
       showPublicationResult(action);
     }
   }

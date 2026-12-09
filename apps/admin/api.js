@@ -37,7 +37,11 @@ async function request(path, body, bearer, method = 'POST', { keepalive = false,
       referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit', redirect: 'error', keepalive
     });
     const text = await response.text();
-    const result = text ? JSON.parse(text) : null;
+    let result = null;
+    if (text) {
+      try { result = JSON.parse(text); }
+      catch { throw new ApiError('requestFailed', response.status); }
+    }
     if (!response.ok) throw new ApiError('requestFailed', response.status, result?.code || result?.error);
     return result;
   } catch (error) {

@@ -110,6 +110,8 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli **Pagina o articolo**. Cerca **Visibile sul sito** per l’edizione servita da Firebase, **In attesa di pubblicazione** per una modifica in attesa e **In attesa di ritiro** quando la rimozione è in corso. Dopo la sincronizzazione compare **Assente dal sito**.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
 
+Se premi **Pubblica blocco** su un blocco identico all’edizione già pubblicata, il pannello te lo segnala subito. Se compare **Pubblicazione non confermata**, apri **Versioni** e confronta l’ultima edizione con **Bozza salvata**. Se la modifica compare solo nella bozza, comunica all’assistenza il nome del blocco e l’eventuale codice mostrato nel messaggio.
+
 Se ritiri la pagina delle proposte, in Versioni ogni offerta pubblicata mostra **Nascosta finché la pagina delle proposte è ritirata**.
 
 ## Leggere una richiesta e preparare una risposta

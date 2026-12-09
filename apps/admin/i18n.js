@@ -517,6 +517,9 @@ const labels = {
   credentials: ['Check your email and password, then try again.', 'Verifica email e password e riprova.'],
   network: ['The service could not be reached. Check the connection and try again.', 'Impossibile raggiungere il servizio. Controlla la connessione e riprova.'],
   requestFailed: ['The request could not be completed. Try again.', 'Non è stato possibile completare la richiesta. Riprova.'],
+  cmsPublicationUnconfirmed: ['Publication could not be confirmed. Check this edition in Versions.', 'Pubblicazione non confermata. Controlla questa edizione in Versioni.'],
+  cmsBlockAlreadyPublished: ['This block already matches the published CMS edition.', 'Questo blocco coincide già con l’edizione pubblicata nel CMS.'],
+  cmsPublicationReference: ['Publication could not be confirmed. Check this edition in Versions. Support code: {reference}.', 'Pubblicazione non confermata. Controlla questa edizione in Versioni. Codice per l’assistenza: {reference}.'],
   invalidItem: ['Review the place details and try again.', 'Controlla i dettagli del luogo e riprova.'],
   conflict: ['This place has changed or was removed. Copy any edits you want to keep, then cancel and refresh the catalogue.', 'Il luogo è stato modificato o eliminato. Copia le modifiche da conservare, poi annulla e aggiorna il catalogo.'],
   rateLimit: ['Too many attempts. Wait a moment and try again.', 'Troppi tentativi. Attendi un momento e riprova.']
