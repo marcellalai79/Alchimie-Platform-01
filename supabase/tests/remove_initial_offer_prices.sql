@@ -5,6 +5,9 @@ begin;
 do $$
 declare item record; lang text;
 begin
+  if (select count(*) from alchimie_private.cms_items where kind='offer' and item_key in ('earth-to-heart','immersion')) <> 2 then
+    raise exception 'Missing an original offer';
+  end if;
   for item in select c.*,v.document as original from alchimie_private.cms_items c
     join alchimie_private.cms_versions v on (c.kind,c.item_key)=(v.kind,v.item_key) and v.version=1
     where c.kind='offer' and c.item_key in ('earth-to-heart','immersion') loop
@@ -38,6 +41,9 @@ update alchimie_private.cms_items c set
     '{en,facts}','[["From","Alghero"],["From","€4,950"],["From","€4,900"]]') end,
   revision=c.revision+1
 from originals o where c.kind='offer' and c.item_key=o.item_key;
+insert into alchimie_private.cms_items(kind,item_key,draft,published)
+  select 'offer','unrelated-price-test',document,document from alchimie_private.cms_versions
+  where kind='offer' and item_key='earth-to-heart' and version=1;
 
 create temporary table before_prices as select c.*,to_jsonb(c) as full_row from alchimie_private.cms_items c;
 create temporary table before_release as select desired from alchimie_private.cms_release;
@@ -66,7 +72,7 @@ begin
   end if;
   if (select desired from alchimie_private.cms_release) <> (select desired+1 from before_release) or
      exists(select from before_prices b join alchimie_private.cms_items c using(kind,item_key)
-       where c.kind <> 'offer' and to_jsonb(c) <> b.full_row) then
+       where (c.kind <> 'offer' or c.item_key not in ('earth-to-heart','immersion')) and to_jsonb(c) <> b.full_row) then
     raise exception 'Unexpected CMS release or changes to unrelated content';
   end if;
 end;
