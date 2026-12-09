@@ -7,8 +7,9 @@ returns bigint language plpgsql as $$
 begin insert into net.cms_test_requests values(body); return 1; end;
 $$;
 do $$
-declare first_ticket uuid; second_ticket uuid; site alchimie_private.cms_release;
+declare first_ticket uuid; second_ticket uuid; site alchimie_private.cms_release; initial_desired bigint;
 begin
+  select desired into strict initial_desired from alchimie_private.cms_release;
   if has_function_privilege('authenticated','public.claim_cms_release(uuid)','execute') or
      has_function_privilege('anon','public.admin_cms_release_status()','execute') then raise exception 'Unexpected release privilege'; end if;
   update alchimie_private.cms_items set draft=jsonb_set(draft,'{en,title}','"Private draft"') where kind='book';
@@ -25,7 +26,7 @@ begin
   perform alchimie_private.finish_cms_build('build-one',true);
   select * into site from alchimie_private.cms_release;
   second_ticket := site.ticket;
-  if site.served<>2 or site.desired<>3 or second_ticket is null or first_ticket=second_ticket then raise exception 'Late publication lost'; end if;
+  if site.served<>initial_desired+2 or site.desired<>initial_desired+3 or second_ticket is null or first_ticket=second_ticket then raise exception 'Late publication lost'; end if;
   if not public.claim_cms_release(second_ticket) then raise exception 'Follow-up release unclaimed'; end if;
   perform public.mark_cms_dispatch(second_ticket,'failed');
   perform alchimie_private.wake_cms_release();
