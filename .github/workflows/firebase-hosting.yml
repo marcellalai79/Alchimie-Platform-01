@@ -92,6 +92,22 @@ jobs:
             echo "::error::$site did not serve the expected $file"
             return 1
           }
+          check_page_cache() {
+            local site="$1" route="$2" expected='^(404|410)$' response status cache
+            if [[ -f "dist/hosting${route}index.html" ]]; then expected='^200$'; fi
+            for attempt in 1 2 3 4 5; do
+              response=$(curl --silent --show-error --max-time 20 -o /dev/null \
+                -w '%{http_code}:%header{cache-control}' "$site$route?release=$GITHUB_SHA&attempt=$attempt") || response=000:
+              status=${response%%:*}
+              cache=${response#*:}
+              if [[ "$status" =~ $expected ]] && grep -Eiq '(^|,)[[:space:]]*no-cache[[:space:]]*(,|$)' <<< "$cache"; then
+                return 0
+              fi
+              sleep 3
+            done
+            echo "::error::$site$route returned HTTP $status with Cache-Control '$cache'"
+            return 1
+          }
           # Both Hosting targets must serve the same binaries as the tested build.
           shopt -s nullglob
           shared_styles=(assets/fonts/editorial.css book.css page-blocks.css)
@@ -152,6 +168,10 @@ jobs:
               fi
             done
           fi
+          for site in https://alchimie-platform-01.web.app https://alchimiejourney.com; do
+            check_page_cache "$site" /
+            check_page_cache "$site" /offers/
+          done
           if [[ "$HOSTING_TARGET" == hosting ]]; then
             check_file https://back.alchimiejourney.com dist/admin index.html
             admin_styles=(assets/fonts/editorial.css book.css page-blocks.css)
