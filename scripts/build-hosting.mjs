@@ -240,6 +240,7 @@ async function buildAdmin(staging) {
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
+  await copyAsset(staging, 'assets/icon-192.png', join(web, 'assets/icon-192.png'));
   const legal = await readLegalDefaults();
   await writeFile(join(staging, 'legal-defaults.json'), JSON.stringify(legal) + '\n');
   await copyAsset(staging, 'legal-content.mjs', 'supabase/functions/_shared/legal-content.mjs');
