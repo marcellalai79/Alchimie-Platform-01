@@ -6,15 +6,14 @@ import { createMediaChooser } from '../media-library.js';
 import { releaseStatus } from './site-release.js';
 import { draftWriter, recoveryStore } from './page-drafts.mjs';
 import { reviewWithdrawal } from './page-withdrawal.js';
-import { fieldName, makeDocument, newRow, safePhoto, slug, withDocumentDefaults } from './cms-fields.js';
-import { formattedCopy, publicPreviewLinks, richField } from '../rich-editor.js';
+import { fieldName, makeDocument, newRow, slug, withDocumentDefaults } from './cms-fields.js';
+import { richField } from '../rich-editor.js';
 import { editablePhotoFields, narratives, prepareDocument, preparePublication, writeEdition } from './edition-publication.js';
-import { renderJournalClosing } from '../journal-closing.mjs';
 import { publishedLayout } from './block-state.mjs';
 import { contentTreeList, contentPlacement } from './content-tree.js';
 import { cmsTree, contentId } from '../cms-tree.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
-import { templatePreview } from './template-preview.js';
+import { offerPreview, templatePreview } from './template-preview.js';
 import { createBookPreview } from './book-preview.js';
 import { makePage, blockIssue, createPageEditor } from './pages.js';
 import { createBookPublicationStatus } from './publication-status.js';
@@ -323,24 +322,28 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   async function resolveDraft(keep) {
     if (pending || !writer || !window.confirm(t(keep ? 'draftConfirmMine' : 'draftConfirmServer'))) return;
     const row = editing, local = structuredClone(row.draft);
+    let returnToList = false;
     withLock(true);
     try {
       const result = await rpc('admin_list_cms_items');
       if (row !== editing) return;
       const server = result.find(entry => entry.kind === row.kind && entry.item_key === row.item_key);
-      if (!server) throw new Error('requestFailed');
+      if (!server && row.kind !== 'page') throw new Error('requestFailed');
       writer.clear();
       records = result;
-      if (keep && server.archived && server.kind === 'page') {
+      if (keep && row.kind === 'page' && (!server || server.archived)) {
         local.slug = '';
         open({kind:'page', item_key:'page-' + crypto.randomUUID(), revision:0, draft:local, published:null});
         markDirty();
-      } else {
+      } else if (server) {
         open(server);
         if (keep && !server.archived) { editing.draft = local; markDirty(); }
+      } else {
+        dirty = false;
+        returnToList = true;
       }
     } catch (error) { handleError(error); }
-    finally { withLock(false); render(); }
+    finally { withLock(false); if (returnToList) back(); else render(); }
   }
 
   function setValue(object, key, value) {
@@ -639,41 +642,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return form;
   }
 
-  function previewText() {
-    const panel = el('article', undefined, 'cms-preview');
-    panel.lang = contentLang;
-    const content = editing.draft[contentLang];
-    const photoUrl = editing.kind !== 'offers' && safePhoto(editing.draft.image);
-    if (photoUrl) {
-      const photo = el('img');
-      photo.src = photoUrl;
-      photo.alt = content.photo || '';
-      panel.append(photo);
-    }
-    panel.append(el('h2', content.heading || (content.h1a || '') + (content.h1b || '') || (content.titleA || '') + (content.titleB || '') || content.title || t(editing.kind)));
-    const copyKeys = {
-      home: ['heroDek', 'ctaOffers', 'ctaJournal', 'offeringsDek', 'consultSummary', 'founderTitle', 'founderBody'],
-      offers: ['dek', 'quote', 'quoteAttr', 'founderBody', 'closeDek'],
-      offer: ['sub', 'lede', 'desc', 'facts', 'homePrice'],
-      article: ['description', 'opening', 'sections', 'closing']
-    };
-    for (const key of copyKeys[editing.kind]) {
-      const value = content[key];
-      if (!value) continue;
-      if (Array.isArray(value)) {
-        for (const [heading, text] of value) panel.append(el('h3', heading), key === 'sections' ? formattedCopy(text) : el('p', text));
-      } else if (key === 'closing') {
-        const closing = el('div', undefined, 'rich-copy');
-        closing.innerHTML = renderJournalClosing(value);
-        publicPreviewLinks(closing);
-        panel.append(closing);
-      } else {
-        panel.append(narratives[editing.kind]?.includes(key) ? formattedCopy(value) : el('p', value));
-      }
-    }
-    return panel;
-  }
-
   function render(focusHeading = false) {
     bookPreview = null;
     publication.stop();
@@ -709,7 +677,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     } else if (preview) {
       const editor = layouts.get(layoutKind);
       const view = editing.kind === 'book' ? showBookPreview() : editor ? templatePreview({kind:layoutKind, draft:editing.draft, lang:contentLang,
-        records, name, editor, device, chooseDevice(value) { device = value; }}) : previewText();
+        records, name, editor, device, chooseDevice(value) { device = value; }}) : offerPreview(editing.draft,contentLang,t);
       root.append(languageSwitch(), view);
     }
     else root.append(editFields());

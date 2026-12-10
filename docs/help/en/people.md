@@ -132,7 +132,12 @@ To practise a reversible edit, open the **CMS practice page**, note the original
 
 1. Open [Versions](https://back.alchimiejourney.com/#versions). Select a title in the **Page or story** list to open its history. **Visible on the website** identifies the edition visitors can read.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
-3. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
+3. If an item has a **Saved draft**, choose **Preview** on its row. Switch between **English** and **Italiano** to check the saved content in both languages. Close the preview to return to the list.
+4. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
+
+For a page marked **In trash**, choose **Restore draft** to return it to the list of drafts. You can then preview it and choose **Publish now** when it is ready. To remove the page and its publication history permanently, choose **Delete permanently**, check the page named in the confirmation and confirm. Deletion is irreversible. Previously published addresses stay reserved and keep any redirects.
+
+If the page still has child items outside the trash, move them to another position in the site first. Child pages already in the trash can be restored later at the top level of the menu.
 
 If the item shows **Awaiting publication** or **Awaiting removal** and the draft has no further changes, choose **Retry delivery** on the same row to request the website update again. Once delivered, the status changes to **Visible on the website** for a publication or **Absent from the website** for a withdrawal.
 
@@ -193,4 +198,4 @@ If a new cover photo is awaiting the website sync, a new or unpublished entry ca
 - **Two blocks appear on separate rows.** Check the preview device first, then each block’s parent, the two widths, and **Start a new row** on the second block.
 - **A form appears in preview but is missing on the site.** Check that the form itself has been published. In [Content](https://back.alchimiejourney.com/#cms), check publication of the page, the parent block and the request form block. Use [Versions](https://back.alchimiejourney.com/#versions) to see which edition the site is serving.
 - **A newly uploaded photo does not open on the site yet.** Open it in the library. The panel can preview the file in Storage before the next media sync makes its website URL available.
-- **The page draft has not synced.** Keep the tab open and select **Try again**. If the panel reports a concurrent edit, **Keep my draft** replaces the server version after confirmation. **Use server draft** reopens that version and discards this tab’s edits after confirmation.
+- **The page draft has not synced.** Keep the tab open and select **Try again**. If the panel reports a concurrent edit, **Keep my draft** replaces the server version after confirmation. **Use server draft** reopens that version and discards this tab’s edits after confirmation. If the page was permanently deleted while you were editing, **Keep my draft** creates a new page with your local edits. Give it a new address before publishing. **Use server draft** discards your edits and returns you to the content list.

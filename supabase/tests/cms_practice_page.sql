@@ -59,6 +59,7 @@ $$;
 
 -- Recreate the pair, exercising its first-run path with an observable baseline.
 delete from alchimie_private.cms_items where kind='page' and item_key='cms-practice-page';
+delete from alchimie_private.cms_page_addresses where item_key='cms-practice-page';
 delete from alchimie_private.request_modules where module_key='cms-practice-form';
 \ir ../migrations/20261207000014_cms_practice_page.sql
 

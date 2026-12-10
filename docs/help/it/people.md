@@ -132,7 +132,12 @@ Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annot
 
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions). Nell’elenco **Pagina o articolo**, seleziona il titolo per aprire lo storico. Lo stato **Visibile sul sito** indica l’edizione che i visitatori possono leggere.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
-3. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
+3. Se la voce ha una **Bozza salvata**, premi **Anteprima** sulla sua riga. Passa da **Italiano** a **English** per controllare il contenuto salvato nelle due lingue. Chiudi l’anteprima per tornare all’elenco.
+4. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
+
+Per una pagina **Nel cestino**, premi **Ripristina bozza** per ritrovarla tra le bozze. Puoi quindi aprire l’anteprima e scegliere **Pubblica subito** quando è pronta. Per eliminare definitivamente la pagina e il suo storico, premi **Elimina definitivamente**, verifica il nome della pagina nella richiesta di conferma e conferma l’operazione. L’operazione è irreversibile. Gli indirizzi già pubblicati restano riservati e conservano gli eventuali reindirizzamenti.
+
+Se la pagina ha ancora voci figlie fuori dal cestino, spostale prima in un’altra posizione del sito. Le pagine figlie già nel cestino si possono ripristinare in seguito al primo livello del menu.
 
 Se la voce è **In attesa di pubblicazione** o **In attesa di ritiro** e la bozza non ha altre modifiche, usa **Riprova consegna** sulla stessa riga per richiedere di nuovo l’aggiornamento del sito. Dopo la consegna, lo stato passa a **Visibile sul sito** per una pubblicazione o ad **Assente dal sito** per un ritiro.
 
@@ -193,4 +198,4 @@ Se la nuova foto di copertina è in attesa di sincronizzazione e la scheda è nu
 - **I due blocchi finiscono su righe diverse.** Controlla prima il dispositivo di anteprima, poi il padre di ogni blocco, le larghezze e **Inizia una nuova riga** sul secondo blocco.
 - **Il modulo si vede nell’anteprima ma manca sul sito.** Nel modulo controlla **Pubblica modulo**. In [Contenuti](https://back.alchimiejourney.com/#cms) verifica che la pagina, il blocco padre e il blocco modulo siano pubblicati. In [Versioni](https://back.alchimiejourney.com/#versions) controlla quale edizione sta servendo il sito.
 - **Una foto appena caricata non si apre sul sito.** Verificala nella biblioteca. Il pannello può vedere il file in Storage prima che la sincronizzazione lo renda disponibile al suo URL pubblico sul sito.
-- **La bozza di pagina non si sincronizza.** Tieni aperta la scheda e usa **Riprova**. Se il pannello segnala una modifica concorrente, **Mantieni la mia bozza** sostituisce la versione sul server dopo conferma. **Usa la bozza sul server** riapre quella versione e scarta, dopo conferma, le modifiche locali.
+- **La bozza di pagina non si sincronizza.** Tieni aperta la scheda e usa **Riprova**. Se il pannello segnala una modifica concorrente, **Mantieni la mia bozza** sostituisce la versione sul server dopo conferma. **Usa la bozza sul server** riapre quella versione e scarta, dopo conferma, le modifiche locali. Se nel frattempo la pagina è stata eliminata definitivamente, **Mantieni la mia bozza** crea una nuova pagina con le modifiche locali. Assegnale un nuovo indirizzo prima di pubblicarla. **Usa la bozza sul server** scarta le modifiche e torna all’elenco dei contenuti.

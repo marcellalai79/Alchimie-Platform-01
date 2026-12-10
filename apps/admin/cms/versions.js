@@ -1,17 +1,20 @@
 import { element as el, button, field, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
-import { rpc, publicMedia } from '../api.js';
+import { draftStorageScope, rpc, publicMedia } from '../api.js';
 import { formattedCopy } from '../rich-editor.js';
 import { parseRichText, plainText } from '../rich-text.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { fieldName } from './cms-fields.js';
 import { publishSavedEdition } from './edition-publication.js';
+import { openDraftPreview } from './draft-preview.js';
+import { recoveryStore } from './page-drafts.mjs';
 import { canonicalJson } from './book-revision.mjs';
 import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVersionIndex, versionKey } from './version-diff.mjs';
 
 const words = {
   page: ['Page or story','Pagina o articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
   publish: ['Publish now','Pubblica subito'], retry: ['Retry delivery','Riprova consegna'],
+  preview: ['Preview','Anteprima'], delete: ['Delete permanently','Elimina definitivamente'],
   absent: ['Absent from the website','Assente dal sito'], pending: ['Awaiting publication','In attesa di pubblicazione'],
   offersWithdrawn: ['Hidden while the Offers page is withdrawn','Nascosta finché la pagina delle proposte è ritirata'],
   pendingRemoval: ['Awaiting removal','In attesa di ritiro'], unknown: ['Website edition unavailable','Edizione del sito non disponibile'],
@@ -60,6 +63,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   const summaries = new WeakMap();
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
   let generation = 0, request = 0, timer, writing = false, listing = false;
+  let previewDialog;
   const w = key => words[key][language() === 'it' ? 1 : 0];
   const row = () => records.find(record => selectionKey(record) === selected);
   const title = record => record.layout === 'journal' ? t('journal') : record.draft[language()]?.title || record.draft.en?.title ||
@@ -67,6 +71,8 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   const date = value => value ? new Intl.DateTimeFormat(language(), {dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : '';
 
   function reset() {
+    if (previewDialog?.open) previewDialog.close();
+    previewDialog = null;
     generation++; request++; clearTimeout(timer);
     records = []; history = null; documents = {}; selected = ''; index = null; pending = failed = false;
     locale = language(); from = empty; to = draft; writing = listing = false;
@@ -180,15 +186,58 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     if (document.activeElement?.name === 'item-' + key) root.querySelector('#edition-history-heading')?.focus();
   }
 
-  function rowAction(record) {
-    if (record.archived) return;
+  function rowActions(record) {
+    if (record.archived) return record.kind === 'page' ? ['restore','delete'] : [];
     const state = stateFor(record);
-    if (state.draft) return 'publish';
-    if (['pending','pendingRemoval'].includes(state.publication)) return 'retry';
+    if (state.draft) return ['preview','publish'];
+    return ['pending','pendingRemoval'].includes(state.publication) ? ['retry'] : [];
   }
 
-  async function publish(record, action) {
-    if (writing || listing || pending || action !== rowAction(record)) return;
+  async function changeTrash(record, action) {
+    const removing = action === 'delete';
+    if (removing && !window.confirm(t('confirmDeleteArchivedPage',{name:title(record)}))) return;
+    const turn = generation;
+    selected = selectionKey(record); documents = {}; history = null;
+    writing = true; feedback('saving'); render();
+    try {
+      if (removing) {
+        const deleted = await rpc('admin_delete_archived_page',{page_key:record.item_key,expected_revision:record.revision});
+        if (turn !== generation) return;
+        if (deleted !== true) throw new Error('requestFailed');
+        records = records.filter(item => item !== record);
+        try { recoveryStore(window.sessionStorage,draftStorageScope()).remove(record); } catch { /* Storage can be disabled. */ }
+      } else {
+        const restored = await rpc('admin_save_cms_item',{item_kind:'page', item_key:record.item_key,
+          expected_revision:record.revision, document:null, action:'restore'});
+        if (turn !== generation) return;
+        if (!restored?.revision || restored.archived !== false || restored.published !== null) throw new Error('requestFailed');
+        Object.assign(record,restored);
+      }
+      feedback(removing ? 'deletedArchivedPage' : 'restoredPage');
+    } catch (error) {
+      if (turn !== generation) return;
+      if (error.status === 409 || error.code === 'PT409') feedback('trashPageChanged','error');
+      else if (error.code === '22023') feedback(removing ? 'deletePageHasChildren' : 'restorePageInvalid','error');
+      else handleError(error);
+    } finally {
+      if (turn === generation) {
+        writing = false;
+        await load();
+        if (generation === turn + 1 && document.activeElement === document.body) {
+          (root.querySelector('[aria-current="true"]') || root.querySelector('h1'))?.focus({preventScroll:true});
+        }
+      }
+    }
+  }
+
+  async function act(record, action) {
+    if (writing || listing || pending || !rowActions(record).includes(action)) return;
+    if (action === 'preview') {
+      try { previewDialog = openDraftPreview({root,record,records,t,language,handleError,title:title(record)}); }
+      catch (error) { handleError(error,'draftPreviewUnavailable'); }
+      return;
+    }
+    if (action === 'restore' || action === 'delete') return changeTrash(record,action);
     const turn = generation;
     writing = true;
     selected = selectionKey(record); documents = {}; history = null;
@@ -347,15 +396,19 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
       if (record.archived) status.push(w('archived'));
       else if (state.draft) status.push(w('draft'));
       item.append(selectItem,el('span',status.join(' · '),'meta edition-item-status'));
-      const action = rowAction(record);
-      if (action) {
-        const control = button(w(action),() => void publish(record,action));
-        control.name = 'action-' + key;
+      const actions = el('div',undefined,'edition-item-actions');
+      for (const action of rowActions(record)) {
+        const label = action === 'restore' ? t('restorePage') : w(action);
+        const control = button(label,() => void act(record,action));
+        if (action === 'delete') control.classList.add('danger');
+        control.name = action + '-' + key;
         control.dataset.action = action;
-        control.setAttribute('aria-label',w(action) + ' · ' + name);
+        control.setAttribute('aria-label',label + ' · ' + name);
         control.disabled = writing || listing || pending || (failed && key === selected);
-        item.append(withActionIcon(control,action === 'publish' ? 'publish' : 'refresh'));
+        const icon = {delete:'trash',retry:'refresh'}[action] || action;
+        actions.append(withActionIcon(control,icon));
       }
+      if (actions.childElementCount) item.append(actions);
       list.append(item);
     }
     section.append(heading,list);

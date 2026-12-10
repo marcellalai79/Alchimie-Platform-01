@@ -15,6 +15,8 @@ Use the records and actions covered by the request. For example, testing an edit
 3. Call `admin_save_cms_item(item_kind, item_key, expected_revision, document, action)` with the revision you read, the full draft as `document` and `draft` as the action. Use revision `0` to create a new item. Take the next revision from the returned row.
 4. On `PT409`, reload the row and compare the latest draft to the one you started from. Reapply compatible edits and resolve overlapping changes with the editor. After an interrupted response, check the stored result before retrying.
 
+In **Versions**, **Preview** opens the saved draft in either language for read-only inspection. For an archived editorial page, **Restore draft** calls `admin_save_cms_item` with `item_kind = page`, its `item_key`, the current `expected_revision`, `document = null` and `action = restore`. Publication is a separate action. A confirmed **Delete permanently** calls `admin_delete_archived_page(page_key, expected_revision)` and removes the archived page and its publication history. Previously published addresses stay reserved.
+
 To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
 
 ## Exercise – Check a page with columns and a form

@@ -1,9 +1,30 @@
 import { element as el } from '../dom.js';
-import { publicPreviewLinks } from '../rich-editor.js';
+import { formattedCopy, publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 import { hasNativeSection, renderTemplateGrid, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
 import { publishedLayout } from './block-state.mjs';
 import { coverSources } from './cms-fields.js';
+
+export function offerPreview(draft, lang, t) {
+  const panel = el('article',undefined,'cms-preview');
+  panel.lang = lang;
+  const copy = draft[lang] || {};
+  const [src, fallback] = coverSources(draft.image);
+  if (src) {
+    const photo = el('img');
+    if (fallback) photo.addEventListener('error', () => { photo.src = fallback; }, {once:true});
+    photo.src = src;
+    photo.alt = copy.photo || '';
+    panel.append(photo);
+  }
+  panel.append(el('h2',copy.title || t('offer')));
+  if (copy.sub) panel.append(el('p',copy.sub));
+  if (copy.lede) panel.append(formattedCopy(copy.lede));
+  if (copy.desc) panel.append(formattedCopy(copy.desc));
+  for (const [heading, text] of copy.facts || []) panel.append(el('h3',heading),el('p',text));
+  if (copy.homePrice) panel.append(el('p',copy.homePrice));
+  return panel;
+}
 
 export function templatePreview({ kind, draft, lang, records, name, editor, device, chooseDevice }) {
   const section = el('section',undefined,'book-preview page-preview');

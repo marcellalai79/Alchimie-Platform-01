@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { openCms } = require('./cms-browser-fixture.cjs');
 
-async function openVersions(t) {
+async function openVersions(t, prepareRows = () => {}) {
   const page = await openCms(t);
   const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
   const { entries } = await readInitialContent();
@@ -15,15 +15,21 @@ async function openVersions(t) {
   home.draft.it.journalTitle = 'Appunti dalla Sardegna';
   const offer = items.find(row => row.kind === 'offer');
   offer.draft.it.title = 'Ritiro in Sardegna';
-  items.push({kind:'page', item_key:'archived-page', revision:2, publication_version:1,
-    published:null, archived:true, draft:{en:{title:'Archived page'},it:{title:'Pagina archiviata'},blocks:[]}});
+  const archived = {kind:'page', item_key:'archived-page', revision:2, publication_version:1,
+    published:null, archived:true, draft:{schemaVersion:1, slug:'archived-page',
+      en:{title:'Archived page',description:'Page description'}, it:{title:'Pagina archiviata',description:'Descrizione'},
+      blocks:[{id:'intro',type:'text',en:{body:'Saved English text'},it:{body:'Testo italiano salvato'}}]}};
+  items.push(archived);
+  prepareRows(items);
 
   const versions = Object.fromEntries(items.filter(row => row.published).map(row => [row.kind + '/' + row.item_key, 1]));
   await page.route('**/media-release.json', route => route.fulfill({ json:{ cmsVersions:versions } }));
+  await page.route('**/storage/v1/object/public/web-media/**', route => route.fulfill({status:404}));
   await page.route('**/rpc/admin_list_cms_items', route => route.fulfill({json:items}));
   await page.route('**/rpc/admin_cms_versions', route => {
     const {item_kind, item_key, requested_versions} = route.request().postDataJSON();
     const row = items.find(row => row.kind === item_kind && row.item_key === item_key);
+    if (!row) return route.fulfill({json:null});
     return route.fulfill({json:{
       draft:row.draft, revision:row.revision, published:row.published, archived:row.archived,
       versions:[...Array(row.publication_version)].map((_, i) => ({version:row.publication_version-i})),
@@ -33,7 +39,7 @@ async function openVersions(t) {
   await page.getByRole('link',{name:'Versioni'}).click();
   await page.locator('.edition-history').waitFor();
   const row = key => page.locator('.edition-items li[data-key="' + key + '"]');
-  return { page, row, offer, home };
+  return { page, row, offer, home, archived, items };
 }
 
 test('Versions lists all layouts and publishes a saved Journal draft directly from its row', async t => {
@@ -81,6 +87,146 @@ test('Versions lists all layouts and publishes a saved Journal draft directly fr
   assert.equal(retries,1);
   assert.equal(writes.length,1);
 });
+
+test('a saved draft can be previewed in both languages for each editorial layout', async t => {
+  const fields = {home:'heroDek', journal:'journalTitle', offers:'dek', offer:'lede', book:'intro', article:'opening'};
+  const cases = [];
+  const {page, row} = await openVersions(t, items => {
+    for (const [layout,field] of Object.entries(fields)) {
+      const item = items.find(item => item.kind === (layout === 'journal' ? 'home' : layout));
+      for (const lang of ['en','it']) item.draft[lang][field] = layout + ' ' + lang + ' preview copy';
+      cases.push({key:item.kind+'/'+item.item_key+(layout === 'journal' ? '#journal' : ''), layout});
+    }
+  });
+  const writes = [];
+  page.on('request', request => {
+    if (/\/rpc\/(admin_(?:save|set|delete|retry)_|submit_)/.test(request.url())) writes.push(request.url());
+  });
+  const dialog = page.locator('.edition-preview-dialog[open]');
+  for (const {key,layout} of cases) {
+    const preview = row(key).locator('[data-action=preview]');
+    await preview.click();
+    await dialog.getByText(layout+' it preview copy',{exact:true}).first().waitFor();
+    await dialog.locator('[data-copy-lang=en]').click();
+    await dialog.getByText(layout+' en preview copy',{exact:true}).first().waitFor();
+    assert.equal(await dialog.getByText(layout+' it preview copy',{exact:true}).count(),0);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(await preview.evaluate(button => button === document.activeElement),true);
+  }
+  assert.deepEqual(writes,[]);
+});
+
+test('a trashed page is restored as a private draft and can then be previewed and published', async t => {
+  const {page, row, archived} = await openVersions(t);
+  await page.setViewportSize({width:320,height:700});
+  const item = row('page/archived-page');
+  assert.equal(await item.locator('[data-action=preview], [data-action=publish]').count(),0);
+  assert.ok(await item.locator('[data-action=delete]').isVisible());
+  const writes = [];
+  await page.route('**/rpc/admin_save_cms_item', async route => {
+    const input = route.request().postDataJSON();
+    writes.push(input);
+    archived.revision++;
+    archived.archived = false;
+    if (input.action === 'publish') {
+      archived.publication_version++;
+      archived.published = structuredClone(archived.draft);
+    }
+    return route.fulfill({json:archived});
+  });
+  await item.locator('[data-action=restore]').click();
+  const preview = item.locator('[data-action=preview]');
+  await preview.waitFor();
+  assert.deepEqual(writes,[{action:'restore',item_kind:'page',item_key:'archived-page',expected_revision:2,document:null}]);
+  assert.match(await item.innerText(),/Assente dal sito/);
+  assert.equal(await item.locator('[data-action=delete], [data-action=restore]').count(),0);
+  await preview.click();
+  const dialog = page.locator('.edition-preview-dialog[open]');
+  await dialog.getByText('Testo italiano salvato',{exact:true}).waitFor();
+  await dialog.locator('[data-copy-lang=en]').click();
+  await dialog.getByText('Saved English text',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]),[320,320]);
+  await dialog.locator('[data-action=close]').click();
+  await item.locator('[data-action=publish]').click();
+  await item.locator('[data-action=retry]').waitFor();
+  assert.deepEqual(writes.map(input => [input.action,input.expected_revision]),[['restore',2],['publish',3]]);
+  assert.deepEqual(writes[1].document, archived.draft);
+});
+
+test('permanent deletion confirms the chosen archived page and reloads a stale revision', async t => {
+  const {page, row, archived, items} = await openVersions(t);
+  const item = row('page/archived-page');
+  assert.equal(await row('home/home#journal').locator('[data-action=delete], [data-action=restore]').count(),0);
+  await item.locator('[data-action=select]').click();
+  const button = item.locator('[data-action=delete]');
+  const writes = [];
+  await page.route('**/rpc/admin_delete_archived_page', async route => {
+    writes.push(route.request().postDataJSON());
+    if (writes.length === 1) {
+      archived.revision++;
+      archived.draft.it.title = 'Pagina archiviata aggiornata';
+      return route.fulfill({status:409,json:{code:'PT409'}});
+    }
+    items.splice(items.indexOf(archived),1);
+    return route.fulfill({json:true});
+  });
+  const confirmations = [];
+  for (const accept of [false,true,true]) {
+    page.once('dialog', async dialog => {
+      confirmations.push(dialog.message());
+      await (accept ? dialog.accept() : dialog.dismiss());
+    });
+    await button.click();
+    if (!accept) assert.deepEqual(writes,[]);
+    else if (confirmations.length === 2) await item.getByText('Pagina archiviata aggiornata',{exact:true}).waitFor();
+  }
+  await item.waitFor({state:'detached'});
+  assert.match(confirmations[0],/Pagina archiviata/);
+  assert.match(confirmations[2],/Pagina archiviata aggiornata/);
+  assert.deepEqual(writes,[{page_key:'archived-page',expected_revision:2},{page_key:'archived-page',expected_revision:3}]);
+  assert.ok(await page.locator('.edition-items [aria-current=true]').isVisible());
+  assert.doesNotMatch(await page.locator('#edition-history-heading').innerText(),/Pagina archiviata/);
+});
+
+for (const keep of [true,false]) {
+  const choice = keep ? 'recover local edits as a new page' : 'discard local edits and return to Content';
+  test('an editor open during permanent deletion can '+choice, async t => {
+    const page = await openCms(t, entries => entries.push({kind:'page', item_key:'retreat-notes', document:{
+      schemaVersion:1, slug:'retreat-notes', en:{title:'Notes',description:'Retreat notes'},
+      it:{title:'Appunti',description:'Appunti del ritiro'}, blocks:[]
+    }}));
+    await page.locator('#cms [data-item=retreat-notes]').click();
+    const writes = [];
+    await page.route('**/rpc/admin_save_cms_item', async route => {
+      const input = route.request().postDataJSON();
+      writes.push(input);
+      if (input.item_key === 'retreat-notes') return route.fulfill({status:409,json:{code:'PT409'}});
+      return route.fulfill({json:{kind:'page',item_key:input.item_key,revision:1,draft:input.document,published:null}});
+    });
+    await page.route('**/rpc/admin_list_cms_items', route => route.fulfill({json:[]}));
+    await page.locator('#cms [name=title]').fill('Appunti locali');
+    const resolve = page.locator('[data-draft-resolve]');
+    await resolve.waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await resolve.getByRole('button',{name:keep ? 'Mantieni la mia bozza' : 'Usa la bozza sul server'}).click();
+    if (keep) {
+      await page.waitForRequest(request => request.url().endsWith('/rpc/admin_save_cms_item') &&
+        request.postDataJSON().item_key !== 'retreat-notes');
+      assert.equal(await page.locator('#cms [name=slug]').inputValue(),'');
+      assert.equal(await page.locator('#cms [name=title]').inputValue(),'Appunti locali');
+      assert.equal(writes.length,2);
+      assert.match(writes[1].item_key,/^page-[\da-f-]{36}$/);
+      assert.equal(writes[1].expected_revision,0);
+      assert.equal(writes[1].action,'draft');
+      assert.equal(writes[1].document.slug,'');
+    } else {
+      await page.locator('#cms [data-new-page]').waitFor();
+      assert.equal(writes.length,1);
+      assert.equal(await page.locator('#cms [data-item=retreat-notes]').count(),0);
+    }
+  });
+}
 
 test('Versions preserves the saved offer after a revision conflict and sends the current revision on retry', async t => {
   const {page, row, offer} = await openVersions(t);

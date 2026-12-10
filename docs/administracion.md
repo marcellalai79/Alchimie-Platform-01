@@ -41,6 +41,12 @@ Abre **Content → Versions / Contenuti → Versioni**. La lista muestra el tít
 
 Elige dos ediciones en **Before / Prima** y **After / Dopo**, o compara el borrador guardado con la última publicación. Cambia el idioma para leer los textos y destinos de los botones en EN o IT. Los cambios de imagen y posición compartidos aparecen en ambos idiomas. El historial conserva cada publicación y retirada con cambios.
 
+Para revisar un borrador, pulsa **Preview / Anteprima** en su fila y comprueba el contenido guardado en ambos idiomas. Si la página está en la papelera, **Restore draft / Ripristina bozza** la recupera como borrador. Puedes revisarla y publicarla cuando esté lista. **Delete permanently / Elimina definitivamente** elimina la página y su historial después de confirmar la operación para la página indicada. La eliminación es irreversible. Las direcciones publicadas siguen reservadas y conservan sus redirecciones.
+
+Si la página tiene elementos hijos fuera de la papelera, muévelos primero a otra posición del sitio. Las páginas hijas que ya están en la papelera se pueden recuperar después en el primer nivel del menú.
+
+Si otra persona eliminó la página mientras estaba abierta en tu editor, **Keep my draft / Mantieni la mia bozza** crea una página nueva con tus cambios locales. Asígnale una dirección nueva antes de publicarla. **Use server draft / Usa la bozza sul server** descarta los cambios locales y te devuelve a la lista de contenidos.
+
 Cuando ambas traducciones estén listas, pulsa **Publish now / Pubblica subito** junto al estado del elemento. El CMS publica el borrador guardado completo de esa entrada. La portada y el índice del Journal se publican por separado. Si una publicación o retirada espera la entrega y el borrador no tiene más cambios, **Retry delivery / Riprova consegna** solicita de nuevo la actualización de la web. El estado **Visible on the website / Visibile sul sito** confirma que la edición ya está en la web.
 
 La pantalla consulta el índice de ediciones que Firebase sirve en `/media-release.json`. Con la pantalla abierta lo comprueba cada 30 segundos. **Refresh / Aggiorna** consulta también los borradores y publicaciones de otras sesiones. Cuando Firebase sirve la nueva edición, el borrador posterior sigue disponible para compararlo. Si el índice aún no está disponible, el panel lo indica.

@@ -57,7 +57,7 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
     const hadCover = Boolean(currentSource);
     const copy = draft[lang];
     if (!key || key === 'image') {
-      const [src, fallback] = coverSources(draft.image, localUrl());
+      const [src, fallback] = coverSources(draft.image, localUrl?.());
       if (currentSource !== src) {
         currentSource = src;
         photo.onerror = fallback ? () => { photo.onerror = null; photo.src = fallback; } : null;

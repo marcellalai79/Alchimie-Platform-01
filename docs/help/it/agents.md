@@ -15,6 +15,8 @@ Accedi alle voci ed esegui le azioni previste dalla richiesta. Per esempio, per 
 3. Chiama `admin_save_cms_item(item_kind, item_key, expected_revision, document, action)` con la revisione appena letta, la bozza completa come `document` e `draft` come azione. Usa la revisione `0` per creare un elemento. Per l’operazione successiva usa la revisione restituita.
 4. Se ricevi `PT409`, ricarica la riga e confronta la bozza attuale con quella di partenza. Riapplica le modifiche compatibili e concorda con chi cura il contenuto come risolvere eventuali sovrapposizioni. Se si interrompe la risposta, verifica cosa è stato salvato prima di riprovare.
 
+In **Versioni**, **Anteprima** apre la bozza salvata in sola lettura nella lingua scelta. Per una pagina editoriale nel cestino, **Ripristina bozza** chiama `admin_save_cms_item` con `item_kind = page`, il suo `item_key`, la revisione corrente come `expected_revision`, `document = null` e `action = restore`. La pubblicazione richiede un’azione successiva. Dopo conferma, **Elimina definitivamente** chiama `admin_delete_archived_page(page_key, expected_revision)` ed elimina la pagina archiviata e il suo storico. Gli indirizzi già pubblicati restano riservati.
+
 Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su ciascun blocco. Due blocchi consecutivi con `gridSpan` pari a 6 occupano una riga. Imposta `newRow` a `true` per iniziare una nuova riga. Entrambi i campi sono facoltativi e condivisi tra EN e IT. In loro assenza valgono la larghezza 12 e il ritorno a capo automatico. Controlla l’anteprima su schermo largo e stretto prima di pubblicare.
 
 ## Esercizio – Verificare una pagina con colonne e modulo
