@@ -5,8 +5,11 @@ Se usi il pannello per la prima volta, comincia dalla pagina e dal modulo di pro
 ## Accedere al pannello
 
 1. Apri `back.alchimiejourney.com`, scegli **IT**, inserisci email e password del tuo account autorizzato e premi **Accedi**.
-2. Al primo invito, segui il link ricevuto e scegli **Salva password**. Per recuperarla, scegli **Imposta o reimposta la password**, poi **Invia il link**.
+2. Al primo invito, segui il link ricevuto, inserisci due volte la nuova password e scegli **Salva password**. Se il link è scaduto, scegli **Imposta o reimposta la password**, poi **Invia il link** e apri la nuova email.
 3. Sul telefono, tocca **Menu** per aprire la navigazione. **EN** e **IT** in alto cambiano la lingua del pannello.
+4. Se ricarichi la stessa scheda, il pannello verifica il tuo accesso e riapre la sezione in cui ti trovavi. Scegli **Esci** per terminare la sessione.
+
+In **Aiuto**, apri **Guida al pannello** e seleziona l’argomento che ti interessa. **Mostra solo i tutorial** filtra l’elenco degli esercizi. Scegli **Ingrandisci immagine** per leggere una schermata, poi **Chiudi** per tornare alla guida. **Scarica la guida in Markdown** salva una copia nella lingua selezionata. **Guida per agenti IA** contiene le procedure tecniche corrispondenti.
 
 ## Tutorial – Preparare una pagina con due colonne
 
@@ -17,12 +20,12 @@ Nella **Pagina di prova del CMS** una fotografia e una citazione sono figlie del
 
 ![Albero della pagina di prova con i blocchi della pagina e i pulsanti per aprirli](https://back.alchimiejourney.com/help/images/it-content-tree.webp)
 
-3. In **Larghezza (colonne su 12)** imposta **8** sulla foto e **4** sulla citazione. Lascia disattivato **Inizia una nuova riga** per la citazione.
+3. Annota le larghezze attuali e se la citazione inizia una nuova riga. In **Larghezza (colonne su 12)** imposta **8** sulla foto e **4** sulla citazione. Disattiva **Inizia una nuova riga** per la citazione.
 
 ![Controlli del blocco per scegliere il padre, la larghezza e l’inizio di una nuova riga](https://back.alchimiejourney.com/help/images/it-columns.webp)
 
 4. Apri **Anteprima della pagina → Computer**. Nella stessa riga vedrai la foto occupare circa due terzi dello spazio. Scegli **Cellulare compatto** e scorri fino alla foto. La citazione deve comparire subito sotto.
-5. Con **Continua la modifica** torna ai blocchi. Per ripristinare le due colonne uguali dell’esempio qui sotto, imposta entrambi i blocchi a **6**. Controlla la didascalia in **English** e **Italiano**, poi premi **Salva bozza**. La pagina di prova resta nel CMS.
+5. Con **Continua la modifica** torna ai blocchi. Ripristina le due larghezze e l’impostazione di inizio riga annotate prima della prova. Nell’esempio qui sotto le larghezze erano **6** e **6**. Controlla la didascalia in **English** e **Italiano**, premi **Salva bozza** e riapri la pagina per verificare le impostazioni.
 
 ![Esempio su computer con foto e citazione affiancate nella versione a due colonne uguali](https://back.alchimiejourney.com/help/images/it-grid.webp)
 
@@ -33,19 +36,22 @@ Nella stessa pagina trovi anche un blocco immagine e testo, un pulsante verso il
 Per esercitarti, apri il **Modulo di richiesta di prova**. Immagina di aggiungere un orario a una sessione. Alla fine potrai verificare cosa vede chi compila il modulo e come viene segnalato un campo obbligatorio vuoto.
 
 1. Apri [Moduli di richiesta](https://back.alchimiejourney.com/#request-modules) e scegli **Modifica modulo** sul modulo di prova.
-2. Nel campo **Orario preferito**, scegli **Aggiungi opzione**. Scrivi «After lunch» in inglese e «Dopo pranzo» in italiano. Puoi spostare l’opzione con **Sposta su**. Nome, email e consenso al contatto sono già inclusi.
-3. Per mostrare un programma o una foto prima delle domande, usa **File nel modulo → Aggiungi un file dalla biblioteca**. Controlla **Descrizione o testo del link** in entrambe le lingue e l’ordine degli allegati.
+2. Nel campo **Orario preferito**, scegli **Aggiungi opzione**. Scrivi «After lunch» in inglese e «Dopo pranzo» in italiano. Puoi spostare l’opzione con **Sposta su**. Ogni modulo include già il nome facoltativo, l’email obbligatoria e il consenso al contatto.
 
 ![Editor del modulo con il campo Orario preferito e le due traduzioni dell’opzione Mattina](https://back.alchimiejourney.com/help/images/it-form.webp)
 
-4. Scegli **Anteprima** nell’editor per provare le modifiche appena digitate. **Anteprima** nell’elenco apre invece l’ultima bozza salvata. Seleziona **Italiano** o **Inglese** e prova **Cellulare compatto**.
-5. Premi **Simula invio** con l’email vuota per vedere l’errore. Inserisci `prova@example.com`, compila **Titolo della sessione**, scegli il nuovo orario e seleziona il consenso. Premi di nuovo **Simula invio**. La conferma riguarda la prova. Le risposte restano nell’anteprima e le email di cortesia si attivano solo sul modulo pubblico. **Prova di nuovo** azzera le risposte di esempio.
+3. Scegli **Anteprima** nell’editor per provare le modifiche appena digitate. **Anteprima** nell’elenco apre invece l’ultima bozza salvata. Seleziona **Italiano** o **Inglese** e prova **Cellulare compatto**.
+4. Premi **Simula invio** con l’email vuota per vedere l’errore. Inserisci `prova@example.com`, compila **Titolo della sessione**, scegli il nuovo orario e seleziona il consenso. Premi di nuovo **Simula invio**. La conferma riguarda la prova. Le risposte restano nell’anteprima e le email di cortesia si attivano solo sul modulo pubblico. **Prova di nuovo** azzera le risposte di esempio.
 
 ![Anteprima della bozza in italiano con i dispositivi disponibili e i primi campi del modulo di prova](https://back.alchimiejourney.com/help/images/it-form-preview.webp)
 
-6. Se hai aperto l’anteprima dall’editor, scegli **Continua la modifica → Salva bozza** per conservare la nuova opzione. Se hai aperto l’anteprima dall’elenco, **Torna ai moduli** ti riporta all’elenco. Scegli **Modifica modulo** sul modulo di prova per modificarlo. Per provare il modulo nella pagina, apri **Pagina di prova del CMS → Anteprima della pagina** e scorri fino al modulo. In un’altra pagina scegli **Inserisci qui**, seleziona **Modulo di richiesta** in **Tipo di blocco** e premi **Aggiungi blocco**. Scegli il modulo nel nuovo blocco e premi **Salva bozza**.
+5. Dall’anteprima dell’editor scegli **Continua la modifica → Salva bozza**. Apri **Contenuti → Pagina di prova del CMS → Anteprima della pagina** e scorri fino al modulo già presente per verificare la nuova opzione salvata.
 
-Per creare un modulo tuo dopo l’esercizio, scegli **Crea modulo**, scrivi i due titoli e usa **Aggiungi campo**. In **Tipo di campo** scegli testo breve, testo lungo, elenco a discesa o casella di spunta.
+6. Torna in **Moduli di richiesta** e scegli **Modifica modulo** sul modulo di prova. Usa **Rimuovi opzione** sull’orario che hai aggiunto e premi **Salva bozza**. Scegli **Torna ai moduli → Anteprima** sul modulo di prova per verificare gli orari originali in entrambe le lingue.
+
+Per creare un modulo tuo dopo l’esercizio, scegli **Crea modulo**, scrivi i due titoli e usa **Aggiungi campo**. Puoi aggiungere fino a 50 campi. In **Tipo di campo** scegli testo breve, testo lungo, elenco a discesa o casella di spunta.
+
+Nel tuo modulo, **File nel modulo → Aggiungi un file dalla biblioteca** permette di allegare fino a 12 elementi. Controlla **Descrizione o testo del link** e l’ordine in entrambe le lingue. Per inserire il modulo in una pagina, apri la bozza della pagina, scegli **Inserisci qui → Modulo di richiesta → Aggiungi blocco**, seleziona il modulo e premi **Salva bozza**.
 
 Per un modulo destinato al sito, puoi preparare una [risposta di cortesia](https://back.alchimiejourney.com/#courtesy) di tipo **Modulo di richiesta personalizzato** e assegnarla in **Email di cortesia** per la lingua corrispondente. **Pubblica modulo** aggiorna tutti i blocchi che lo usano. Un nuovo blocco richiede anche la pubblicazione sulla sua pagina. **Ritira modulo** lo ritira ovunque, mentre **Ritira blocco** lo toglie da una sola pagina.
 
@@ -64,6 +70,8 @@ Prima di inserire una foto puoi controllarne risoluzione e testo alternativo. Pe
 
 Per un file nuovo, **Carica file** accetta immagini JPEG, PNG e WebP fino a 5 MiB e video MP4/WebM, audio MP3/M4A/Ogg e PDF fino a 25 MiB. Il file appena caricato è pubblico su Storage. Il suo URL sul sito Alchimie diventa disponibile alla sincronizzazione successiva. **Archivia file** lo ritira dalle nuove selezioni e conserva i collegamenti esistenti. Per riutilizzarlo, filtra per **Archiviati** e scegli **Ripristina file**.
 
+Se qualcuno ha modificato i dettagli del file mentre la scheda era aperta, copia il testo che vuoi conservare. Scegli **Ricarica la libreria**, riapri la scheda, confronta le due versioni e salva le modifiche ancora necessarie.
+
 ## Tutorial – Preparare un’email con testo e immagine affiancati
 
 Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è disponibile nelle risposte individuali, nei modelli di cortesia e nelle firme.
@@ -81,11 +89,25 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 1. Apri [Contenuti](https://back.alchimiejourney.com/#cms) nel **CMS editoriale**. Tocca il triangolo ▸ a sinistra di una pagina per vederne i figli. Per esempio, apri **Journal** per trovare gli articoli e i blocchi della sua pagina iniziale.
 2. Premi **Modifica** sulla riga della pagina o del blocco da aprire. Per creare una pagina scegli **Nuova pagina**.
-3. Rivedi le traduzioni con i pulsanti **English** e **Italiano** dell’editor. **Salva bozza** conserva le modifiche per la prossima pubblicazione.
+3. I pulsanti **English** e **Italiano** sotto **Lingua del contenuto** cambiano il testo da modificare e mantengono aperto il blocco. I pulsanti **EN** e **IT** della testata cambiano la lingua dei comandi. Le due traduzioni condividono la disposizione dei blocchi e la foto di copertina.
+4. Scegli **Anteprima del testo** per la home, le proposte e il Journal, oppure **Anteprima della pagina** per il libro e le pagine editoriali. Controlla entrambe le lingue della bozza e premi **Continua la modifica** per tornare ai campi. **Salva bozza** conserva il lavoro nel pannello. Puoi riaprire la pagina da **Contenuti** per verificare il salvataggio.
+
+Per una nuova pagina editoriale compila **Titolo della pagina** e **Descrizione per i motori di ricerca** in entrambe le lingue e controlla **Indirizzo della pagina** prima di pubblicarla. Per esempio, con `morning-practice` la pagina avrà i percorsi `/p/en/morning-practice/` e `/p/it/morning-practice/`. La prima pubblicazione riserva entrambi gli indirizzi. Se la pagina deve apparire nel menu, seleziona **Mostra nel menu principale**. Dopo l’aggiornamento del sito scegli la lingua e premi **Apri la pagina pubblica** per controllare la traduzione.
+
+## Aggiornare il prezzo di The Conversation
+
+Il prezzo compare nella descrizione della sessione sulla home e nel testo di un link sulla pagina delle proposte. Per aggiornare entrambe le pagine servono due pubblicazioni di blocco.
+
+1. In **Contenuti**, espandi **Pagina iniziale** e scegli **Modifica** accanto a **The Conversation**. In **Descrizione della consulenza** aggiorna l’importo. Per esempio, per 89 euro scrivi «La sessione costa 89 €» nella frase italiana e «The session costs €89» in quella inglese.
+2. Controlla titolo e descrizione in **Italiano** e **English**, poi scegli **Pubblica blocco**. Questo comando pubblica entrambe le traduzioni e le impostazioni condivise del blocco. Se trovi una modifica che deve rimanere privata, scegli **Salva bozza** e confrontala con l’ultima edizione in **Contenuti → Versioni** prima di proseguire.
+3. Scegli **Torna ai contenuti**, espandi **Pagina delle proposte** e modifica **Fondatrice e metodo**. Aggiorna **Link alla consulenza** in entrambe le lingue, per esempio «The Conversation · 89 €» e «The Conversation · €89». Controlla anche il testo e la **Foto della fondatrice** associati al blocco, poi premi **Pubblica blocco**.
+4. In **Versioni**, verifica la nuova edizione di ciascuna pagina. Apri `alchimiejourney.com/offers/?lang=it` e premi il link col prezzo. Controlla che raggiunga **The Conversation** sulla home italiana e che la descrizione mostri lo stesso importo. Ripeti da `alchimiejourney.com/offers/?lang=en`.
+
+Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annota il testo iniziale e aggiungi una parola a un paragrafo. Salva la bozza, riaprila e verifica la parola nell’anteprima. Rimuovi solo l’aggiunta, salva di nuovo e ricontrolla entrambe le lingue. La prova si conclude con il testo originale nella bozza condivisa.
 
 ## Togliere il prezzo di una proposta
 
-1. In **Contenuti**, espandi **Pagina delle proposte** e apri **Modifica** accanto al nome del ritiro o del viaggio.
+1. In **Contenuti**, espandi la pagina che contiene il ritiro o il viaggio e scegli **Modifica** sulla riga della proposta. Di solito le proposte si trovano sotto **Pagina delle proposte**. Se una scheda è stata spostata, cercala sotto la pagina scelta come padre.
 2. Scegli **Italiano**. In **Dettagli della proposta**, premi **Rimuovi riga** sulla riga del prezzo. Se usi la riga originale **Da** con il prezzo già pubblicato, puoi anche svuotare l’importo: **Pubblica** rimuoverà la riga. In **Prezzo e durata nella home** lascia solo la durata oppure svuota il campo.
 3. Ripeti in **English**. Premi **Pubblica** nella scheda della proposta quando entrambe le traduzioni sono pronte. In **Versioni**, controlla che l’edizione sia **Visibile sul sito**, poi verifica la scheda nella home e i dettagli della proposta.
 4. Per nascondere la proposta mentre ci lavori, scegli **Ritira** nella sua scheda. Potrai continuare a modificare la bozza e ripubblicarla quando sarà pronta.
@@ -95,7 +117,8 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 1. Per spostare una pagina editoriale, apri **Posizione nel sito** e scegli **Elemento padre**. Il numero più basso viene prima. **Dopo** e **Prima di** indicano le pagine vicine.
 2. Per spostare un blocco, cambia **Blocco padre** oppure usa **Sposta su** e **Sposta giù** tra i blocchi dello stesso livello. I figli seguono il blocco in entrambe le lingue. Per aggiungerne uno sotto il blocco aperto, scegli **Aggiungi blocco figlio**.
 3. Con la pagina e il blocco padre già pubblicati, scegli **Pubblica blocco** per aggiornare solo quel blocco. Per ritirarlo, scegli **Ritira blocco** o **Ritira il blocco e i suoi figli**. Le bozze degli altri rami restano private.
-4. **Pubblica pagina completa** pubblica l’intera bozza in entrambe le lingue, compresi i blocchi ritirati singolarmente ma ancora in bozza. **Ritira pagina completa** ritira la pagina e conserva la bozza. Per una pagina editoriale, controlla i collegamenti interessati e scegli un’eventuale destinazione per il vecchio indirizzo prima di confermare.
+4. **Pubblica pagina completa** pubblica l’intera bozza della pagina scelta in entrambe le lingue, compresi i blocchi ritirati singolarmente ma ancora in bozza. La home e l’indice del Journal si pubblicano separatamente. Le singole proposte hanno il pulsante **Pubblica**. **Ritira pagina completa** ritira la pagina e conserva la bozza. Per una pagina editoriale, controlla i collegamenti interessati e scegli un’eventuale destinazione per il vecchio indirizzo prima di confermare.
+5. Per archiviare una pagina editoriale, scegli **Sposta nel cestino**. Archiviando una pagina pubblicata ritiri entrambe le traduzioni. Con **Cestino → Ripristina bozza** la pagina torna nell’editor. Pubblicala di nuovo quando è pronta per i visitatori.
 
 ## Scegliere la larghezza di un blocco
 
@@ -107,19 +130,32 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 ## Controllare la versione visibile sul sito
 
-1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli **Pagina o articolo**. Cerca **Visibile sul sito** per l’edizione servita da Firebase, **In attesa di pubblicazione** per una modifica in attesa e **In attesa di ritiro** quando la rimozione è in corso. Dopo la sincronizzazione compare **Assente dal sito**.
+1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli il contenuto in **Pagina o articolo**. **Visibile sul sito** identifica l’edizione servita da Firebase. Una nuova edizione accettata dal CMS può essere **In attesa di pubblicazione** mentre sul sito si vede ancora la precedente. Per una pagina ritirata, lo stato passa da **In attesa di ritiro** ad **Assente dal sito** quando il ritiro arriva sul sito.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
 
-Se premi **Pubblica blocco** su un blocco identico all’edizione già pubblicata, il pannello te lo segnala subito. Se compare **Pubblicazione non confermata**, apri **Versioni** e confronta l’ultima edizione con **Bozza salvata**. Se la modifica compare solo nella bozza, comunica all’assistenza il nome del blocco e l’eventuale codice mostrato nel messaggio.
+Se premi **Pubblica blocco** su un blocco identico all’edizione già pubblicata, il pannello te lo segnala subito. Se compare **Pubblicazione non confermata**, confronta l’ultima edizione con **Bozza salvata**. Se manca la modifica nell’edizione, comunica all’assistenza pagina, blocco ed eventuale codice di errore. Se la modifica è già nell’edizione, segui lo stato della consegna.
+
+In **Contenuti** lo stato della pubblicazione si aggiorna automaticamente. Per **Pubblicazione in coda** o **Pubblicazione in corso**, attendi e verifica di nuovo l’edizione in **Versioni**. Se vedi **In attesa della sincronizzazione programmata** o **La pubblicazione richiede un nuovo tentativo**, usa **Riprova pubblicazione** per richiedere la consegna dell’edizione già salvata. Se resta in attesa, segnala all’assistenza nome della pagina, numero di edizione e stato. Chi gestisce i rilasci può avviare da GitHub Actions il workflow **Sync CMS content and photos to Firebase** sul ramo `main`.
+
+Dopo **Visibile sul sito**, apri la pagina pubblica in entrambe le lingue e verifica il testo e i collegamenti modificati. Durante la manutenzione il CMS conserva le pubblicazioni e i visitatori vedono l’avviso fino alla riapertura.
 
 Se ritiri la pagina delle proposte, in Versioni ogni offerta pubblicata mostra **Nascosta finché la pagina delle proposte è ritirata**.
 
 ## Leggere una richiesta e preparare una risposta
 
-1. Apri [Richieste dai moduli](https://back.alchimiejourney.com/#inbox). Nel filtro **Modulo** scegli **Modulo di richiesta** e applica i filtri. Qui trovi gli invii dei visitatori. Una simulazione fatta in anteprima resta nell’editor.
-2. Apri la richiesta e leggi lingua, indirizzo e risposte alle domande. Apri **Rispondi e vedi la cronologia** per verificare se è già stata preparata una cortesia o una risposta personale.
+1. Apri [Richieste dai moduli](https://back.alchimiejourney.com/#inbox). Lascia il filtro **Modulo** su **Tutti i tipi** per includere consulenze, richieste sulle proposte, liste d’attesa, iscrizioni alla newsletter e moduli personalizzati. Per trovare un visitatore, inserisci il nome o l’email e premi **Cerca**. Seleziona **Modulo di richiesta** per vedere solo gli invii dei moduli personalizzati.
+2. Apri la richiesta per contrassegnarla come letta per il tuo account e leggere lingua, indirizzo e risposte alle domande. Apri **Rispondi e vedi la cronologia** per verificare se è già stata preparata una risposta di cortesia o personale.
 3. Scegli **Scrivi una risposta**, controlla il destinatario e prepara oggetto e messaggio. Premi **Salva bozza** per riprendere il lavoro in seguito.
 4. Quando vuoi inviare davvero, scegli **Controlla prima di inviare**. Controlla indirizzo e contenuto, poi premi **Conferma e invia la risposta**. Torna alla cronologia e usa **Aggiorna** per seguirne lo stato.
+
+Per correggere i recapiti di una richiesta, apri **Modifica richiesta** e premi **Salva modifiche**. Per aggiornare l’indirizzo o la lingua della newsletter, modifica il contatto in **Iscritti alla newsletter**.
+
+## Configurare le risposte di cortesia e le firme email
+
+1. In **Richieste e risposte**, apri [Risposte di cortesia](https://back.alchimiejourney.com/#courtesy) e scegli **Crea modello**. Seleziona tipo di risposta e lingua, assegna un nome al modello e scrivi oggetto e messaggio. Controlla entrambi con **Anteprima della risposta**.
+2. Per newsletter, richieste su una proposta, lista d’attesa o consulenza, seleziona la casella per l’invio automatico e premi **Salva modello**. Può essere attivo un solo modello per tipo e lingua. Per sostituirlo, salva prima il modello esistente come inattivo. Le nuove richieste usano il nuovo modello. I messaggi già in coda conservano il testo salvato.
+3. Per un **Modulo di richiesta personalizzato**, salva il modello, apri il modulo interessato in **Moduli di richiesta** e scegli il modello in **Email di cortesia** per la lingua corrispondente. **Pubblica modulo** applica la scelta.
+4. Apri [Firme email](https://back.alchimiejourney.com/#signatures) e scegli **Crea firma**. Inserisci nome, lingua e testo, poi premi **Salva firma**. Un nuovo messaggio usa automaticamente la firma se ne esiste una sola per la sua lingua. Puoi sceglierne un’altra in **Firma**. La bozza salva una copia della firma selezionata insieme al messaggio.
 
 ## Modificare l’introduzione sopra i resort di esempio
 
@@ -140,11 +176,14 @@ Per una struttura partner, procedi così.
 3. Per preparare la scheda in attesa dell’accordo, scegli **Bozza** in **Stato nel catalogo** e premi **Salva luogo**. Quando la struttura ha confermato l’accordo, registralo nella scheda.
 4. Scegli **Pubblicato → Salva luogo** e apri il catalogo pubblico per verificare la scheda. La modifica è visibile subito. Per ritirarla, torna a **Bozza** e salva.
 
+Se la nuova foto di copertina è in attesa di sincronizzazione e la scheda è nuova o ancora in bozza, puoi scegliere **Bozza → Salva luogo** e pubblicarla quando la foto è disponibile. Per una scheda già visibile sul sito, lascia **Pubblicato** selezionato e tieni aperto l’editor. Quando la foto si apre sul sito pubblico, premi di nuovo **Salva luogo**. Salvare una scheda già pubblicata come **Bozza** la ritira dal catalogo.
+
 ## Preparare e inviare una campagna
 
 1. Apri [Iscritti alla newsletter](https://back.alchimiejourney.com/#subscribers) per cercare un indirizzo o aggiungere un iscritto con il suo consenso alla newsletter. Prima di aggiungere chi ti ha scritto per un ritiro, verifica il suo consenso alla newsletter.
 2. In [Liste di distribuzione](https://back.alchimiejourney.com/#distribution-lists), scegli **Crea una lista**, assegna un nome e una lingua. Una lista automatica include gli iscritti attuali e futuri che corrispondono al filtro. Per un gruppo ristretto, seleziona i destinatari manualmente, poi premi **Salva lista**.
 3. Apri [Cronologia delle campagne](https://back.alchimiejourney.com/#campaigns), scegli **Nuova campagna** e inserisci lista, oggetto e messaggio. Premi **Controlla prima di inviare**, verifica contenuto e numero di destinatari, poi **Conferma e invia la campagna**. Il messaggio viene messo in coda. Usa **Aggiorna** nella cronologia per seguire l’invio.
+4. Se la lista o la bozza è cambiata dopo il controllo, torna indietro, aggiorna la cronologia e riapri la bozza salvata. Controlla i destinatari aggiornati prima di confermare. **Accettata da Resend** indica che il provider ha accettato il messaggio. Se leggi **Esito dell’invio da verificare**, controlla lo stato della consegna presso il provider prima di inviare un secondo messaggio.
 
 ## Se il risultato è diverso da quello previsto
 

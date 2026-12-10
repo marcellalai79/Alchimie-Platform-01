@@ -9,14 +9,14 @@ Alchimie brings together the founder’s retreats and journeys, The Conversation
 - The homepage at `/` includes The Conversation. The Journal index at `/journal/` uses the same template in `apps/web/home/`.
 - At `/offers/`, the template in `apps/web/offers/` presents Earth to Heart and The Alchimie Immersion. Each has a place-request form and a waiting list. A place request initiates contact with the founder.
 - At `/book/`, the template in `apps/web/book/` presents the book and its related retreat. Set the optional Hosting build variable `BOOK_AMAZON_URL` to the official Amazon product URL when the book goes on sale.
-- Journal articles have separate English and Italian URLs. The shared header links to `/catalog/` once a property is published. Historical URLs lead to the corresponding section and preserve the selected language and offer fragment.
+- Journal articles have separate English and Italian URLs. The shared header links to `/catalog/` when the catalogue has a published entry. Historical URLs lead to the corresponding section and preserve the selected language and offer fragment.
 
 ## Repository layout
 
 | Source | Purpose |
 | --- | --- |
 | `apps/web/` | Public page templates, Journal rendering, catalogue, navigation, forms, PWA, runtime and site assets. |
-| `apps/admin/` | Private administration site. `auth/` integrates browser password managers, `inbox/` displays submissions, `catalog/` manages stays and `cms/` edits bilingual content. |
+| `apps/admin/` | Private administration site. `auth/` handles sign-in, `inbox/` displays submissions, and `cms/` contains the bilingual editors and the catalogue manager (`catalogue.js`). |
 | `shared/assets/` | Brand assets used by both sites. |
 | `services/notifications/` | Email worker for accepted form submissions. |
 | `supabase/` | Database migrations, deployment script and SQL tests. |
@@ -26,7 +26,7 @@ Firebase serves the generated `dist/hosting/` and `dist/admin/` directories. The
 
 ## Editorial CMS
 
-Authorized administrators can edit Home, Offers, the book, retreat and journey offers, and Journal articles in **Content / Contenuti**. Each item has English and Italian copy. A saved draft preserves the public version. Publishing or withdrawing an item updates Supabase, and the next successful Hosting sync serves the revised pages. GitHub checks for content and photo changes every 30 minutes. [Editorial workflow](docs/administracion.md#contenido-editorial)
+In **Content / Contenuti**, administrators can edit Home, Offers, the book, individual offers, the Journal index, articles and custom pages. Saving a draft keeps the current public edition. Publishing or withdrawing editorial content requests a Hosting update. Open **Content → Versions** to check which edition visitors can see. The panel’s **Help / Aiuto** menu includes guides for editors and agents, with downloadable English and Italian copies. [Panel guide](https://back.alchimiejourney.com/#help) · [AI agent guide](https://back.alchimiejourney.com/#help-agents) · [Editorial workflow](docs/administracion.md#contenido-editorial)
 
 ## Form delivery
 

@@ -20,7 +20,7 @@ La prioridad es que alguien pueda descubrir **Earth to Heart** o **The Alchimie 
 
 ## Fase 1 · Completar Offers y Journal
 
-- [ ] **06 · Permitir reservar y pagar The Conversation por 90 €.** La portada recoge la consulta con consentimiento, conserva el borrador si falla y confirma su recepción después de que Supabase la acepte. Acordar agenda y medio de cobro con la fundadora e integrar la consulta en Offers. **Se acepta cuando** un pago de prueba aceptado asegura la cita y se confirma a ambas partes. Un pago cancelado o fallido permite volver a intentarlo sin duplicar la cita ni el cargo.
+- [ ] **06 · Permitir reservar y pagar The Conversation.** La portada recoge la consulta con consentimiento, conserva el borrador si falla y confirma su recepción después de que Supabase la acepte. Acordar agenda y medio de cobro con la fundadora e integrar la consulta en Offers. Al activar el pago, comprobar que el importe coincide con el precio anunciado en la portada y en el enlace de Offers. **Se acepta cuando** un pago de prueba aceptado asegura la cita y se confirma a ambas partes. Un pago cancelado o fallido permite volver a intentarlo sin duplicar la cita ni el cargo.
 
 - [ ] **07 · Publicar artículos del Journal que se puedan encontrar y leer.** La primera pieza cuenta con versiones estáticas EN/IT sobre lugar, práctica y ritmo, con enlaces desde la portada y el Journal. Quedan la revisión editorial de la fundadora y la publicación en el dominio definitivo. **Se acepta cuando** cada tarjeta abre un artículo completo en una URL indexable, con título, descripción y versión EN/IT. Cada pieza enlaza en contexto a un retiro, al libro o a The Conversation, y permite volver al Journal.
 
