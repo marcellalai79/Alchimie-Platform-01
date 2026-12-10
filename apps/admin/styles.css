@@ -212,6 +212,17 @@ body:has(#workspace[hidden]) #feedback { max-width: 30rem; margin-inline: auto; 
 #cms .section-head h1 { margin: 0; }
 #cms .cms-list-head { align-items: center; margin-bottom: 1rem; }
 #cms cms-site-release { gap: .3rem .8rem; margin-block-end: .75rem; }
+#cms cms-site-release[data-schedule] {
+  display: grid; gap: .35rem; padding: .8rem 1rem; margin-block-end: 1.4rem;
+  background: var(--admin-tint); border-inline-start: 2px solid var(--link);
+}
+.edition-sync { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .55rem; margin: 0; }
+.edition-sync strong, .edition-sync time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.edition-sync strong { color: var(--link); }
+.edition-sync time { color: var(--muted); border-inline-start: 1px solid var(--line); padding-inline-start: .55rem; }
+@media (max-width: 32rem) {
+  .edition-sync > span { flex-basis: 100%; }
+}
 #cms .records > .place-record {
   display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center;
 }

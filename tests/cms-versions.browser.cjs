@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { openCms } = require('./cms-browser-fixture.cjs');
 
-async function openVersions(t, prepareRows = () => {}) {
-  const page = await openCms(t);
+async function openVersions(t, prepareRows = () => {}, {beforeOpen, pageOptions} = {}) {
+  const page = await openCms(t, undefined, pageOptions);
   const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
   const { entries } = await readInitialContent();
   const items = entries.map(({kind, item_key, document}) => ({
@@ -36,11 +36,114 @@ async function openVersions(t, prepareRows = () => {}) {
       documents:Object.fromEntries(requested_versions.map(version => [version,row.published]))
     }});
   });
+  if (beforeOpen) await beforeOpen(page);
   await page.getByRole('link',{name:'Versioni'}).click();
   await page.locator('.edition-history').waitFor();
   const row = key => page.locator('.edition-items li[data-key="' + key + '"]');
   return { page, row, offer, home, archived, items, servedEditions:versions };
 }
+
+test('Versions counts down to the automatic UTC check, shows its local time and rolls into the next day', async t => {
+  let requests = 0;
+  const {page, row} = await openVersions(t, undefined, {
+    pageOptions:{timezoneId:'Asia/Kathmandu'},
+    async beforeOpen(page) {
+      await page.clock.install({time:new Date('2026-01-01T23:40:00Z')});
+      await page.clock.pauseAt(new Date('2026-01-01T23:40:57Z'));
+      await page.route('**/rpc/admin_cms_release_status', route => {
+        requests++;
+        return route.fulfill({json:{phase:'live', pending:0}});
+      });
+    }
+  });
+  const panel = page.locator('cms-site-release[data-schedule]');
+  const timer = panel.getByRole('timer');
+  await panel.getByRole('status').getByText(/visibile sul sito/i).waitFor();
+  assert.equal(await panel.count(),1);
+  assert.match(await panel.innerText(),/Prossima verifica automatica/i);
+  assert.match(await timer.innerText(),/\b0?3\s*s\b/i);
+  const when = panel.locator('time[datetime]');
+  assert.equal(await when.getAttribute('datetime'),'2026-01-01T23:41:00.000Z');
+  assert.match(await when.innerText(),/0?5:26/);
+  const book = row('book/book').locator('[data-action=select]');
+  await book.focus();
+  const before = requests;
+  await page.clock.runFor(1000);
+  assert.match(await timer.innerText(),/\b0?2\s*s\b/i);
+  await page.clock.runFor(2000);
+  assert.match(await timer.innerText(),/prevista ora/i);
+  assert.equal(await when.getAttribute('datetime'),'2026-01-01T23:41:00.000Z');
+  assert.equal(requests,before);
+  assert.ok(await book.evaluate(node => node === document.activeElement));
+  await page.clock.fastForward(59000);
+  assert.match(await timer.innerText(),/prevista ora/i);
+  await page.clock.runFor(1000);
+  assert.equal(await when.getAttribute('datetime'),'2026-01-02T00:11:00.000Z');
+  assert.match(await timer.innerText(),/29\s*min/i);
+  assert.match(await when.innerText(),/0?5:56/);
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  await panel.getByText(/Next automatic check/i).first().waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal(await when.getAttribute('datetime'),'2026-01-02T00:11:00.000Z');
+  await page.clock.fastForward(29 * 60000);
+  assert.match(await timer.innerText(),/due now/i);
+});
+
+test('Versions shows the delivery phase alongside the schedule and stops polling after navigation', async t => {
+  let phase = 'waiting', reads = 0, retries = 0;
+  const {page} = await openVersions(t, undefined, {
+    async beforeOpen(page) {
+      await page.clock.install({time:new Date('2026-01-01T16:00:00Z')});
+      await page.clock.pauseAt(new Date('2026-01-01T16:01:00Z'));
+      await page.route('**/rpc/admin_cms_release_status', route => {
+        reads++;
+        return phase ? route.fulfill({json:{phase,pending:1}}) : route.fulfill({status:503});
+      });
+      await page.route('**/rpc/admin_retry_cms_release', route => {
+        retries++;
+        phase = 'queued';
+        return route.fulfill({json:{phase,pending:1}});
+      });
+    }
+  });
+  const panel = page.locator('cms-site-release[data-schedule]');
+  const status = panel.getByRole('status');
+  const timer = panel.getByRole('timer');
+  await status.getByText(/pubblicazione in attesa/i).waitFor();
+  assert.ok(await timer.isVisible());
+  phase = 'scheduled';
+  await page.locator('button[name=refresh]').click();
+  await status.getByText(/sincronizzazione programmata/i).waitFor();
+  await panel.getByRole('button',{name:/riprova/i}).click();
+  await status.getByText(/pubblicazione in coda/i).waitFor();
+  assert.equal(retries,1);
+  for (const [next, label] of [
+    ['building', /pubblicazione in corso/i],
+    ['failed', /nuovo tentativo/i],
+    [null, /stato della pubblicazione non disponibile/i]
+  ]) {
+    phase = next;
+    await page.clock.fastForward(15000);
+    await status.getByText(label).waitFor();
+    assert.ok(await timer.isVisible());
+  }
+  await page.locator('a[data-section=help]').click();
+  await page.locator('#help-panel').waitFor();
+  assert.equal(await panel.count(),0);
+  const last = reads;
+  await page.clock.fastForward(65000);
+  assert.equal(reads,last);
+});
+
+test('Versions suppresses the publication countdown when Hosting reports maintenance', async t => {
+  const {page} = await openVersions(t);
+  const timer = page.locator('cms-site-release[data-schedule]').getByRole('timer');
+  await timer.waitFor();
+  await page.route('**/media-release.json', route => route.fulfill({json:{maintenance:true}}));
+  await page.locator('button[name=refresh]').click();
+  await page.getByText(/Sito in manutenzione/).first().waitFor();
+  assert.equal(await timer.isVisible(),false);
+});
 
 test('Versions lists all layouts and publishes a saved Journal draft directly from its row', async t => {
   const {page, row, home} = await openVersions(t);

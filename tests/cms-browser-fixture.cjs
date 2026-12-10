@@ -2,7 +2,7 @@ const { readFile } = require('node:fs/promises');
 const { resolve, extname } = require('node:path');
 const playwright = require('playwright');
 
-async function openCms(t, prepareEntries = () => {}) {
+async function openCms(t, prepareEntries = () => {}, pageOptions = {}) {
   const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
   const { entries } = await readInitialContent();
   prepareEntries(entries);
@@ -12,7 +12,7 @@ async function openCms(t, prepareEntries = () => {}) {
     process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {}
   );
   t.after(() => browser.close());
-  const page = await browser.newPage({locale:'it-IT', viewport:{width:1280,height:720}, serviceWorkers:'block'});
+  const page = await browser.newPage({locale:'it-IT', viewport:{width:1280,height:720}, serviceWorkers:'block', ...pageOptions});
   const origin = 'https://cms-editor.invalid', site = resolve(__dirname,'../dist/admin');
   const mime = { '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.html':'text/html' };
   await page.route('**/*',async route => {

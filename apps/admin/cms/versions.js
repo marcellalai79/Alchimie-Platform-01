@@ -1,5 +1,6 @@
 import { element as el, button, field, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
+import { releaseStatus } from './site-release.js';
 import { draftStorageScope, rpc, publicMedia } from '../api.js';
 import { formattedCopy } from '../rich-editor.js';
 import { parseRichText, plainText } from '../rich-text.mjs';
@@ -74,6 +75,9 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
   let generation = 0, request = 0, timer, writing = false, listing = false;
   let previewDialog, withdrawalDialog;
+  const head = el('div',undefined,'section-head');
+  const contents = el('div');
+  let delivery;
   const w = key => words[key][language() === 'it' ? 1 : 0];
   const row = () => records.find(record => selectionKey(record) === selected);
   const title = record => record.layout === 'journal' ? t('journal') : record.draft[language()]?.title || record.draft.en?.title ||
@@ -87,6 +91,10 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     withdrawalDialog = null;
     expandedBlocks.clear();
     generation++; request++; clearTimeout(timer);
+    delivery?.remove();
+    delivery = null;
+    head.replaceChildren();
+    contents.replaceChildren();
     records = []; history = null; documents = {}; selected = ''; index = null; pending = failed = false;
     locale = language(); from = empty; to = draft; writing = listing = false;
   }
@@ -169,6 +177,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     if (writing || listing) return;
     const turn = ++generation;
     request++; clearTimeout(timer);
+    void delivery?.refresh?.();
     listing = true; pending = false; failed = false; render();
     try {
       const [items, versions] = await Promise.all([rpc('admin_list_cms_items'),fetchIndex()]);
@@ -320,6 +329,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
         writing = false;
         await load();
       } else if (turn === generation) {
+        if (action === 'publish' || action === 'retry') void delivery?.refresh?.();
         await getHistory(true);
         if (turn === generation) { writing = false; render(); }
       }
@@ -497,8 +507,13 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     if (withdrawalDialog?.open) return;
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const focus = active?.name, focusRow = active?.closest('.edition-items > li')?.dataset.key;
-    root.replaceChildren();
-    const head = el('div',undefined,'section-head');
+    if (head.parentNode !== root) root.replaceChildren(head,contents);
+    const maintenance = index?.maintenance === true;
+    if (delivery?.parentNode !== root || delivery.lang !== language() || delivery.hasAttribute('data-maintenance') !== maintenance) {
+      delivery?.remove();
+      delivery = releaseStatus(language(), {schedule:true, maintenance});
+      root.insertBefore(delivery,contents);
+    }
     const heading = el('h1',t('cmsVersions')); heading.tabIndex = -1;
     const actions = el('div',undefined,'actions');
     const back = el('a',t('returnContent'),'secondary brand-button brand-button--secondary'); back.href = '#cms';
@@ -506,9 +521,10 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     refresh.name = 'refresh';
     refresh.disabled = pending || writing || listing;
     actions.append(withActionIcon(back,'back'),withActionIcon(refresh,'refresh'));
-    head.append(heading,actions); root.append(head);
-    if (records.length) root.append(itemList());
-    const detail = el('div'); detail.id = 'edition-detail'; root.append(detail);
+    head.replaceChildren(heading,actions);
+    contents.replaceChildren();
+    if (records.length) contents.append(itemList());
+    const detail = el('div'); detail.id = 'edition-detail'; contents.append(detail);
     if (history) {
       const state = stateFor(row());
       const list = el('ul',undefined,'edition-history');

@@ -159,7 +159,9 @@ If the item shows **Awaiting publication** or **Awaiting removal**, choose **Ret
 
 When you select **Publish block** on a block that already matches the published edition, the panel confirms this immediately. If you see **Publication could not be confirmed**, compare the latest edition with **Saved draft**. If the edition is missing the change, give support the page, block and any error code. If the edition already contains the change, follow its delivery status.
 
-In **Content**, the publication status updates automatically. For **Publication queued** or **Publishing to the site**, wait and check the edition again in **Versions**. For **Waiting for the scheduled sync** or **Publication needs another attempt**, choose **Retry publication** to request delivery of the saved edition. If it stays pending, send support the page name, edition number and status. A release administrator can run **Sync CMS content and photos to Firebase** on the `main` branch in GitHub Actions.
+At the top of **Versions**, **Next automatic check** shows the local time of the next check and counts down in minutes and seconds. **Due now** appears during the scheduled minute. The check looks for published changes that still need to reach the website. Saved drafts stay private until you publish them.
+
+The publication status updates automatically. For **Publication queued** or **Publishing to the site**, wait for the edition to show **Visible on the website**. A publication can start before the next check or finish after it. For **Waiting for the scheduled sync** or **Publication needs another attempt**, choose **Retry publication** to request delivery of the saved edition. If it stays pending, send support the page name, edition number and status. A release administrator can run **Sync CMS content and photos to Firebase** on the `main` branch in GitHub Actions.
 
 Once the edition is **Visible on the website**, open the public page in both languages and check the text and links you changed. During site maintenance, the CMS retains published editions and visitors see the maintenance notice until the site reopens.
 

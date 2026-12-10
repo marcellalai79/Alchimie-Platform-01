@@ -55,6 +55,8 @@ Si otra persona eliminó la página mientras estaba abierta en tu editor, **Keep
 
 Cuando ambas traducciones estén listas, pulsa **Publish now / Pubblica subito** junto al estado del elemento. El CMS publica el borrador guardado completo de esa entrada. La portada y el índice del Journal se publican por separado. Si una publicación o retirada espera la entrega, **Retry delivery / Riprova consegna** solicita de nuevo la actualización de la web. Los cambios posteriores del borrador siguen siendo privados. El estado **Visible on the website / Visibile sul sito** confirma que la edición ya está en la web.
 
+En la cabecera, **Next automatic check / Prossima verifica automatica** muestra los minutos y segundos hasta la siguiente comprobación programada y la hora local prevista. Durante ese minuto aparece **Due now / Prevista ora**. El proceso comprueba si hay contenido ya publicado en el CMS o fotos pendientes de entrega. Una publicación puede empezar antes o terminar después de esa hora. Los borradores guardados siguen siendo privados hasta que los publiques.
+
 La pantalla consulta el índice de ediciones que Firebase sirve en `/media-release.json`. Con la pantalla abierta lo comprueba cada 30 segundos. **Refresh / Aggiorna** consulta también los borradores y publicaciones de otras sesiones. Cuando Firebase sirve la nueva edición, el borrador posterior sigue disponible para compararlo. Si el índice aún no está disponible, el panel lo indica.
 
 ### Editor visual de textos

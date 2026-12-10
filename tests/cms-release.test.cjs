@@ -1,5 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {resolve} = require('node:path');
 const ticket = '11722205-f413-4658-a73f-f7e81ea44eab';
 async function attempt({body={ticket}, claim=true, token='scoped', ok=true, method='POST'}={}) {
   const calls = [], writes = [];
@@ -11,6 +13,15 @@ async function attempt({body={ticket}, claim=true, token='scoped', ok=true, meth
   });
   return {calls,writes,status:response.status};
 }
+test('the Versions countdown follows the minutes of the production sync workflow', () => {
+  const workflow = readFileSync(resolve(__dirname,'../.github/workflows/sync-web-media.yml'),'utf8');
+  const editor = readFileSync(resolve(__dirname,'../apps/admin/cms/site-release.js'),'utf8');
+  const cron = workflow.match(/- cron:\s*'([\d,]+) \* \* \* \*'/);
+  const schedule = editor.match(/const syncMinutes\s*=\s*(\[[\d,\s]+\])/);
+  assert.ok(cron,'expected an hourly UTC sync schedule');
+  assert.ok(schedule,'expected the browser sync minutes');
+  assert.deepEqual(JSON.parse(schedule[1]),cron[1].split(',').map(Number));
+});
 test('publication dispatch requires a valid single-use ticket',async () => {
   assert.equal((await attempt({method:'GET'})).status,405);
   const invalid = await attempt({body:{ticket:'invalid'}});
