@@ -116,7 +116,7 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
       articles.map(({document:a}) => '<article>' + figure(a.image,a[lang].photo) + '<div><h2 class="alc-story-title">' + link(a[lang].path,a[lang].title) + '</h2><p>' + plain(a[lang].description) + '</p></div></article>').join('') + '</section>';
   }
   if (kind === 'offers') {
-    if (id === 'intro') return '<header class="offers-intro"><h1>'+plain((t.titleA || '')+(t.titleB || ''))+'</h1>'+prose(t.dek)+'</header>';
+    if (id === 'intro') return '<header class="offers-intro"><h1>'+plain((t.titleA || '')+(t.titleB || ''))+'</h1><div class="offers-dek">'+prose(t.dek)+'</div></header>';
     if (id === 'listing' && !offers.length) return '<p class="offers-empty">' + escape(siteSettings[lang]['offers.empty']) + '</p>';
     if (id === 'listing') return '<div class="offers-grid">' + offers.map(({item_key,document:o}) => {
       const copy = o[lang];

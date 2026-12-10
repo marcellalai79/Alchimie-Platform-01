@@ -37,15 +37,13 @@ a:hover{color:var(--ink)}
 x-dc{display:none!important}
 html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.offers-listing[data-hide-waitlist] .offer-waitlist{display:none}
 .offers-listing{max-width:76rem;margin-inline:auto;padding:clamp(1.75rem,4vw,3.75rem) var(--gutter) clamp(2.5rem,7vw,5rem);color:var(--ink);font:var(--text-body)/1.55 var(--font-body)}
-.offers-intro{display:flex;flex-wrap:wrap;gap:.65rem clamp(2rem,6vw,5rem);align-items:end;margin-bottom:clamp(1.4rem,3vw,2.4rem)}
-.offers-intro h1,.offer-card h2{margin:0;font:500 var(--heading-page)/1.06 var(--font-display);letter-spacing:-.03em;text-wrap:balance;font-variation-settings:'opsz' 15}
-.offers-intro h1{flex:1 1 32rem}
-.offers-intro > .offers-dek{flex:1 1 23rem;max-width:48ch;margin:0;color:var(--muted)}
-.offers-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(1.75rem,5vw,4rem)}
+.offers-listing :is(.offers-intro,.offers-grid){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(1.75rem,5vw,4rem)}
+.offers-intro{margin-bottom:clamp(1.4rem,3vw,2.4rem)}
+.offers-grid{display:grid;align-items:start;row-gap:clamp(1.75rem,5vw,4rem)}
 .offer-card{min-width:0;scroll-margin-block-start:1rem}
 .offer-photo{display:block;width:100%;aspect-ratio:2.4;object-fit:cover;margin-bottom:1.15rem}
 #immersion .offer-photo{filter:grayscale(1)}
-.offer-card h2{font-size:clamp(1.65rem,3vw,2.5rem);overflow-wrap:anywhere}
+.offer-card h2{margin:0;font:500 clamp(1.65rem,3vw,2.5rem)/1.06 var(--font-display);letter-spacing:-.03em;text-wrap:balance;font-variation-settings:'opsz' 15;overflow-wrap:anywhere}
 .offer-format{margin:.35rem 0 0;color:var(--accent);font:500 .875rem/1.45 var(--font-ui)}
 .offer-lede{max-width:52ch;margin:.75rem 0;font:italic 1rem/1.55 var(--font-reading)}
 .offer-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.9rem}
@@ -58,7 +56,8 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
 .offer-facts dt{color:var(--muted)}
 .offer-facts dd{margin:0}
 @media (max-width:48rem){
-  .offers-grid{grid-template-columns:minmax(0,1fr);gap:1.6rem}
+  .offers-listing :is(.offers-intro,.offers-grid){grid-template-columns:minmax(0,1fr)}
+  .offers-grid{row-gap:1.6rem}
   .offer-card:has(.offer-photo){display:grid;align-items:start;grid-template-columns:minmax(0,1fr) 5.5rem;grid-template-rows:auto auto 1fr;column-gap:.8rem}
   .offer-card:has(.offer-photo) .offer-copy{display:contents}
   .offer-photo{grid-area:1/2/3/3;width:5.5rem;aspect-ratio:1.25;margin:0}
@@ -67,7 +66,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
   .offer-actions{margin-block:0}
 }
 @container (max-width:48rem){
-  .page-grid-cell .offers-grid{grid-template-columns:minmax(0,1fr)}
+  .offers-listing .page-grid-cell :is(.offers-intro,.offers-grid){grid-template-columns:minmax(0,1fr)}
 }
 @container (max-width:18rem){
   .page-grid-cell .offer-card:has(.offer-photo){display:block}

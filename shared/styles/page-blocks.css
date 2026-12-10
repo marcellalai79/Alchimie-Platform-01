@@ -85,15 +85,23 @@ body.editorial-page { margin: 0; background: var(--paper); }
 .template-founder img { display: block; width: 100%; max-height: 34rem; object-fit: cover; filter: grayscale(1); }
 .template-founder blockquote { margin-inline: 0; font: italic 400 clamp(1.3rem, 3vw, 2rem)/1.45 var(--font-reading); }
 .template-founder nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-block-start: 1rem; }
+.offers-intro { display: grid; align-items: start; row-gap: .5rem; overflow-wrap: anywhere; }
+.offers-intro > h1, .offers-intro > .offers-dek {
+  min-width: 0; margin: 0;
+  font: 400 clamp(1rem, 1.15cqi, 1.1rem)/1.55 var(--font-body);
+}
+.offers-intro > h1 { color: var(--ink); font-weight: 600; letter-spacing: normal; }
+.offers-intro > .offers-dek { color: var(--muted); max-width: 48ch; }
 .template-preview { container-type: inline-size; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
 .template-preview img { max-width: 100%; height: auto; }
 .template-preview :is(.lead, .alc-journal, .offers-intro, .offers-grid) { padding: clamp(1.25rem, 5cqi, 4rem); }
 .template-preview :is(.lead, .alc-journal article, .offers-grid) { display: grid; align-items: center; gap: clamp(1rem, 4cqi, 3rem); }
+.template-preview .offers-intro { column-gap: clamp(1rem, 4cqi, 3rem); }
 .template-preview .lead img, .template-preview .alc-journal img { display: block; width: 100%; object-fit: cover; }
 .template-preview .lead img { aspect-ratio: 2 / 1; }
 .template-preview .alc-journal img { max-height: 27rem; }
 :is(.template-preview, .template-preview .page-grid-cell) > :is(.cms-prose, footer, section:not(.template-note, .template-founder, .alc-journal)) { max-width: 64ch; margin: 2rem auto; padding-inline: 1.25rem; }
 @container (min-width: 42.5rem) {
-  .template-preview :is(.lead:not(.without-photo), .alc-journal article, .offers-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .template-preview :is(.lead:not(.without-photo), .alc-journal article, .offers-intro, .offers-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .template-preview .lead img { aspect-ratio: 4 / 5; }
 }
