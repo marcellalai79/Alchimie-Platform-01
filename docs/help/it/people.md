@@ -120,6 +120,10 @@ Il prezzo compare nella descrizione della sessione sulla home e nel testo di un 
 
 Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annota il testo iniziale e aggiungi una parola a un paragrafo. Salva la bozza, riaprila e verifica la parola nell’anteprima. Rimuovi solo l’aggiunta, salva di nuovo e ricontrolla entrambe le lingue. La prova si conclude con il testo originale nella bozza condivisa.
 
+## Trovare il ritiro nella pagina delle proposte
+
+In **Contenuti**, scegli **Modifica** accanto a **Pagina delle proposte** e seleziona **Italiano**. Sotto **Contenuto della pagina**, il blocco **Proposte pubblicate e prenotazioni** elenca le proposte nell’ordine del sito. Apri il blocco e premi **Modifica** accanto a **Earth to Heart**, con il sottotitolo **Ritiro Earth to Heart**. Dalla scheda del ritiro puoi salvare una bozza o pubblicare le modifiche alla singola proposta.
+
 ## Togliere il prezzo di una proposta
 
 1. In **Contenuti**, espandi la pagina che contiene il ritiro o il viaggio e scegli **Modifica** sulla riga della proposta. Di solito le proposte si trovano sotto **Pagina delle proposte**. Se una scheda è stata spostata, cercala sotto la pagina scelta come padre.

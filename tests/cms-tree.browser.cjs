@@ -114,6 +114,113 @@ test('opening the Offers introduction from the content tree exposes its editable
   assert.equal(payload.it.titleA,'Introduzione modificata');
 });
 
+test('the Offers listing shows published cards in site order and opens the existing draft in the selected language', async t => {
+  let items;
+  const page = await openCms(t, entries => {
+    items = entries.map(({kind,item_key,document}) => ({kind,item_key,revision:1,publication_version:1,
+      published:document,draft:structuredClone(document)}));
+    const retreat = items.find(row => row.item_key === 'earth-to-heart');
+    retreat.published.order = 100;
+    retreat.draft.order = 0;
+    retreat.draft.en.title = 'New retreat title';
+    items.push({...retreat,item_key:'draft-only',published:null});
+  });
+  const cms = page.locator('#cms');
+  const listing = cms.locator('[data-block-id=listing]');
+  const edit = listing.getByRole('button',{name:'Modifica · Earth to Heart'});
+  const openListing = cms.locator('[data-edit-block=listing]');
+  await openListing.waitFor();
+  await page.route('**/rpc/admin_list_cms_items', route => route.fulfill({json:items}));
+  await cms.getByRole('button',{name:'Aggiorna',exact:true}).click();
+  await cms.locator('[data-tree-item=offers]').click();
+  const summary = listing.locator('.page-block-details > summary');
+  for (const [lang,subtitle] of [['en','Signature Retreat'],['it','Ritiro Earth to Heart']]) {
+    await cms.locator('[data-copy-lang='+lang+']').click();
+    const titles = summary.locator('.offer-listing-summary > span');
+    assert.ok(await titles.first().isVisible());
+    assert.equal(await titles.count(),2);
+    assert.match(await titles.first().innerText(),/The Alchimie Immersion/);
+    assert.ok((await titles.last().innerText()).includes(subtitle));
+    assert.equal(await listing.locator('.page-block-details').evaluate(node => node.open),false);
+  }
+  await summary.click();
+  assert.deepEqual(await listing.locator('[data-edit-listed-offer]').evaluateAll(nodes => nodes.map(n => n.dataset.editListedOffer)),
+    ['immersion','earth-to-heart']);
+  assert.ok(await listing.getByText('Ritiro Earth to Heart',{exact:true}).isVisible());
+  await cms.locator('[data-copy-lang=en]').click();
+  assert.ok(await listing.getByText('Signature Retreat',{exact:true}).isVisible());
+
+  const upload = cms.locator('[data-upload=founderImage]');
+  const uploadPath = '**/storage/v1/object/web-media/*';
+  const finish = Promise.withResolvers();
+  await page.route(uploadPath, async route => {
+    await finish.promise;
+    await route.fulfill({status:503,json:{message:'unavailable'}});
+  });
+  const started = page.waitForRequest(uploadPath);
+  await upload.locator('input[type=file]').setInputFiles(require.resolve('../apps/web/assets/travel-800.webp'));
+  await started;
+  try { assert.ok(await edit.isDisabled()); }
+  finally { finish.resolve(); }
+  await upload.locator('[data-retry]').waitFor();
+  assert.ok(await edit.isDisabled());
+  await upload.locator('[data-discard]').click();
+  assert.ok(await edit.isEnabled());
+  await cms.locator('[name=pageTitle]').fill('Changes to the Offers page');
+  let confirmation;
+  page.once('dialog', async dialog => { confirmation = dialog.message(); await dialog.dismiss(); });
+  await edit.click();
+  assert.match(confirmation,/Vuoi/);
+  assert.equal(await cms.locator('[name=pageTitle]').inputValue(),'Changes to the Offers page');
+  page.once('dialog', dialog => dialog.accept());
+  await edit.click();
+  const title = cms.locator('.page-settings [name=title]');
+  assert.equal(await title.inputValue(),'New retreat title');
+  assert.equal(await title.getAttribute('lang'),'en');
+  assert.equal(await cms.locator('[name=item_key]').inputValue(),'earth-to-heart');
+});
+
+test('a compact Offers listing opens the retreat and an empty listing identifies the absence of published offers', async t => {
+  let items;
+  const page = await openCms(t, entries => {
+    const offers = entries.find(entry => entry.kind === 'offers').document;
+    offers.blocks = ['intro','listing','founder','enquiry'].map(id => ({type:'section',id,gridSpan:id === 'listing' ? 1 : 12}));
+    items = entries.map(({kind,item_key,document}) => ({kind,item_key,revision:1,draft:document,published:kind === 'offer' ? null : document}));
+  });
+  const cms = page.locator('#cms');
+  const listing = cms.locator('[data-block-id=listing]');
+  async function openDialog() {
+    await cms.locator('[data-edit-block=listing]').click();
+    const dialog = listing.getByRole('dialog');
+    if (!await dialog.isVisible()) await listing.locator('.page-edit-compact').click();
+    await dialog.waitFor();
+    return dialog;
+  }
+  await cms.locator('[data-tree-item=offers]').click();
+  const summary = listing.locator('.page-block-details > summary');
+  for (const width of [375,1280]) {
+    await page.setViewportSize({width,height:720});
+    const retreat = summary.getByText('Earth to Heart · Ritiro Earth to Heart',{exact:true});
+    assert.ok(await retreat.isVisible());
+    assert.equal(await listing.locator('.page-block-details').evaluate(node => node.open),false);
+  }
+  await summary.click();
+  const dialog = listing.getByRole('dialog');
+  if (!await dialog.isVisible()) await listing.locator('.page-edit-compact').click();
+  await dialog.waitFor();
+  await dialog.getByRole('button',{name:'Modifica · Earth to Heart'}).click();
+  const subtitle = cms.locator('[name=sub]');
+  assert.equal(await subtitle.inputValue(),'Ritiro Earth to Heart');
+  assert.equal(await subtitle.getAttribute('lang'),'it');
+  assert.ok(await cms.locator('h1').evaluate(node => node === document.activeElement));
+  await cms.getByRole('button',{name:'Torna ai contenuti'}).click();
+  await page.route('**/rpc/admin_list_cms_items', route => route.fulfill({json:items}));
+  await cms.getByRole('button',{name:'Aggiorna',exact:true}).click();
+  const empty = await openDialog();
+  assert.ok(await empty.getByText('Nessuna proposta pubblicata.').isVisible());
+  assert.equal(await empty.locator('[data-edit-listed-offer]').count(),0);
+});
+
 test('publishing an unchanged Offers block identifies the existing CMS edition', async t => {
   const page = await openCms(t);
   await page.route('**/rpc/admin_set_cms_block_publication', async route => {

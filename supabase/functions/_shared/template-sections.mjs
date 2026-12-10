@@ -111,7 +111,8 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
     if (id === 'listing') return '<div class="offers-grid">' + offers.map(({item_key,document:o}) => {
       const copy = o[lang];
       const facts = (copy.facts || []).map(([label,value]) => '<dt>' + plain(label) + '</dt><dd>' + plain(value) + '</dd>').join('');
-      return '<article><h2>' + link(url+'#'+item_key,copy.title) + '</h2>' + prose(copy.lede) +
+      const subtitle = copy.sub ? '<p class="offer-format">' + plain(copy.sub) + '</p>' : '';
+      return '<article><h2>' + link(url+'#'+item_key,copy.title) + '</h2>' + subtitle + prose(copy.lede) +
         '<details><summary>' + (lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details') + '</summary>' + prose(copy.desc) +
         (facts ? '<dl>' + facts + '</dl>' : '') + '</details></article>';
     }).join('') + '</div>';

@@ -378,6 +378,8 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-block-details summary, #cms .page-library summary { cursor: pointer; min-height: var(--control-height); padding: .6rem .3rem; }
 #cms .page-block-details summary strong { margin-inline-end: .7rem; }
 #cms .page-block-details summary .meta { font-family: var(--font-body); overflow-wrap: anywhere; }
+#cms .offer-listing-summary { display: grid; gap: .2rem; margin-block-start: .45rem; color: var(--muted); font: 400 .9rem/1.4 var(--font-ui); overflow-wrap: anywhere; }
+#cms .page-block-details[open] > summary .offer-listing-summary { display: none; }
 #cms .page-block-fields { padding: .35rem 0 1rem; }
 #cms .page-grid-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.25rem; }
 #cms .page-grid-settings > .hint { flex-basis: 100%; }

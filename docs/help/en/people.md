@@ -120,6 +120,10 @@ The price appears in the session description on Home and in a link on the Offers
 
 To practise a reversible edit, open the **CMS practice page**, note the original wording and add a word to a paragraph. Save and reopen the draft, then check the word in the preview. Remove the added word, save again and check both languages. The shared draft should now contain the original wording.
 
+## Find the retreat on the Offers page
+
+In **Content**, choose **Edit** beside **Offers page** and select **English**. Under **Page content**, the **Published offers and reservations** block lists offers in the order shown on the website. Open the block and choose **Edit** beside **Earth to Heart**, labelled **Signature Retreat**. You can save a draft or publish changes to that individual offer from its editor.
+
 ## Remove the price of an offer
 
 1. In **Content**, expand the page containing the retreat or journey and choose **Edit** on the offer’s row. Offers normally sit under **Offers page**. If an offer has been moved, look under its chosen parent page.

@@ -226,6 +226,7 @@ const labels = {
   newOffer: ['New offer', 'Nuova offerta'],
   newArticle: ['New article', 'Nuovo articolo'],
   noContent: ['No editorial content yet.', 'Ancora nessun contenuto editoriale.'],
+  noPublishedOffers: ['No published offers yet.', 'Nessuna proposta pubblicata.'],
   identifier: ['Permanent identifier', 'Identificativo permanente'],
   idHint: ['Use lowercase letters, numbers and hyphens. Existing links use this identifier.', 'Usa lettere minuscole, numeri e trattini. I link esistenti utilizzano questo identificativo.'],
   idInvalid: ['Enter an identifier using lowercase letters, numbers and single hyphens.', 'Inserisci un identificativo con lettere minuscole, numeri e trattini singoli.'],

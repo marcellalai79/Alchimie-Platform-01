@@ -8,12 +8,13 @@ import { draftWriter, recoveryStore } from './page-drafts.mjs';
 import { reviewWithdrawal, withdrawalImpact } from './page-withdrawal.js';
 import { fieldName, makeDocument, newRow, slug, withDocumentDefaults } from './cms-fields.js';
 import { richField } from '../rich-editor.js';
+import { plainText } from '../rich-text.mjs';
 import { editablePhotoFields, narratives, prepareDocument, preparePublication, writeEdition } from './edition-publication.js';
 import { publishedLayout } from './block-state.mjs';
 import { contentTreeList, contentPlacement } from './content-tree.js';
 import { cmsTree, contentId } from '../cms-tree.mjs';
 import { homeFeaturedLabel, templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
-import { offerPreview, templatePreview } from './template-preview.js';
+import { offerPreview, publishedRecords, templatePreview } from './template-preview.js';
 import { createBookPreview } from './book-preview.js';
 import { makePage, blockIssue, createPageEditor, pageEditorSection } from './pages.js';
 import { createBookPublicationStatus } from './publication-status.js';
@@ -129,7 +130,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     for (const type of (row.kind === 'home' ? ['home','journal'] : [row.kind])) {
       if (!templateSections[type]) continue;
       layouts.set(type, createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty,
-        save, saveBlock, handleError, templateKind:type, nativeFields, onStructure:() => bookPreview?.update('blocks'), onUploads:updateUploadControls }));
+        save, saveBlock, handleError, templateKind:type, nativeFields, nativeSummary:type === 'offers' ? offerBlockSummary : undefined,
+        onStructure:() => bookPreview?.update('blocks'), onUploads:updateUploadControls }));
     }
     contentLang = selectedLanguage;
     preview = dirty = false;
@@ -446,12 +448,14 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     for (const key of uploads.keys()) discardUpload(key);
   }
 
-  function unfinishedUpload() {
-    return [...uploads.values()].find(job => job.state !== 'uploadedPhoto');
+  function uploadIssue() {
+    return pageEditor?.uploadIssue() || [...layouts.values()].map(editor => editor.uploadIssue()).find(Boolean) ||
+      [...uploads.values()].find(job => job.state !== 'uploadedPhoto')?.state;
   }
 
   function updateUploadControls() {
-    for (const control of root.querySelectorAll('.editor-actions button')) control.disabled = pending || Boolean(unfinishedUpload()) || [...layouts.values()].some(editor => editor.uploadIssue());
+    const disabled = pending || Boolean(uploadIssue());
+    for (const control of root.querySelectorAll('.editor-actions button, [data-edit-listed-offer]')) control.disabled = disabled;
     for (const wrapper of root.querySelectorAll('[data-upload]')) {
       const state = uploads.get(wrapper.dataset.upload)?.state;
       wrapper.querySelector('[role=status]').textContent = state === 'uploadedPhoto' ? name('cmsPhotoReady') : state ? t(state) : '';
@@ -587,6 +591,46 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }, 'quiet');
   }
 
+  function publishedOfferCards() {
+    return publishedRecords(records,'offer')
+      .map(offer => {
+        const copy = offer.published[contentLang];
+        return {offer, title:plainText(copy?.title,{media:false}) || offer.item_key, subtitle:plainText(copy?.sub,{media:false})};
+      });
+  }
+
+  function offerBlockSummary(id) {
+    if (id !== 'listing') return;
+    const cards = publishedOfferCards();
+    const summary = el('span',undefined,'offer-listing-summary');
+    summary.lang = cards.length ? contentLang : language();
+    if (!cards.length) summary.textContent = t('noPublishedOffers');
+    for (const {title,subtitle} of cards) summary.append(el('span',[title,subtitle].filter(Boolean).join(' · ')));
+    return summary;
+  }
+
+  function offerListing() {
+    const cards = publishedOfferCards();
+    if (!cards.length) return el('p',t('noPublishedOffers'),'hint');
+    const list = el('ul',undefined,'records cms-site-tree');
+    for (const {offer,title,subtitle} of cards) {
+      const row = el('li',undefined,'record place-record');
+      const text = el('div');
+      text.lang = contentLang;
+      text.append(el('strong',title));
+      if (subtitle) text.append(el('p',subtitle,'meta'));
+      const edit = actionButton('edit', t('edit'), () => {
+        if (!pending && !uploadIssue() && canLeave()) open(offer,'offer',contentLang);
+      });
+      edit.dataset.editListedOffer = offer.item_key;
+      edit.setAttribute('aria-label',t('edit') + ' · ' + title);
+      edit.disabled = pending || Boolean(uploadIssue());
+      row.append(text,edit);
+      list.append(row);
+    }
+    return list;
+  }
+
   function nativeFields(section) {
     const copy = editing.draft[contentLang];
     const fields = [];
@@ -600,12 +644,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         lang:contentLang, fallback:key === 'featuredLabel' ? homeFeaturedLabel : '', hint:key === 'closing' ? 'closingHint' : ''
       }));
     }
-    if (!fields.length && ['listing','cover'].includes(section.id)) {
-      const label = section.id === 'cover' ? name('bookCover') : t('offers');
-      const target = section.id === 'cover' ? 'coverSize' : null;
-      if (target) fields.push(fieldShortcut('image', label, '[name="'+target+'"]'));
-      else fields.push(el('span',language() === 'it' ? 'Le schede si aggiornano dalle proposte pubblicate.' : 'Cards use the published offers.', 'hint'));
-    }
+    if (layoutKind === 'offers' && section.id === 'listing') fields.push(offerListing());
+    if (section.id === 'cover' && !fields.length) fields.push(fieldShortcut('image', name('bookCover'), '[name="coverSize"]'));
     return fields;
   }
 
@@ -794,7 +834,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     const position = root.querySelector('.cms-placement input[type=number]');
     if (!block && ['draft','publish'].includes(action) && position && !position.reportValidity()) return;
-    const upload = pageEditor?.uploadIssue() || [...layouts.values()].map(editor => editor.uploadIssue()).find(Boolean) || unfinishedUpload()?.state;
+    const upload = uploadIssue();
     if (upload) {
       feedback(upload, upload === 'uploadingPhoto' ? undefined : 'error');
       showPublicationResult(action);

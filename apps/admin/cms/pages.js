@@ -114,7 +114,7 @@ function choice(name, options, value) {
   return control;
 }
 
-export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, saveBlock, handleError, templateKind, nativeFields, onStructure, onUploads }) {
+export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, saveBlock, handleError, templateKind, nativeFields, nativeSummary, onStructure, onUploads }) {
   const active = new Set();
   const uploads = new Map();
   const removed = [];
@@ -477,6 +477,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         state.textContent = t(blockStatus(block,doc(),row().published,blocks,published,native.find(section => section.id === block.id),templateKind));
       }
       summary.append(name, excerpt, state);
+      const description = block.type === 'section' && nativeSummary?.(block.id);
+      if (description) summary.append(description);
       const area = el('div', undefined, 'page-block-fields');
       const dialog = el('dialog', undefined, 'page-block-dialog');
       const dialogTitle = el('h3');

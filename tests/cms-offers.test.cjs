@@ -74,6 +74,21 @@ test('withdrawing all offers removes their cards and booking destinations', asyn
   assert.deepEqual(formData.offers, { en: [], it: [] });
 });
 
+test('the Offers listing preview shows each translated retreat format beneath the offer title', async () => {
+  const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
+  const { renderNativeSection } = await import('../supabase/functions/_shared/template-sections.mjs');
+  const { entries } = await readInitialContent();
+  const offersPage = entries.find(entry => entry.kind === 'offers').document;
+  const retreat = entries.find(entry => entry.item_key === 'earth-to-heart');
+  const preview = lang => renderNativeSection('offers', 'listing', offersPage, lang, { offers:[retreat] });
+  assert.match(preview('en'), /Earth to Heart<\/a><\/h2><p class="offer-format">Signature Retreat<\/p>/);
+  assert.match(preview('it'), /Earth to Heart<\/a><\/h2><p class="offer-format">Ritiro Earth to Heart<\/p>/);
+  retreat.document.it.sub = 'Ritiro & movimento';
+  assert.match(preview('it'), /Ritiro &amp; movimento/);
+  delete retreat.document.en.sub;
+  assert.doesNotMatch(preview('en'), /offer-format|undefined|Ritiro/);
+});
+
 test('the CMS previews and published cards follow the edited price fields in each translation', async t => {
   const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
   const { renderNativeSection } = await import('../supabase/functions/_shared/template-sections.mjs');

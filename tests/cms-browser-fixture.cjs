@@ -17,6 +17,7 @@ async function openCms(t, prepareEntries = () => {}, pageOptions = {}) {
   const mime = { '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.html':'text/html' };
   await page.route('**/*',async route => {
     const url = new URL(route.request().url()), pathname = url.pathname;
+    if (url.protocol === 'blob:') return route.continue();
     if (url.origin !== origin) return route.abort();
     if (pathname === '/alchimie-config.js') return route.fulfill({ contentType:mime['.js'],
       body:'window.AlchimieConfig={supabaseUrl:location.origin,supabaseKey:"test"}' });

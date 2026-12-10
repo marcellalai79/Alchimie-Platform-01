@@ -5,6 +5,11 @@ import { hasNativeSection, renderTemplateGrid, renderNativeSection, renderTempla
 import { publishedLayout } from './block-state.mjs';
 import { coverSources } from './cms-fields.js';
 
+export function publishedRecords(records, kind) {
+  return records.filter(row => row.kind === kind && row.published && !row.archived)
+    .sort((a,b) => (a.published.order ?? 0) - (b.published.order ?? 0) || a.item_key.localeCompare(b.item_key,'en'));
+}
+
 export function offerPreview(draft, lang, t) {
   const panel = el('article',undefined,'cms-preview');
   panel.lang = lang;
@@ -31,9 +36,7 @@ export function templatePreview({ kind, draft, lang, records, name, editor, devi
   const controls = el('div', undefined, 'languages book-devices');
   controls.setAttribute('role','group'); controls.setAttribute('aria-label',name('bookPreview'));
   const screen = el('div', undefined, 'book-screen template-preview');
-  const published = type => records.filter(row => row.kind === type && row.published)
-    .map(row => ({item_key:row.item_key,document:row.published}))
-    .sort((a,b) => (a.document.order || 0) - (b.document.order || 0) || a.item_key.localeCompare(b.item_key,'en'));
+  const published = type => publishedRecords(records,type).map(row => ({item_key:row.item_key,document:row.published}));
   const offersPage = records.find(row => row.kind === 'offers')?.published;
   const offersAvailable = publishedLayout(offersPage, 'offers');
   const showOffers = kind !== 'home' || (offersAvailable && hasNativeSection(offersPage, 'offers', 'listing'));
