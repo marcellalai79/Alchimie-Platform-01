@@ -1,0 +1,70 @@
+const field = (key,en,it,labelEn,labelIt) => ({key,en,it,label:{en:labelEn,it:labelIt}});
+const resorts = [
+  ['calaDiGinepro','Cala di Ginepro'], ['casaDellaNebbia','Casa della Nebbia'],
+  ['corteDellaCreta','Corte della Creta'], ['padiglioneDellePiogge','Padiglione delle Piogge'],
+  ['isolaDelleMaree','Isola delle Maree'], ['raduraDiResina','Radura di Resina'],
+  ['loggiaDeiLimoni','Loggia dei Limoni'], ['casaDelBasalto','Casa del Basalto'],
+  ['tendaDellaDuna','Tenda della Duna'], ['terrazzaDelTe','Terrazza del Tè'],
+  ['casaDelleMangrovie','Casa delle Mangrovie'], ['chiostroDellaFonte','Chiostro della Fonte']
+];
+
+export default [
+  {id:'catalog', en:'Catalogue', it:'Catalogo', fields:[
+    field('catalog.title','The catalogue','Il catalogo','Catalogue title','Titolo del catalogo'),
+    field('catalog.back','Back to the catalogue','Torna al catalogo','Back link','Link di ritorno'),
+    field('catalog.play','Play film','Riproduci il filmato','Play film button','Pulsante di riproduzione del filmato'),
+    field('catalog.intro','A personal selection of places to stay, seen through my work as a yoga and somatic movement teacher.','Una selezione personale di luoghi in cui soggiornare, scelti attraverso il mio lavoro di insegnante di yoga e movimento somatico.','Partner section introduction','Introduzione alla sezione delle strutture partner'),
+    field('catalog.disclosure','Some property links earn Alchimie a commission. I choose each place independently.','Alcuni link alle strutture possono generare una commissione per Alchimie. Scelgo ogni luogo in modo indipendente.','Affiliate disclosure','Informativa sulle affiliazioni'),
+    field('catalog.partners','The founder’s selection','La selezione della fondatrice','Partner section title','Titolo della sezione delle strutture partner'),
+    field('catalog.example','Example resort','Resort di esempio','Example resort label','Etichetta delle strutture di esempio'),
+    field('catalog.fiction','This is a fictional resort. Its images were generated with AI.','Questo resort è immaginario. Le immagini sono state generate con l’intelligenza artificiale.','Fictional resort disclosure','Avviso sui resort immaginari'),
+    {...field('catalog.conceptImage','AI-generated illustration of {name}','Illustrazione di {name} generata con intelligenza artificiale','Example image description ({name} is the resort name)','Descrizione dell’immagine di esempio ({name} è il nome del resort)'), tokens:['name']},
+    field('catalog.offers','Explore Alchimie Offers','Scopri Alchimie Offers','Offers link','Link alle proposte'),
+    field('catalog.founderNote','A note from the founder','Una nota della fondatrice','Founder’s note heading','Titolo della nota della fondatrice'),
+    field('catalog.property','Visit the property’s website','Visita il sito della struttura','Property website link','Link al sito della struttura'),
+    field('catalog.loading','Loading places…','Caricamento dei luoghi…','Loading places','Caricamento delle strutture'),
+    field('catalog.opening','Loading the entry…','Caricamento della scheda…','Loading one entry','Caricamento della scheda'),
+    field('catalog.empty','The first places will appear here once their partnerships are confirmed.','I primi luoghi appariranno qui quando saranno confermati gli accordi con le strutture.','Empty catalogue','Catalogo vuoto'),
+    field('catalog.unavailable','This catalogue entry is unavailable.','Questa scheda del catalogo non è disponibile.','Unavailable entry','Scheda non disponibile'),
+    field('catalog.error','The catalogue could not be loaded.','Impossibile caricare il catalogo.','Loading error','Errore di caricamento'),
+    field('catalog.retry','Try again','Riprova','Retry button','Pulsante per riprovare'),
+    field('catalog.more','Show more places','Mostra altri luoghi','Next places','Altri luoghi'),
+    field('catalog.previous','Previous places','Luoghi precedenti','Previous places','Luoghi precedenti'),
+    field('catalog.noScript','Enable JavaScript to see the places.','Attiva JavaScript per vedere i luoghi.','JavaScript disabled','JavaScript disattivato'),
+  ]},
+  {id:'catalogPosters', en:'Catalogue film posters', it:'Locandine dei video del catalogo',
+    fields:resorts.map(([id,name]) => ({
+      key:'catalogPoster.' + id, type:'image', label:{en:name,it:name},
+      value:'/assets/resort-stories/' + id.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()) + '-poster.webp'
+    }))
+  },
+  {id:'requestForm', en:'Request forms', it:'Moduli di richiesta', fields:[
+    field('requestForm.name','Name','Nome','Name field','Campo nome'),
+    field('requestForm.email','Email','Email','Email field','Campo email'),
+    field('requestForm.optional','optional','facoltativo','Optional field marker','Indicazione facoltativo'),
+    field('requestForm.choose','Choose an option','Seleziona un’opzione','Dropdown placeholder','Invito a scegliere un’opzione'),
+    field('requestForm.consent','I agree to be contacted by Alchimie about this request.','Acconsento a essere contattato da Alchimie in merito a questa richiesta.','Contact consent','Consenso al contatto'),
+    field('requestForm.privacy','Privacy policy','Informativa sulla privacy','Privacy policy link','Link all’informativa sulla privacy'),
+    field('requestForm.send','Send request','Invia richiesta','Send button','Pulsante di invio'),
+    field('requestForm.sending','Sending…','Invio in corso…','Sending in progress','Invio in corso'),
+    field('requestForm.accepted','Thank you. We received your request.','Grazie. Abbiamo ricevuto la tua richiesta.','Submission confirmation','Conferma di invio'),
+    field('requestForm.loadError','The form could not be loaded.','Non è stato possibile caricare il modulo.','Loading error','Errore di caricamento'),
+    field('requestForm.retry','Try again','Riprova','Retry button','Pulsante per riprovare'),
+    field('requestForm.contact','Email Alchimie','Scrivi ad Alchimie','Contact by email','Contatto via email'),
+    field('requestForm.deliveryErr','We could not confirm delivery. Try again or email us.','Non è stato possibile confermare l’invio. Riprova o scrivici.','Delivery error','Errore di consegna'),
+    field('requestForm.changed','The form has changed. Please review your answers and send it again.','Il modulo è cambiato. Controlla le tue risposte e invialo di nuovo.','Form version changed','Versione del modulo cambiata'),
+    field('requestForm.unavailable','This form is no longer available.','Questo modulo non è più disponibile.','Unavailable form','Modulo non disponibile'),
+    field('requestForm.emailErr','Enter a valid email address.','Inserisci un indirizzo email valido.','Invalid email','Email non valida'),
+    field('requestForm.consentErr','Please confirm that we can contact you.','Conferma il consenso per essere contattato.','Missing consent','Consenso mancante'),
+    field('requestForm.required','Please complete this field.','Completa questo campo.','Required field message','Messaggio per campo obbligatorio'),
+  ]},
+  {id:'editorial', en:'Editorial links', it:'Link editoriali', fields:[
+    field('editorial.offers','Explore Alchimie Offers','Esplora le proposte di Alchimie','Offers link','Link alle proposte'),
+    field('editorial.journal','Read the Journal','Leggi il Journal','Journal link','Link al Journal'),
+    field('editorial.book','Discover the book','Scopri il libro','Book link','Link al libro'),
+    field('editorial.home','Visit Alchimie','Visita Alchimie','Home link','Link alla home'),
+    field('editorial.contact','Contact Alchimie','Scrivi ad Alchimie','Contact link','Link di contatto'),
+    field('editorial.backJournal','Back to the Journal','Torna al Journal','Back link on articles','Link di ritorno degli articoli'),
+    field('editorial.redirect','Continue to the new page','Continua alla nuova pagina','Redirect link','Link di reindirizzamento'),
+  ]},
+];

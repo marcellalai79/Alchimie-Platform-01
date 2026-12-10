@@ -123,6 +123,15 @@
 <script defer src="/alchimie-submissions.js"></script>
 <script defer src="/support.js"></script>
 <!--cms:data-->
+<script>
+(() => {
+  const cms = JSON.parse(document.getElementById('cms-data').textContent);
+  const copy = cms.copy[document.documentElement.lang];
+  const journal = document.documentElement.dataset.entryAway === 'journal';
+  document.title = journal ? copy.journalTitle + ' · ' + cms.brandName : copy.pageTitle;
+  document.querySelector('meta[name="description"]').content = (journal ? copy.journalDescription : copy.metaDescription || copy.heroDek) || '';
+})();
+</script>
 <link rel="stylesheet" href="/page-blocks.css">
 </head>
 <body>
@@ -137,7 +146,7 @@
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
           <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:worldwide--></span>
-          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <img src="__CMS_BRAND_LIGHT_LOGO__" alt="__CMS_BRAND_NAME__" class="alc-cover-logo">
           <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85"><!--cms:established--></span>
         </div>
 
@@ -176,7 +185,7 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
 </script>
-<noscript><p style="text-align:center"><a href="mailto:info@alchimiejourney.com">info@alchimiejourney.com</a></p></noscript>
+<noscript><p style="text-align:center"><a href="mailto:__CMS_CONTACT_EMAIL__">__CMS_CONTACT_EMAIL__</a></p></noscript>
 <x-dc>
 
 
@@ -195,7 +204,7 @@
       <div class="alc-cover-inner">
         <div class="alc-cover-top alc-hero-top">
           <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.worldwide }}</span>
-          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" class="alc-cover-logo">
+          <img sc-camel-src="{{ logo }}" alt="{{ brandName }}" class="alc-cover-logo">
           <span style="font-family:var(--font-ui);font-size:clamp(8px,1.1vw,11px);letter-spacing:.32em;text-transform:uppercase;opacity:.85">{{ t.established }}</span>
         </div>
 
@@ -267,7 +276,7 @@
           <label><input type="checkbox" name="consent" checked="{{ draft.consent }}" onChange="{{ editConsult }}" disabled="{{ consultSending }}"> {{ t.consultConsent }}</label>
           <!-- alchimie-form-privacy -->
           <button class="brand-button" type="submit" disabled="{{ consultSending }}">{{ consultCta }}</button>
-          <sc-if value="{{ consultError }}"><p role="alert">{{ consultError }} <sc-if value="{{ consultDeliveryError }}"><a href="mailto:info@alchimiejourney.com">info@alchimiejourney.com</a></sc-if></p></sc-if>
+          <sc-if value="{{ consultError }}"><p role="alert">{{ consultError }} <sc-if value="{{ consultDeliveryError }}"><a href="{{ contactHref }}">{{ contactEmail }}</a></sc-if></p></sc-if>
         </form>
       </sc-if>
       <sc-if value="{{ consultDone }}"><p role="status">{{ t.consultReceived }}</p></sc-if>
@@ -297,7 +306,7 @@
     <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) var(--gutter) 32px">
       <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
         <div style="max-width:340px">
-          <img src="/assets/alchimie-monogram-cream.png" alt="Alchimie" style="height:22px;width:auto;display:block">
+          <img sc-camel-src="{{ logo }}" alt="{{ brandName }}" style="height:22px;width:auto;display:block">
           <p style="font-family:var(--font-reading);font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
         </div>
         <div>
@@ -321,7 +330,7 @@
               <!-- alchimie-form-privacy -->
             </form>
             <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}">
-              <p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p>
+              <p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="{{ contactHref }}" style="text-decoration:underline">{{ contactEmail }}</a></sc-if></p>
             </sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
@@ -331,7 +340,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
         <span style="font-family:var(--font-reading);font-style:italic;font-size:15px;opacity:.7;line-height:1.5">{{ t.footerCopy }}</span>
-        <a href="mailto:info@alchimiejourney.com" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
+        <a href="{{ contactHref }}" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">{{ contactEmail }}</a>
       </div>
     </div>
   </div>
@@ -354,9 +363,6 @@ class Component extends DCLogic {
   };
 
   componentDidMount() {
-    const t = COPY[this.state.lang];
-    document.title = this.state.route === 'journal' ? (t.journalTitle || 'Journal') + ' · Alchimie' : t.pageTitle || (t.h1a ? 'Alchimie — ' + t.h1a + (t.h1b || '') : 'Alchimie');
-    document.querySelector('meta[name="description"]').content = (this.state.route === 'journal' ? t.journalDescription : t.metaDescription || t.heroDek) || '';
     const entry = document.getElementById('first-view');
     if (entry) {
       const current = entry.contains(document.activeElement) ? document.activeElement : null;
@@ -383,8 +389,8 @@ class Component extends DCLogic {
     const bookUrl = '/book/?lang=' + lang;
     const journalUrl = '/journal/?lang=' + lang;
     const navItems = [
-      { label:'Home', href:'/?lang=' + lang },
-      ...(CMS.available.offers ? [{ label:'Alchimie Offers', href:offersUrl }] : []),
+      { label:t.homeLink, href:'/?lang=' + lang },
+      ...(CMS.available.offers ? [{ label:t.offersLink, href:offersUrl }] : []),
       ...(this.state.hasCatalog ? [{ label:t.navCatalog, href:'/catalog/?lang=' + lang }] : []),
       ...(CMS.available.journal ? [{ label:t.navJournal, href:journalUrl }] : []),
       ...(CMS.available.book ? [{ label:t.bookNav, href:bookUrl }] : []),
@@ -397,6 +403,7 @@ class Component extends DCLogic {
     }));
     return {
       t, route, offersUrl, bookUrl, journalUrl, navItems,
+      brandName:CMS.brandName, logo:CMS.logo, contactEmail:CMS.contactEmail, contactHref:'mailto:' + CMS.contactEmail,
       isHome:route === 'home', isJournal:route === 'journal',
       consultTitle:t.consultTitle || 'The Conversation',
       articles:CMS.articles[lang],

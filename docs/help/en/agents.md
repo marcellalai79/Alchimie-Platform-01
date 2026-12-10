@@ -43,6 +43,8 @@ On Home, `hero` owns the cover photo, captions and `featuredLabel` above the fea
 
 For **The Conversation**, select the native `conversation` block in `home/home`, then edit `en.consultSummary` and `it.consultSummary`. Switch the content language inside the block and reread both versions. The Offers founder section has a separate `consultLink` in each language. Check that link when reviewing a price change and publish its `founder` block in `offers/offers` if it is included in the requested change.
 
+For shared site settings, read `admin_site_settings()`. Start with the latest draft, or the published document, or empty `en`, `it` and `shared` objects. Preserve unrelated overrides. Save with `admin_save_site_settings(expected_revision, document, action)` using `draft` or `publish`. Missing fields use their defaults. An explicitly empty `book.amazonUrl` disables the purchase action. Check `cmsVersions["site_settings/global"]` in the delivered release and open the affected translations.
+
 ## Verify the public edition
 
 In **Versions**, **Next automatic check** counts down to the scheduled comparison of published CMS content and media with the Hosting manifest. The schedule runs at minutes 11 and 41 of each UTC hour. **Due now** marks that minute. Use the release status and manifest to confirm delivery.

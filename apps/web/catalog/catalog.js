@@ -1,4 +1,4 @@
-import { richHtml, safeMediaUrl } from '/rich-text.mjs';
+import { plainText, richHtml, safeMediaUrl } from '/rich-text.mjs';
 
 const copy = {
   en: {
@@ -8,7 +8,7 @@ const copy = {
     partners: 'The founder’s selection', examples: 'Example resorts', example: 'Example resort',
     concepts: 'Explore fictional wellness resorts illustrated with AI-generated images. Open a resort to discover its setting and watch its short film.',
     fiction: 'This is a fictional resort. Its images were generated with AI.',
-    conceptImage: name => 'AI-generated illustration of ' + name,
+    conceptImage: 'AI-generated illustration of {name}',
     offers: 'Explore Alchimie Offers', founderNote: 'A note from the founder', property: 'Visit the property’s website',
     loading: 'Loading places…', opening: 'Loading the entry…',
     empty: 'The first places will appear here once their partnerships are confirmed.',
@@ -22,7 +22,7 @@ const copy = {
     partners: 'La selezione della fondatrice', examples: 'Resort di esempio', example: 'Resort di esempio',
     concepts: 'Esplora resort immaginari illustrati con immagini generate con l’intelligenza artificiale. Apri una scheda per scoprire il luogo e guardare il suo breve video.',
     fiction: 'Questo resort è immaginario. Le immagini sono state generate con l’intelligenza artificiale.',
-    conceptImage: name => 'Illustrazione di ' + name + ' generata con intelligenza artificiale',
+    conceptImage: 'Illustrazione di {name} generata con intelligenza artificiale',
     offers: 'Scopri Alchimie Offers', founderNote: 'Una nota della fondatrice', property: 'Visita il sito della struttura',
     loading: 'Caricamento dei luoghi…', opening: 'Caricamento della scheda…',
     empty: 'I primi luoghi appariranno qui quando saranno confermati gli accordi con le strutture.',
@@ -35,9 +35,14 @@ let choice = query.get('lang');
 try { choice ||= localStorage.getItem('alchimie-lang'); } catch {}
 const lang = choice === 'it' ? 'it' : 'en';
 try { localStorage.setItem('alchimie-lang', lang); } catch {}
-const t = copy[lang];
+const settings = window.AlchimieSiteSettings;
+const t = Object.fromEntries(Object.entries(copy[lang]).map(([key,fallback]) =>
+  [key, settings?.[lang]?.['catalog.' + key] ?? fallback]));
+const brand = settings?.shared?.['brand.name'] ?? 'Alchimie';
 document.documentElement.lang = lang;
-document.title = t.title + ' · Alchimie';
+document.title = t.title + ' · ' + brand;
+const descriptionMeta = document.querySelector('meta[name=description]');
+if (descriptionMeta) descriptionMeta.content = t.intro;
 for (const node of document.querySelectorAll('[data-copy]')) node.textContent = t[node.dataset.copy];
 const offersLink = document.querySelector('.offers-link');
 if (offersLink) offersLink.href = '/offers/?lang=' + lang;
@@ -77,7 +82,7 @@ function coverImage(photo, place, thumbnail = false) {
     if (photo.src !== full) photo.src = full;
     else photo.hidden = true;
   };
-  photo.alt = place.entry_kind === 'example' ? t.conceptImage(place.name) : place.name;
+  photo.alt = place.entry_kind === 'example' ? t.conceptImage.replaceAll('{name}',() => place.name) : place.name;
   photo.src = src;
   photo.hidden = false;
 }
@@ -142,13 +147,22 @@ function videoFigure(url, label, poster) {
   player.playsInline = true;
   player.preload = 'none';
   player.setAttribute('aria-label', label);
-  const atlas = url.match(/^https:\/\/alchimiejourney\.com\/assets\/wellness-atlas\/([a-z-]+)-reel\.mp4$/)?.[1];
+  const atlas = (url.origin === 'https://alchimiejourney.com' || url.origin === location.origin) &&
+    url.pathname.match(/^\/assets\/wellness-atlas\/([a-z-]+)-reel\.mp4$/)?.[1];
   if (Object.hasOwn(atlasCovers,atlas)) {
     player.width = 1080;
     player.height = 1920;
-    player.poster = '/assets/resort-stories/' + atlas + '-poster.webp';
+    const original = '/assets/resort-stories/' + atlas + '-poster.webp';
+    const key = 'catalogPoster.' + atlas.replace(/-([a-z])/g, (_,letter) => letter.toUpperCase());
+    const selected = settings?.shared?.[key];
+    player.poster = selected || original;
+    if (selected && selected !== original) {
+      const image = new Image();
+      image.onerror = () => { player.poster = original; };
+      image.src = selected;
+    }
   } else if (poster) player.poster = poster;
-  player.src = url;
+  player.src = url.href;
   const caption = document.createElement('figcaption');
   caption.textContent = label;
   figure.append(player,caption);
@@ -175,7 +189,7 @@ function story(value, videos, poster) {
     if (!['https:','http:'].includes(url.protocol) || !/\.(?:mp4|webm)$/i.test(url.pathname)) continue;
     const parent = link.parentElement;
     const standalone = parent.tagName === 'P' && parent.childNodes.length === 1;
-    const player = videos.has(url.href) ? null : videoFigure(url.href,link.textContent,poster);
+    const player = videos.has(url.href) ? null : videoFigure(url,link.textContent,poster);
     videos.add(url.href);
     if (standalone) {
       if (player) parent.replaceWith(player);
@@ -204,7 +218,8 @@ async function loadDetail() {
   const locationLabel = document.getElementById('detail-location');
   locationLabel.textContent = locationText(place);
   locationLabel.hidden = !locationLabel.textContent;
-  document.title = place.name + ' · ' + t.title + ' · Alchimie';
+  document.title = place.name + ' · ' + t.title + ' · ' + brand;
+  if (descriptionMeta) descriptionMeta.content = plainText(place['description_' + lang],{media:false}) || t.intro;
   document.querySelector('[rel=canonical]').href = 'https://alchimiejourney.com/catalog/?' + new URLSearchParams({resort:place.id,lang});
   const disclosure = detail.querySelector('.detail-disclosure');
   disclosure.textContent = t.fiction;

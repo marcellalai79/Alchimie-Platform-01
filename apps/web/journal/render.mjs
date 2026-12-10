@@ -4,6 +4,7 @@ import { editorialText, html, photo } from '../../../scripts/hosting/cms-pages.m
 
 import { orderedTemplateBlocks, renderTemplateGrid, renderTemplateBlock, renderNativeSection } from '../../../supabase/functions/_shared/template-sections.mjs';
 import { availableAction, filterSectionLinks, publishedTargets } from '../../../scripts/hosting/public-sections.mjs';
+import { resolveSiteSettings } from '../../../supabase/functions/_shared/site-settings.mjs';
 
 const origin = 'https://alchimiejourney.com';
 const languages = ['en', 'it'];
@@ -26,14 +27,14 @@ function validateArticle(document, lang, paths) {
   ))) throw new Error('Invalid CMS article sections at ' + article.path);
 }
 
-function articlePage(lang, document, image, available) {
+function articlePage(lang, document, image, available, settings) {
   const article = document[lang];
   const alternate = languages.map(code =>
     `<link rel="alternate" hreflang="${code}" href="${origin}${document[code].path}">`).join('\n');
   const sections = renderTemplateGrid(document, 'article', block => {
     if (block.type !== 'section') return renderTemplateBlock(block, lang, {layout:'article'});
     const section = renderNativeSection('article', block.id, document, lang, {
-      imageUrl:() => image.src, journalAction:available.journal ? null : availableAction(available,lang)
+      siteSettings:settings, imageUrl:() => image.src, journalAction:available.journal ? null : availableAction(available,lang,settings)
     });
     return block.id === 'lead' ? section : '<div class="prose">' + section + '</div>';
   });
@@ -42,11 +43,11 @@ function articlePage(lang, document, image, available) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${html(editorialText(article.title))} · Alchimie</title>
+<title>${html(editorialText(article.title))} · ${html(settings.shared['brand.name'])}</title>
 <meta name="description" content="${html(editorialText(article.description))}">
 <link rel="canonical" href="${origin}${article.path}">
 ${alternate}
-<link rel="icon" href="/assets/icon-192.png">
+<link rel="icon" href="${html(settings.shared['brand.favicon'])}">
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 400 var(--text-body)/1.76 var(--font-reading); }
@@ -85,6 +86,7 @@ h1 { margin: 0 0 .45em; font-size: var(--heading-page); letter-spacing: -.03em; 
 
 export async function buildJournal(directory, entries) {
   const available = publishedTargets(entries);
+  const settings = resolveSiteSettings(entries.find(entry => entry.kind === 'site_settings')?.document);
   const articles = entries.filter(entry => entry.kind === 'article');
   const paths = new Set();
   const pages = [];
@@ -92,7 +94,7 @@ export async function buildJournal(directory, entries) {
     for (const lang of languages) validateArticle(document, lang, paths);
     const image = photo(document.image);
     for (const lang of languages) {
-      pages.push({ path:document[lang].path, markup:filterSectionLinks(articlePage(lang, document, image, available),available,document[lang].path) });
+      pages.push({ path:document[lang].path, markup:filterSectionLinks(articlePage(lang, document, image, available,settings),available,document[lang].path) });
     }
   }
   for (const page of pages) {

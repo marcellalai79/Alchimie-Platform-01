@@ -1,4 +1,5 @@
 import { hasNativeSection } from '../../supabase/functions/_shared/template-sections.mjs';
+import { resolveSiteSettings } from '../../supabase/functions/_shared/site-settings.mjs';
 
 const site = 'https://alchimiejourney.com';
 const paths = { home:'/', journal:'/journal/', offers:'/offers/', book:'/book/' };
@@ -50,19 +51,14 @@ export function linkAvailable(href, sections, base = '/') {
 
 export function landingPage(sections, lang) {
   const first = ['home','offers','journal','book'].find(kind => sections[kind]);
-  return (first ? paths[first] : lang === 'it' ? '/legal/it/' : '/legal/') + '?lang=' + lang;
+  const path = first ? paths[first] : lang === 'it' ? '/legal/it/' : '/legal/';
+  return lang ? path + '?lang=' + lang : path;
 }
 
-export function availableAction(sections, lang) {
-  const options = [
-    ['offers','Explore Alchimie Offers','Esplora le proposte di Alchimie'],
-    ['journal','Read the Journal','Leggi il Journal'],
-    ['book','Discover the book','Scopri il libro'],
-    ['home','Visit Alchimie','Visita Alchimie']
-  ];
-  const item = options.find(([kind]) => sections[kind]);
-  return item ? { href:paths[item[0]] + '?lang=' + lang, label:item[lang === 'it' ? 2 : 1] } :
-    { href:'mailto:info@alchimiejourney.com', label:lang === 'it' ? 'Scrivi ad Alchimie' : 'Contact Alchimie' };
+export function availableAction(sections, lang, settings = resolveSiteSettings()) {
+  const kind = ['offers','journal','book','home'].find(key => sections[key]);
+  return kind ? {href:paths[kind] + '?lang=' + lang, label:settings[lang]['editorial.' + kind]} :
+    {href:'mailto:' + settings.shared['contact.email'], label:settings[lang]['editorial.contact']};
 }
 
 // Generated anchors have quoted attributes and escaped text. Editorial links

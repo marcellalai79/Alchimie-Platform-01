@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { buildNavigation } from '../apps/web/navigation/navigation.mjs';
 import { buildAdminHelp } from './hosting/admin-help.mjs';
 import { isPublicKey, readInitialContent, readPublishedContent } from './hosting/cms-content.mjs';
-import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
+import { resolveSiteSettings, safeBookAmazonUrl, siteSettingsGroups } from '../supabase/functions/_shared/site-settings.mjs';
+import { localizeCatalogueHtml } from '../apps/web/catalog/render.mjs';
+import { buildCmsPages, html, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from '../apps/web/journal/render.mjs';
 import { buildEditorialPages } from '../apps/web/pages/render.mjs';
 import { buildLegal } from '../apps/web/legal/render.mjs';
 import { analyticsClient, readLegalDefaults } from '../apps/web/legal/defaults.mjs';
-import { publishedSections } from './hosting/public-sections.mjs';
+import { landingPage, publishedSections } from './hosting/public-sections.mjs';
 import { hasNativeSection } from '../supabase/functions/_shared/template-sections.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
@@ -72,14 +74,9 @@ const webAssets = [
 function bookAmazonUrl() {
   const value = process.env.BOOK_AMAZON_URL?.trim();
   if (!value) return '';
-  const url = new URL(value);
-  const marketplace = /^(?:www\.)?amazon\.(?:com|it|es|fr|de|nl|se|pl|be|com\.be|ie|co\.uk|ca|com\.au|co\.jp|in|com\.mx|com\.br|ae|sa|sg|com\.tr|co\.za)$/;
-  const book = /\/(?:dp|gp\/product|gp\/aw\/d)\/[A-Z0-9]{10}(?:\/|$)/i;
-  if (url.protocol !== 'https:' || !marketplace.test(url.hostname) || !book.test(url.pathname) ||
-      url.username || url.password || url.port) {
-    throw new Error('BOOK_AMAZON_URL must be an HTTPS Amazon product page for the official book edition.');
-  }
-  return url.href;
+  const url = safeBookAmazonUrl(value);
+  if (!url) throw new Error('BOOK_AMAZON_URL must be an HTTPS Amazon product page for the official book edition.');
+  return url;
 }
 
 function publicConfig() {
@@ -115,6 +112,13 @@ async function checkEditorialMedia(staging, entries) {
     const blocks = [...(document.blocks || []), ...(document.journalBlocks || [])];
     const photos = [...fields.map(field => photo(document[field])),
       ...blocks.filter(block => ['image', 'image-text'].includes(block.type)).map(block => ({src:block.image}))];
+    if (kind === 'site_settings') {
+      for (const { fields } of siteSettingsGroups) {
+        for (const { key, type } of fields) {
+          if (type === 'image' && document.shared[key]) photos.push({src:document.shared[key]});
+        }
+      }
+    }
     for (const { src, srcset } of photos) {
       const variants = srcset ? srcset.split(', ').map(candidate => candidate.split(' ')[0]) : [];
       for (const address of [src, ...variants]) {
@@ -164,6 +168,7 @@ async function buildPublic(staging, config) {
   const { entries, contentRevision, bookRevision, cmsVersions } = process.argv.includes('--sync-cms')
     ? await readPublishedContent(config)
     : await readInitialContent();
+  const settings = resolveSiteSettings(entries.find(row => row.kind === 'site_settings')?.document);
   const availability = publishedSections(entries);
   const routes = {home:'/', journal:'/journal/', offers:'/offers/', book:'/book/'};
   const withdrawnRoutes = Object.keys(routes).filter(kind => !availability[kind]).map(kind => routes[kind]);
@@ -180,6 +185,21 @@ async function buildPublic(staging, config) {
     }
   }
   await checkEditorialMedia(staging, entries);
+  const catalogFile = join(staging, 'catalog/index.html');
+  await writeFile(catalogFile, localizeCatalogueHtml(await readFile(catalogFile,'utf8'),settings));
+  const manifestFile = join(staging, 'manifest.webmanifest');
+  const manifest = JSON.parse(await readFile(manifestFile,'utf8'));
+  if (!availability.home) manifest.start_url = landingPage(availability);
+  manifest.name = settings.shared['app.name'];
+  manifest.short_name = settings.shared['app.shortName'];
+  for (const [i,key] of ['brand.favicon','brand.appIcon'].entries()) {
+    const path = settings.shared[key];
+    if ('/' + manifest.icons[i].src !== path) {
+      manifest.icons[i].src = path;
+      manifest.icons[i].sizes = 'any';
+    }
+  }
+  await writeFile(manifestFile, JSON.stringify(manifest,null,2) + '\n');
   const cover = availability.book ? photo(entries.find(entry => entry.kind === 'book').document.image) : {};
   if (process.argv.includes('--sync-media') && cover.src && !cover.srcset) {
     const url = new URL(cover.src, 'https://alchimiejourney.com');
@@ -204,15 +224,16 @@ async function buildPublic(staging, config) {
   const defaults = await readLegalDefaults();
   const legal = entries.find(entry => entry.kind === 'legal')?.document ?? defaults.document;
   await writeFile(join(staging, 'analytics/analytics.js'), await analyticsClient(legal));
-  await buildLegal(staging, legal, defaults.originals);
+  await buildLegal(staging, legal, defaults.originals, settings);
   await buildNavigation(staging, editorialSlugs, entries, legal);
   // Refresh offline pages on publication and remove withdrawn URLs from the install list.
   const publicSections = Object.values(routes).filter(route => !withdrawnRoutes.includes(route));
   // The hero renders before the first installation takes control of the page.
   const home = entries.find(entry => entry.kind === 'home').document;
   const firstPaintImages = [];
+  if (settings.shared['brand.headerLogo'] !== '/assets/alchimie-monogram-black.png') firstPaintImages.push(settings.shared['brand.headerLogo']);
   if (availability.home && hasNativeSection(home, 'home', 'hero')) {
-    firstPaintImages.push('/assets/alchimie-monogram-cream.png');
+    firstPaintImages.push(settings.shared['brand.lightLogo']);
     if (home.image) {
       const url = new URL(home.image, 'https://alchimiejourney.com');
       if (url.origin === 'https://alchimiejourney.com' && /^\/(media|assets)\//.test(url.pathname)) {
@@ -245,7 +266,7 @@ async function buildAdmin(staging) {
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'action-icon.js', 'rich-editor.js', 'text-selection.js', 'preview-devices.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js', 'help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
-    'cms/book-preview.js', 'cms/cms.js', 'cms/legal.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/field-help.js', 'cms/pages.js',
+    'cms/book-preview.js', 'cms/cms.js', 'cms/site-settings.js', 'cms/legal.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/field-help.js', 'cms/pages.js',
     'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/edition-publication.js', 'cms/draft-preview.js', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
@@ -257,6 +278,9 @@ async function buildAdmin(staging) {
   await copyAsset(staging, 'assets/icon-192.png', join(web, 'assets/icon-192.png'));
   const legal = await readLegalDefaults();
   await writeFile(join(staging, 'legal-defaults.json'), JSON.stringify(legal) + '\n');
+  for (const name of ['site-settings','site-settings-common','site-settings-offers','site-settings-catalog']) {
+    await copyAsset(staging, name + '.mjs','supabase/functions/_shared/' + name + '.mjs');
+  }
   await copyAsset(staging, 'legal-content.mjs', 'supabase/functions/_shared/legal-content.mjs');
   await buildAdminHelp(staging, join(root, 'docs/help'));
   await copyAsset(staging, 'request-modules.js', join(web, 'forms/request-modules.js'));
@@ -274,9 +298,23 @@ async function buildAdmin(staging) {
 
 async function buildMaintenance(staging) {
   const page = join(web, 'maintenance/index.html');
-  await copyAsset(staging, 'index.html', page);
-  // Firebase serves 404.html for every missing path, including past articles and media.
-  await copyAsset(staging, '404.html', page);
+  // A connected production build can use the published maintenance notice. An
+  // offline maintenance deployment must still work when Supabase is unavailable.
+  let document;
+  if (process.argv.includes('--sync-cms') && process.env.SUPABASE_URL &&
+      (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY)) {
+    try {
+      const {entries} = await readPublishedContent(publicConfig());
+      document = entries.find(entry => entry.kind === 'site_settings')?.document;
+    } catch { console.warn('Using the bundled maintenance notice.'); }
+  }
+  const settings = resolveSiteSettings(document);
+  const notice = (await readFile(join(root,page),'utf8'))
+    .replaceAll('{{brand}}',() => html(settings.shared['brand.name']))
+    .replace('{{it}}',() => html(settings.it['app.maintenance']))
+    .replace('{{en}}',() => html(settings.en['app.maintenance']));
+  await writeFile(join(staging,'index.html'),notice);
+  await writeFile(join(staging,'404.html'),notice);
   await copyAsset(staging, 'sw.js', join(web, 'maintenance/sw.js'));
   const state = { maintenance: true, release: process.env.GITHUB_SHA || null };
   await writeFile(join(staging, 'media-release.json'), JSON.stringify(state) + '\n');
@@ -300,15 +338,16 @@ for (const [site, build] of [
     if (site === 'hosting' && maintenance && !preview) {
       await buildMaintenance(staging);
     } else {
-      const config = { ...publicConfig(), bookAmazonUrl: bookAmazonUrl() };
-      if (site === 'admin') config.siteMaintenance = maintenance && !preview;
+      const config = publicConfig();
+      const amazon = bookAmazonUrl();
+      if (site === 'admin') Object.assign(config,{bookAmazonUrl:amazon,siteMaintenance:maintenance && !preview});
       for (const asset of sharedAssets) {
         await copyAsset(staging, join('assets', asset), join('shared/assets', asset));
       }
       await copyAsset(staging, 'book.css', 'shared/styles/book.css');
       await copyAsset(staging, 'page-blocks.css', 'shared/styles/page-blocks.css');
       await copyAsset(staging, 'rich-text.mjs', 'supabase/functions/_shared/rich-text.mjs');
-      await build(staging, config);
+      await build(staging, {...config,bookAmazonUrl:amazon});
       await writeFile(join(staging, 'alchimie-config.js'), 'window.AlchimieConfig = ' + JSON.stringify(config) + ';\n');
     }
     const destination = join(dist, site);

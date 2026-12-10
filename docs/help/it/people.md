@@ -85,6 +85,19 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 4. Apri **Anteprima** e confronta la vista desktop e quella per telefono. Controlla che l’invito sia leggibile e che la foto stia nella colonna scelta. Per allargare il testo, torna a **Progetta**, seleziona **Riga di colonne · 6 + 6** in **Blocco selezionato**, scegli **8 + 4** e premi **Applica alla riga selezionata**. **Annulla modifica** ripristina la disposizione precedente.
 5. Premi **Salva bozza**. Per riprendere la modifica, apri la bozza salvata nella cronologia delle campagne e scegli **Modifica email**. Per un invio reale segui i passaggi in **Preparare e inviare una campagna**.
 
+## Dove modificare i contenuti del sito
+
+- **Copertina della Home, nota della fondatrice, proposte in evidenza, The Conversation, Journal e newsletter**. **Contenuti → Pagina iniziale**. Apri il blocco corrispondente. Il piè di pagina e i testi condivisi dei moduli si trovano sotto **Contenuto della pagina**.
+- **Introduzione alle proposte, fondatrice, richieste di posti, lista d’attesa e newsletter**. **Contenuti → Pagina delle proposte**. Apri il blocco o i campi della lingua sotto la composizione. Apri la singola proposta per foto, descrizioni, dettagli, date e opzioni di prenotazione.
+- **Copertina del libro, titolo, autrice, pulsante di acquisto e disponibilità**. **Contenuti → Pagina del libro**. Inserisci il link ufficiale del prodotto Amazon in **Impostazioni del sito → Identità e contatti**. Svuota il link per sospendere l’acquisto.
+- **Indice del Journal, articoli e pagine personalizzate**. **Contenuti → Journal** oppure la pagina interessata. Apri la scheda per modificare titolo, testo, foto e blocchi.
+- **Strutture e resort di esempio del catalogo**. **Catalogo** per singole schede, foto, link delle strutture e note della fondatrice. Per l’introduzione degli esempi usa l’editor dedicato nel catalogo. **Impostazioni del sito → Catalogo** contiene titoli, informativa sulle affiliazioni, link e messaggi condivisi. In **Locandine dei video del catalogo** puoi cambiare l’immagine di copertina di ciascuno dei dodici video originali.
+- **Moduli inseriti nelle pagine editoriali**. **Moduli di richiesta** per campi, opzioni, allegati e disponibilità del singolo modulo. In **Impostazioni del sito** trovi le etichette comuni, i messaggi e l’email di contatto.
+- **Menu, loghi, favicon, identità dell’app, email, link editoriali e avviso di manutenzione**. **CMS editoriale → Impostazioni del sito**. Per l’ordine e la gerarchia del menu usa **Posizione nel sito** nella pagina interessata.
+- **Pagine legali, voci legali nel piè di pagina e preferenze cookie**. **Testi legali e cookie**. Modifica le due lingue e pubblicale insieme.
+
+In [Impostazioni del sito](https://back.alchimiejourney.com/#site-settings), scegli la sezione e la lingua. Immagini, email e link Amazon sono comuni a entrambe le lingue. **Usa valore predefinito** ripristina il valore originale del campo. **Salva bozza** conserva le modifiche nel pannello. **Pubblica impostazioni del sito** le invia al sito con il prossimo aggiornamento.
+
 ## Trovare una pagina o un blocco
 
 1. Apri [Contenuti](https://back.alchimiejourney.com/#cms) nel **CMS editoriale**. Tocca il triangolo ▸ a sinistra di una pagina per vederne i figli. Per esempio, apri **Journal** per trovare gli articoli e i blocchi della sua pagina iniziale.

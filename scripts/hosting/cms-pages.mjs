@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
 import { hasNativeSection, homeFeaturedLabel, journalCopy, renderTemplateGrid, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
+import { resolveSiteSettings } from '../../supabase/functions/_shared/site-settings.mjs';
+import { publishedBookUrl } from '../../supabase/functions/_shared/site-settings-offers.mjs';
 import { filterSectionLinks, publishedTargets } from './public-sections.mjs';
 
 const languages = ['en', 'it'];
@@ -140,14 +142,14 @@ function offerListing({ copy, offers }, context) {
     <div class="offer-lede">${bilingualProse(lang => offers[lang][i].prose.lede)}</div>
     ${actions ? `<div class="offer-actions">${actions}</div>` : ''}
     <details class="offer-details">
-      <summary>${bilingual(lang => lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details')}</summary>
+      <summary>${bilingual(lang => context.siteSettings[lang]['offers.detailsSummary'])}</summary>
       <div>${bilingualProse(lang => offers[lang][i].prose.desc)}</div>
       ${facts}
     </details>
   </div>
 </article>`;
   });
-  const empty = bilingual(lang => lang === 'it' ? 'Al momento non ci sono offerte disponibili.' : 'There are currently no offers available.');
+  const empty = bilingual(lang => context.siteSettings[lang]['offers.empty']);
   const intro = `<header class="offers-intro">
     <h1>${bilingual(lang => copy[lang].titleA + copy[lang].titleB)}</h1>
     <div class="offers-dek">${bilingualProse(lang => copy[lang].prose.dek)}</div>
@@ -179,18 +181,19 @@ function firstArticles(articles) {
       const t = articles[lang][i];
       return `<a class="alc-${lang}" href="${html(t.path)}">${html(t.title)}</a>`;
     }).join('');
-    const image = article.image ? `<img src="${html(article.image)}" alt="">` : '';
+    const image = article.image ? languages.map(lang =>
+      `<img class="alc-${lang}" src="${html(article.image)}" alt="${html(articles[lang][i].photo)}">`).join('') : '';
     return `<article>${image}<div><h2 class="alc-story-title">${titles}</h2><p>${bilingual(lang => articles[lang][i].description)}</p></div></article>`;
   }).join('\n');
 }
 
 function compose(context, kind, slots, liveCopy) {
-  const {document, offers, articles} = context;
+  const {document, offers} = context;
   return renderTemplateGrid(document, kind, (block, index) => {
     if (kind === 'home' && block.type === 'section' && block.id === 'offers' && !offers.length) return '';
     if (block.type === 'section' && Object.hasOwn(slots, block.id)) return slots[block.id];
     const chunks = localized(lang => block.type === 'section'
-      ? renderNativeSection(kind, block.id, document, lang, {offers,articles})
+      ? renderNativeSection(kind, block.id, document, lang, context)
       : renderTemplateBlock(block, lang, {layout:kind}));
     if (!chunks.en && !chunks.it) return '';
     if (liveCopy) {
@@ -283,18 +286,28 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
     return matches[0].document;
   }
   const available = publishedTargets(entries);
+  const overrides = entries.find(entry => entry.kind === 'site_settings')?.document;
+  const siteSettings = resolveSiteSettings(overrides);
+  const brandName = siteSettings.shared['brand.name'];
+  const contactEmail = siteSettings.shared['contact.email'];
   const offers = publicTemplate(page('offers'),'offers'), book = publicTemplate(page('book'),'book');
   const offerEntries = available.offers && (available.offerDetails || hasNativeSection(offers,'offers','enquiry')) ? sorted(entries,'offer') : [];
   const home = publicTemplate(page('home'),'home', available.offerDetails && offerEntries.length > 0);
   const featuredOffers = available.offerDetails && (hasNativeSection(home,'home','offers') || hasNativeSection(home,'home','hero')) ? offerEntries : [];
   const articleEntries = sorted(entries,'article');
-  const context = document => ({document, offers:document === home ? featuredOffers : offerEntries, articles:articleEntries, available});
+  const context = document => ({document, offers:document === home ? featuredOffers : offerEntries, articles:articleEntries, available, siteSettings});
   if (available.home) {
     const homeData = {
-      available,
+      available, brandName, logo:siteSettings.shared['brand.lightLogo'], contactEmail,
       copy:localized(lang => {
         const copy = { ...home[lang] };
-        if (available.journal) Object.assign(copy, journalCopy(copy));
+        copy.homeLink = siteSettings[lang]['nav.home'];
+        copy.offersLink = siteSettings[lang]['nav.offers'];
+        copy.pageTitle ||= copy.h1a ? brandName + ' — ' + copy.h1a + (copy.h1b || '') : brandName;
+        if (available.journal) {
+          Object.assign(copy, journalCopy(copy));
+          copy.journalTitle ||= siteSettings[lang]['nav.journal'];
+        }
         else { delete copy.journalTitle; delete copy.journalDescription; }
         return copyForPage(copy, ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody']);
       }),
@@ -303,9 +316,9 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
         ? articleEntries.map(entry => articleView(entry, lang)) : []),
     };
     await render(staging, 'index.html', homeData, {
-      TITLE:homeData.copy.en.pageTitle || (homeData.copy.en.h1a ? 'Alchimie — ' + homeData.copy.en.h1a + (homeData.copy.en.h1b || '') : 'Alchimie'),
+      TITLE:homeData.copy.en.pageTitle,
       DESCRIPTION:homeData.copy.en.metaDescription || homeData.copy.en.heroDek,
-      HERO_IMAGE:photo(home.image).src,
+      HERO_IMAGE:photo(home.image).src, BRAND_NAME:brandName, BRAND_LIGHT_LOGO:homeData.logo, CONTACT_EMAIL:contactEmail,
     }, context(home));
   } else {
     if (available.journal) await buildStandaloneJournal(staging,context(home));
@@ -313,7 +326,10 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
   }
   if (available.offers) {
     await render(staging, 'offers/index.html', {
-      copy:localized(lang => copyForPage(offers[lang], ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])), founderImage:photo(offers.founderImage),
+      copy:localized(lang => copyForPage({
+        ...offers[lang], editionLabel:siteSettings[lang]['offers.edition'], anyEdition:siteSettings[lang]['offers.anyEdition']
+      }, ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'])),
+      founderImage:photo(offers.founderImage), brandName, logo:siteSettings.shared['brand.offersLogo'], contactEmail,
       offers:localized(lang => offerEntries.map(entry => offerView(entry, lang, false))),
     }, { TITLE:offers.en.pageTitle, DESCRIPTION:offers.en.metaDescription || offers.en.dek }, context(offers));
   } else await rm(join(staging,'offers/index.html'),{force:true});
@@ -329,7 +345,7 @@ export async function buildCmsPages(staging, entries, bookAmazonUrl = '', bookIm
     : '(max-width:30rem) calc(80vw - 2.4rem), min(72vw, 26rem)';
   await render(staging, 'book/index.html', {
     copy:localized(lang => copyForPage(book[lang], ['intro', 'author', 'availability'])), coverSize, image,
-    bookAmazonUrl:hasNativeSection(book,'book','purchase') ? bookAmazonUrl : '',
+    bookAmazonUrl:hasNativeSection(book,'book','purchase') ? publishedBookUrl(overrides,siteSettings,bookAmazonUrl) : '',
     hasRetreat:available.offerDetails && offerEntries.some(entry => entry.item_key === 'earth-to-heart'),
   }, { TITLE:book.en.title, DESCRIPTION:book.en.metaDescription || book.en.intro }, context(book));
 }

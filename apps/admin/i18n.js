@@ -9,6 +9,8 @@ const labels = {
   courtesyModuleAssignment: ['Select this template in a request form to use it for that language.', 'Seleziona questo modello in un modulo di richiesta per usarlo nella lingua scelta.'],
   courtesyInUse: ['A request form uses this template. Change its selection before changing the language or deleting the template.', 'Un modulo di richiesta usa questo modello. Modifica la sua selezione prima di cambiare lingua o eliminare il modello.'],
   requestModules: ['Request forms', 'Moduli di richiesta'],
+  siteSettings: ['Website settings', 'Impostazioni del sito'],
+  siteSettingsInvalid: ['Check the website settings before saving.', 'Controlla le impostazioni del sito prima di salvare.'],
   legalContent: ['Legal texts and cookies', 'Testi legali e cookie'],
   legalConflict: ['Another editor saved a new version. Your edits are still on screen. Copy any text you want to keep, then reload the saved version.', 'Un’altra persona ha salvato una nuova versione. Le tue modifiche sono ancora visibili. Copia il testo che vuoi conservare, poi ricarica la versione salvata.'],
   legalInvalid: ['Check the texts in both languages before publishing.', 'Verifica i testi in entrambe le lingue prima di pubblicare.'],

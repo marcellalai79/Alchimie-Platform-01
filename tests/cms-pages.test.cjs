@@ -21,6 +21,31 @@ function sample() {
   ] };
 }
 
+test('editorial pages and retired routes render the configured copy as plain text in each language', async t => {
+  const { buildEditorialPages } = await import('../apps/web/pages/render.mjs');
+  const root = await mkdtemp(join(tmpdir(),'alchimie-page-copy-'));
+  t.after(() => rm(root,{recursive:true,force:true}));
+  const doc = sample();
+  doc.blocks = doc.blocks.filter(block => block.type !== 'button');
+  const settings = {kind:'site_settings',document:{
+    en:{'editorial.offers':'Explore & book','editorial.redirect':'Continue onwards'},
+    it:{'editorial.offers':'Tutte le proposte','editorial.redirect':'Prosegui <qui>'},
+    shared:{'brand.name':'Terra & Cuore','brand.favicon':'/media/new.png'}
+  }};
+  await buildEditorialPages(root,[{kind:'page',document:doc},settings,{kind:'page_redirect',document:{
+    slug:'retired',en:{href:'/p/en/'+doc.slug+'/'},it:{href:'/p/it/'+doc.slug+'/'}
+  }}]);
+  for (const [lang,action,redirect] of [['en','Explore &amp; book','Continue onwards'],['it','Tutte le proposte','Prosegui &lt;qui&gt;']]) {
+    const text = await readFile(join(root,'p',lang,doc.slug,'index.html'),'utf8');
+    assert.ok(text.includes(' · Terra &amp; Cuore</title>'));
+    assert.ok(text.includes('rel="icon" href="/media/new.png"'));
+    assert.ok(text.includes('href="/offers/?lang='+lang+'">'+action+'</a>'));
+    const retired = await readFile(join(root,'p',lang,'retired','index.html'),'utf8');
+    assert.ok(retired.includes('<title>'+redirect+' · Terra &amp; Cuore</title>'));
+    assert.ok(retired.includes('href="/p/'+lang+'/'+doc.slug+'/">'+redirect+'</a>'));
+  }
+});
+
 test('page markup shares draft layout, validates photos and supplies a local action for unfinished drafts', async () => {
   const { renderPageContent, safePageImage } = await import('../supabase/functions/_shared/page-blocks.mjs');
   const doc = sample();
@@ -69,10 +94,10 @@ test('each published page builds both translated routes and disappears from the 
   await copyFile(join(repo, 'scripts/build-hosting.mjs'), join(dir, 'scripts/build-hosting.mjs'));
   const loader = join(dir, 'load-fixture.mjs');
   await writeFile(loader, `import { readFile } from 'node:fs/promises';\nglobalThis.fetch = async url => {\n  if (url.pathname !== '/rest/v1/rpc/public_cms_content') throw new Error('Unexpected request');\n  return new Response(await readFile(${JSON.stringify(fixture)}));\n};`);
-  async function build(pages) {
+  async function build(pages, amazonUrl = '') {
     await writeFile(fixture, JSON.stringify([...entries, ...pages]));
     return promisify(execFile)(process.execPath, ['--import', loader, 'scripts/build-hosting.mjs', '--public', '--sync-cms'], {
-      cwd:dir, env:{ ...process.env, SUPABASE_URL:'https://cms.example.invalid', SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test', BOOK_AMAZON_URL:'' }
+      cwd:dir, env:{ ...process.env, SUPABASE_URL:'https://cms.example.invalid', SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test', BOOK_AMAZON_URL:amazonUrl }
     });
   }
   const row = { kind:'page', item_key:'page-123', document:doc };
@@ -118,6 +143,60 @@ test('each published page builds both translated routes and disappears from the 
   const home = entries.find(entry => entry.kind === 'home').document;
   const article = entries.find(entry => entry.kind === 'article').document;
   const publicFile = route => readFile(join(release,route,'index.html'),'utf8');
+  const manifest = async () => JSON.parse(await readFile(join(release,'manifest.webmanifest'),'utf8'));
+  await t.test('published website settings reach every page shell, browser runtime and installed app', async () => {
+    const settings = {kind:'site_settings',item_key:'global',document:{
+      en:{'nav.home':'Welcome & explore','nav.legal':'Legal menu','catalog.title':'Places to stay'},
+      it:{'nav.home':'Benvenuti','nav.legalContents':'Indice personalizzato'},
+      shared:{'brand.name':'Test Studio','brand.headerLogo':'/assets/icon-180.png','brand.favicon':'/assets/icon-512.png',
+        'app.name':'Test journey','app.shortName':'Journey','contact.email':'studio@example.invalid'}
+    }};
+    await build([second,settings]);
+    for (const route of ['', 'book','offers','journal','catalog','legal/it',article.it.path,'/p/it/'+second.document.slug]) {
+      const page = await publicFile(route);
+      assert.match(page,/data-nav-lang="en">Welcome &amp; explore<\/span><span data-nav-lang="it">Benvenuti</);
+      assert.match(page,/<img src="\/assets\/icon-180.png" alt="Test Studio">/);
+      assert.match(page,/<link rel="icon" href="\/assets\/icon-512.png">/);
+      assert.equal((page.match(/<link rel="manifest" href="\/manifest.webmanifest">/g) || []).length,1);
+      assert.ok(page.indexOf('src="/site-settings.js"') < page.indexOf('src="/site-nav.js"'));
+    }
+    assert.match(await publicFile('legal/it'), /aria-label="Indice personalizzato"/);
+    assert.match(await publicFile('catalog'), /<title>Places to stay · Test Studio<\/title>/);
+    const context = {window:{}};
+    runInNewContext(await readFile(join(release,'site-settings.js'),'utf8'),context);
+    assert.equal(context.window.AlchimieSiteSettings.shared['contact.email'],'studio@example.invalid');
+    const app = await manifest();
+    assert.equal(app.start_url,'./');
+    assert.equal(app.name,'Test journey');
+    assert.equal(app.short_name,'Journey');
+    assert.equal(app.icons[0].src,'/assets/icon-512.png');
+  });
+  await t.test('only a published book purchase block delivers the Amazon URL to the browser', async () => {
+    const {templateBlocks} = await import('../supabase/functions/_shared/template-sections.mjs');
+    const book = entries.find(entry => entry.kind === 'book').document;
+    const amazon = 'https://www.amazon.it/dp/B0HTTVRBC2', fallback = 'https://www.amazon.com/dp/B012345678';
+    const settings = {kind:'site_settings',item_key:'global',document:{en:{},it:{},shared:{'book.amazonUrl':amazon}}};
+    async function checkSharedFiles() {
+      for (const name of ['site-settings.js','alchimie-config.js']) {
+        const script = await readFile(join(release,name),'utf8');
+        assert.ok(!script.includes(amazon) && !script.includes(fallback),name);
+      }
+    }
+    try {
+      await build([settings],fallback);
+      assert.ok((await publicFile('book')).includes('data-book-action="buy" href="' + amazon + '"'));
+      await checkSharedFiles();
+      book.blocks = templateBlocks(book,'book').filter(section => section.id !== 'purchase');
+      await build([settings],fallback);
+      const page = await publicFile('book');
+      assert.ok(!page.includes(amazon) && !page.includes(fallback));
+      await checkSharedFiles();
+      book.withdrawn = true;
+      await build([settings],fallback);
+      await assert.rejects(publicFile('book'), {code:'ENOENT'});
+      await checkSharedFiles();
+    } finally { delete book.blocks; delete book.withdrawn; }
+  });
   await t.test('withdrawing Offers also removes the featured panel and offer promotion from Home', async () => {
     const offers = entries.find(entry => entry.kind === 'offers').document;
     offers.withdrawn = true;
@@ -199,6 +278,9 @@ test('each published page builds both translated routes and disappears from the 
   await build([]);
   await assert.rejects(publicFile(''), {code:'ENOENT'});
   const journal = await publicFile('journal');
+  const firstAvailable = (await manifest()).start_url;
+  assert.equal(firstAvailable,'/offers/');
+  assert.match(await publicFile(firstAvailable),/<link rel="manifest"/);
   assert.match(journal, /<title>Public Journal heading · Alchimie<\/title>/);
   assert.match(journal, /<meta name="description" content="Published Journal description">/);
   assert.ok(journal.includes('Titolo pubblico') && journal.includes(article.it.path));
@@ -216,6 +298,9 @@ test('each published page builds both translated routes and disappears from the 
   home.homeWithdrawn = true;
   for (const kind of ['book','offers']) entries.find(entry => entry.kind === kind).document = {withdrawn:true,en:{},it:{}};
   await build([second]);
+  const legalFallback = (await manifest()).start_url;
+  assert.equal(legalFallback,'/legal/');
+  assert.match(await publicFile(legalFallback),/<link rel="manifest"/);
   for (const route of ['', 'book','offers','journal']) await assert.rejects(publicFile(route), {code:'ENOENT'});
   for (const lang of ['en','it']) {
     for (const route of [article[lang].path, '/p/' + lang + '/' + second.document.slug + '/']) {

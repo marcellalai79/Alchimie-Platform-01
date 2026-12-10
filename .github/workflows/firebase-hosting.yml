@@ -130,7 +130,7 @@ jobs:
               "${shared_styles[@]}"
               site-nav.css site-nav.js legacy-route.js sw.js
               analytics/analytics.js analytics/analytics.css analytics/actions.js analytics/frame.html
-              catalog/catalog.js alchimie-catalog.js alchimie-config.js alchimie-submissions.js request-modules.js media-release.json rich-text.mjs
+              catalog/catalog.js site-settings.js alchimie-catalog.js alchimie-config.js alchimie-submissions.js request-modules.js media-release.json rich-text.mjs
             )
             for page in index.html offers/index.html book/index.html journal/index.html; do
               if [[ -f dist/hosting/$page ]]; then

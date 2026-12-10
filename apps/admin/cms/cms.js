@@ -22,6 +22,8 @@ import { createBookPublicationStatus } from './publication-status.js';
 const locales = ['en', 'it'];
 const pattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const retiredFields = {
+  home: new Set(['tagline']),
+  book: new Set(['languages', 'home', 'offers']),
   offers: new Set(['heroLeft', 'heroTagline', 'established', 'navCta', 'platformHome']),
   offer: new Set(['no']),
 };

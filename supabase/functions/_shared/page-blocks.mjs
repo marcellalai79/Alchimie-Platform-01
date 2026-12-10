@@ -100,7 +100,7 @@ export function renderBlockGrid(blocks, renderBlock) {
   return renderSiblings(blockTree(blocks));
 }
 
-export function renderPageBlocks(blocks, lang, { imageUrl, allowLink, fallbackAction, fallback = false, preview = false } = {}) {
+export function renderPageBlocks(blocks, lang, { imageUrl, allowLink, fallbackAction, fallback = false, preview = false, siteSettings } = {}) {
   if (!['en','it'].includes(lang)) throw new TypeError('Unknown page language');
   let hasAction = false, hasContent = false;
   const sections = renderBlockGrid(blocks, block => {
@@ -112,7 +112,8 @@ export function renderPageBlocks(blocks, lang, { imageUrl, allowLink, fallbackAc
     return content;
   });
   if (fallback && !hasAction && blocks.length) {
-    const action = fallbackAction || { href:'/offers/?lang=' + lang, label:lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers' };
+    const action = fallbackAction || { href:'/offers/?lang=' + lang,
+      label:siteSettings?.[lang]?.['editorial.offers'] ?? (lang === 'it' ? 'Esplora le proposte di Alchimie' : 'Explore Alchimie Offers') };
     const link = `<div class="page-block page-button"><a class="brand-button" href="${escape(action.href)}">${escape(action.label)}</a></div>`;
     return [sections, link].filter(Boolean).join('\n');
   }

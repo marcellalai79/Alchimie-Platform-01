@@ -17,6 +17,13 @@
 <script defer src="/alchimie-config.js"></script>
 <script defer src="/alchimie-submissions.js"></script>
 <!--cms:data-->
+<script>
+(() => {
+  const copy = JSON.parse(document.getElementById('cms-data').textContent).copy[document.documentElement.lang];
+  document.title = copy.pageTitle;
+  document.querySelector('meta[name="description"]').content = copy.metaDescription || copy.dek || '';
+})();
+</script>
 <script defer src="/support.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -87,7 +94,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
     <div style="max-width:1280px;margin:0 auto;padding:clamp(46px,6vw,80px) var(--gutter) 32px">
       <div style="display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start;justify-content:space-between">
         <div style="max-width:340px">
-          <img src="/assets/alchimie-3c-wordmark-cream.png" alt="Alchimie" style="width:220px;max-width:100%;height:auto;display:block;margin:-10px 0 -6px -10px">
+          <img sc-camel-src="{{ logo }}" alt="{{ brandName }}" style="width:220px;max-width:100%;height:auto;display:block;margin:-10px 0 -6px -10px">
           <p style="font-family:var(--font-reading);font-style:italic;font-size:16px;opacity:.74;margin:16px 0 0;line-height:1.55;text-wrap:pretty">{{ t.footerLine }}</p>
         </div>
         <div style="flex:0 1 340px;min-width:min(100%,260px)">
@@ -102,7 +109,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
               </div>
               <!-- alchimie-form-privacy -->
             </form>
-            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="color:inherit;text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
+            <sc-if value="{{ footErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;color:#D7ABAE;margin:10px 0 0">{{ footErr }} <sc-if value="{{ footDeliveryErr }}"><a href="{{ contactHref }}" style="color:inherit;text-decoration:underline">{{ contactEmail }}</a></sc-if></p></sc-if>
           </sc-if>
           <sc-if value="{{ footDone }}" hint-placeholder-val="{{ false }}">
             <p style="font-family:var(--font-display);font-weight:560;font-style:italic;font-size:18px;margin:0;font-variation-settings:'opsz' 15">{{ t.letterDone }}</p>
@@ -111,7 +118,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;border-top:1px solid rgba(245,247,247,.16);margin-top:clamp(36px,5vw,58px);padding-top:24px">
         <span style="font-family:var(--font-reading);font-style:italic;font-size:15px;opacity:.7">{{ t.footerCopy }}</span>
-        <a href="mailto:info@alchimiejourney.com" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">info@alchimiejourney.com</a>
+        <a href="{{ contactHref }}" style="font-family:var(--font-ui);font-size:13px;letter-spacing:.04em;color:var(--on-ink);text-decoration:underline;text-underline-offset:3px">{{ contactEmail }}</a>
       </div>
     </div>
   </div>
@@ -156,9 +163,9 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
                       <sc-if value="{{ hasEditions }}">
                       <label class="enquiry-field">
-                        <span class="enquiry-label">{{ editionLabel }}</span>
+                        <span class="enquiry-label">{{ t.editionLabel }}</span>
                         <select class="brand-field" name="editionId" value="{{ draft.editionId }}" onChange="{{ updateDraft }}">
-                          <option value="">{{ anyEdition }}</option>
+                          <option value="">{{ t.anyEdition }}</option>
                           <sc-for list="{{ editions }}" as="edition"><option value="{{ edition.id }}">{{ edition.label }}</option></sc-for>
                         </select>
                       </label>
@@ -187,7 +194,7 @@ html:lang(en) .offers-listing .alc-it,html:lang(it) .offers-listing .alc-en,.off
                     <!-- alchimie-form-privacy -->
                   </div>
                   <button class="brand-button enquiry-submit" type="submit">{{ enqCta }}</button>
-                  <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;text-align:center;color:var(--accent);margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="mailto:info@alchimiejourney.com" style="text-decoration:underline">info@alchimiejourney.com</a></sc-if></p></sc-if>
+                  <sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="font-family:var(--font-ui);font-size:12px;text-align:center;color:var(--accent);margin:12px 0 0">{{ formErr }} <sc-if value="{{ formDeliveryErr }}"><a href="{{ contactHref }}" style="text-decoration:underline">{{ contactEmail }}</a></sc-if></p></sc-if>
                   <div class="cms-prose" style="font-family:var(--font-ui);font-size:.875rem;text-align:center;color:var(--muted);margin:14px 0 0" sc-camel-dangerously-set-inner-h-t-m-l="{{ t.prose.note }}"></div>
               </fieldset>
           </form>
@@ -251,9 +258,6 @@ class Component extends DCLogic {
     }
     document.addEventListener('click', this.handleOfferClick);
     window.addEventListener('hashchange', this.followOfferLink);
-    const lang = this.lang();
-    document.title = COPY[lang].pageTitle;
-    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek || '';
     this.followOfferLink();
   }
   componentWillUnmount() {
@@ -375,7 +379,7 @@ class Component extends DCLogic {
     return {
       t, showWait:selected?.waitlist, showBooking:selected?.booking,
       editions, hasEditions:editions.length > 0,
-      editionLabel:lang === 'it' ? 'Edizione' : 'Edition', anyEdition:lang === 'it' ? 'Qualsiasi edizione' : 'Any edition',
+      brandName:CMS.brandName, logo:CMS.logo, contactEmail:CMS.contactEmail, contactHref:'mailto:' + CMS.contactEmail,
       dialogLabel: sel == null ? t.enquire : (wait ? t.waitlist : t.enquire) + ' — ' + offers[sel].title,
       dialogKeyDown: event => this.dialogKeyDown(event),
       enqOpen: sel != null, enqForm: !this.state.enqSent, enqSent: this.state.enqSent,

@@ -3,7 +3,7 @@ const publishedSections = [/* cms-sections */];
 const firstPaintImages = [/* first-paint-images */];
 const offlineFiles = [
   ...publishedSections, '/catalog/', '/legal/', '/legal/it/',
-  '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
+  '/site-nav.css', '/site-nav.js', '/site-settings.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
   '/analytics/analytics.js', '/analytics/analytics.css', '/analytics/actions.js',
   '/assets/fonts/editorial.css', '/assets/fonts/bodoni-moda-latin.woff2',
   '/assets/fonts/libre-caslon-text-latin.woff2', '/assets/fonts/jost-latin.woff2',

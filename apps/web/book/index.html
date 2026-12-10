@@ -19,6 +19,13 @@
 <script defer src="/alchimie-config.js"></script>
 <script defer src="/support.js"></script>
 <!--cms:data-->
+<script>
+(() => {
+  const copy = JSON.parse(document.getElementById('cms-data').textContent).copy[document.documentElement.lang];
+  document.title = copy.title;
+  document.querySelector('meta[name="description"]').content = copy.metaDescription || copy.intro || '';
+})();
+</script>
 <style>
 *{box-sizing:border-box}
 x-dc{display:none!important}
@@ -77,8 +84,6 @@ class Component extends DCLogic {
   }
   applyLanguage(lang) {
     document.documentElement.lang = lang;
-    document.title = COPY[lang].title;
-    document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].intro || '';
     this.setState({ lang });
   }
   chooseLanguage(lang) {
@@ -92,7 +97,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const lang = this.state.lang;
-    const amazonUrl = window.AlchimieConfig.bookAmazonUrl;
+    const amazonUrl = CMS.bookAmazonUrl;
     const offersUrl = '/offers/?lang=' + lang;
     return {
       t:COPY[lang],

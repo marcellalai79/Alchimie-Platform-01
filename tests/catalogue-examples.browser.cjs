@@ -97,6 +97,70 @@ test('the catalogue loads its cards and translations when Offers is withdrawn', 
   }
 });
 
+test('configured catalogue copy reaches static HTML, both languages, resort images and detail titles', async t => {
+  const { localizeCatalogueHtml } = await import('../apps/web/catalog/render.mjs');
+  const { resolveSiteSettings } = await import('../supabase/functions/_shared/site-settings.mjs');
+  const settings = resolveSiteSettings({shared:{'brand.name':'Terra & Cuore'},en:{'catalog.title':'Places & stories',
+    'catalog.offers':'Explore our <offers>','catalog.noScript':'Activate the browser scripts','catalog.conceptImage':'Resort image of {name}'},
+    it:{'catalog.title':'Luoghi e storie','catalog.intro':'Le nostre <strutture>','catalog.back':'Tutte le schede',
+      'catalog.noScript':'Attiva gli script del browser','catalog.conceptImage':'Un’illustrazione di {name}'}});
+  const template = await readFile(resolve(__dirname,'../apps/web/catalog/index.html'),'utf8');
+  const markup = localizeCatalogueHtml(template,settings).replace('</head>',() => '<script>window.AlchimieSiteSettings='+
+    JSON.stringify(settings).replaceAll('<','\\u003c')+'</script></head>');
+  const browser = await playwright[process.env.PLAYWRIGHT_BROWSER || 'chromium'].launch(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {});
+  t.after(() => browser.close());
+  const rows = exampleRows();
+  rows[0].name = 'Resort $&';
+  for (const javaScriptEnabled of [false,true]) {
+    const context = await browser.newContext({javaScriptEnabled,serviceWorkers:'block'});
+    await localHosting(context,rows,[],[]);
+    await context.route(publicOrigin+'/catalog/?*',route => route.fulfill({contentType:'text/html',body:markup}));
+    const page = await context.newPage();
+    await page.goto(publicOrigin+'/catalog/?lang=en');
+    assert.equal(await page.title(),'Places & stories · Terra & Cuore');
+    assert.equal(await page.locator('.offers-link').innerText(),'Explore our <offers>');
+    if (!javaScriptEnabled) {
+      assert.match(await page.locator('noscript').innerText(),/Activate the browser scripts.*Attiva gli script del browser/);
+    } else {
+      await page.getByAltText('Resort image of Resort $&',{exact:true}).waitFor();
+      await page.goto(publicOrigin+'/catalog/?lang=it');
+      await page.getByAltText('Un’illustrazione di Resort $&',{exact:true}).waitFor();
+      assert.equal(await page.locator('meta[name=description]').getAttribute('content'),'Le nostre <strutture>');
+      await page.getByRole('link',{name:'Resort $&',exact:true}).click();
+      await page.locator('#resort-detail:not([hidden])').waitFor();
+      assert.equal(await page.title(),'Resort $& · Luoghi e storie · Terra & Cuore');
+      assert.equal(await page.locator('.intro .catalogue-back').innerText(),'Tutte le schede');
+    }
+    await context.close();
+  }
+});
+
+test('a catalogue poster can change independently and an unavailable replacement restores the original', async t => {
+  const browser = await playwright[process.env.PLAYWRIGHT_BROWSER || 'chromium'].launch(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext({serviceWorkers:'block'});
+  const rows = exampleRows().slice(0,2);
+  const otherReel = atlasOrigin+'/assets/wellness-atlas/cala-di-ginepro-reel.mp4';
+  for (const lang of ['en','it']) rows[1]['description_'+lang] = '@alchimie/rich:2:'+JSON.stringify([['video',otherReel,'Film']]);
+  await localHosting(context,rows,[],[]);
+  const template = await readFile(resolve(__dirname,'../apps/web/catalog/index.html'),'utf8');
+  let replacement = '/assets/icon-192.png';
+  await context.route(publicOrigin+'/catalog/?*',route => route.fulfill({contentType:'text/html',body:template.replace('</head>',() =>
+    '<script>window.AlchimieSiteSettings=' + JSON.stringify({shared:{'catalogPoster.casaDelBasalto':replacement}}) + '</script></head>')}));
+  const page = await context.newPage();
+  for (const [row,lang,expected] of [[rows[0],'en',replacement],[rows[0],'it',replacement],
+    [rows[1],'it','/assets/resort-stories/cala-di-ginepro-poster.webp']]) {
+    await page.goto(publicOrigin + '/catalog/?resort='+row.id+'&lang='+lang);
+    const film = page.locator('#resort-detail video');
+    await film.waitFor({state:'attached'});
+    assert.equal(await film.getAttribute('poster'),expected);
+    assert.ok(await film.evaluate(async node => { const image = new Image(); image.src = node.poster; await image.decode(); return image.naturalWidth > 0; }));
+  }
+  replacement = '/media/missing-test-poster.webp';
+  await page.goto(publicOrigin+'/catalog/?resort='+rows[0].id+'&lang=en');
+  await page.locator('#resort-detail video[poster="/assets/resort-stories/casa-del-basalto-poster.webp"]').waitFor({state:'attached'});
+});
+
 test('example resorts can be found from home and published individually in the catalogue editor', async t => {
   const engine = process.env.PLAYWRIGHT_BROWSER || 'chromium', channel = process.env.PLAYWRIGHT_CHANNEL;
   const browser = await playwright[engine].launch(channel ? {channel} : {});

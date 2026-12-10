@@ -29,6 +29,11 @@
       previewTitle: 'Modulo senza titolo', previewField: 'Campo', previewOption: 'Opzione', previewMedia: 'Allegato',
     },
   };
+  function formCopy(lang) {
+    const settings = window.AlchimieSiteSettings?.[lang];
+    return Object.fromEntries(Object.entries(language[lang]).map(([key,fallback]) => [key,settings?.['requestForm.'+key] ?? fallback]));
+  }
+  const contactHref = () => 'mailto:' + (window.AlchimieSiteSettings?.shared?.['contact.email'] ?? 'info@alchimiejourney.com');
   // DC may replace a first-paint block when it mounts. Keep its draft in this page only.
   const instances = new Map();
   const pending = new Map();
@@ -169,7 +174,7 @@
     setPreview(doc, lang, {resolveMedia} = {}) {
       this.state?.views.delete(this);
       this.lang = lang === 'it' ? 'it' : 'en';
-      this.copy = language[this.lang];
+      this.copy = formCopy(this.lang);
       this.classList.add('page-request-form');
       this.state = {lang:this.lang, preview:{resolveMedia}, status:'ready', draft:new Map(), views:new Set(),
         definition:{document:previewDocument(doc,this.lang)}};
@@ -192,7 +197,7 @@
       }
       this.state = instances.get(id);
       this.state.views.add(this);
-      this.copy = language[lang];
+      this.copy = formCopy(lang);
       if (this.state.status === 'new') refresh(this.state);
       this.render();
     }
@@ -224,7 +229,7 @@
           retry.addEventListener('click', () => { retry.disabled = true; refresh(state, Boolean(state.message === 'changed')); });
           this.append(retry);
         }
-        if (state.status !== 'accepted') this.append(link(copy.contact, 'mailto:info@alchimiejourney.com'));
+        if (state.status !== 'accepted') this.append(link(copy.contact, contactHref()));
         return;
       }
 
@@ -292,7 +297,7 @@
       const status = element('p', copy[state.message]);
       status.setAttribute('role', 'alert');
       status.tabIndex = -1;
-      if (state.message === 'deliveryErr') status.append(' ', link(copy.contact, 'mailto:info@alchimiejourney.com'));
+      if (state.message === 'deliveryErr') status.append(' ', link(copy.contact, contactHref()));
       const send = button(state.preview ? copy.previewSend : state.sending ? copy.sending : copy.send, 'submit');
       send.disabled = Boolean(state.sending);
       form.append(privacy, status, send);

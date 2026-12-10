@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
+import { siteSettingsIssue } from '../../supabase/functions/_shared/site-settings.mjs';
 import { legalDocumentIssue } from '../../supabase/functions/_shared/legal-content.mjs';
 import { contentDigest } from '../../apps/admin/cms/book-revision.mjs';
 
 const seedFile = new URL('../../supabase/migrations/20261203000006_cms_initial_content.sql', import.meta.url);
 const singletonKinds = ['home', 'offers', 'book'];
-const kinds = new Set([...singletonKinds, 'offer', 'article', 'page', 'page_redirect', 'legal']);
+const kinds = new Set([...singletonKinds, 'offer', 'article', 'page', 'page_redirect', 'legal', 'site_settings']);
 
 export function isPublicKey(key) {
   if (typeof key !== 'string') return false;
@@ -34,6 +35,7 @@ async function snapshot(entries) {
     }
     const { kind, item_key, document } = entry;
     if (singletonKinds.includes(kind) && item_key !== kind) throw new Error('Unexpected CMS page identifier');
+    if (kind === 'site_settings' && (item_key !== 'global' || siteSettingsIssue(document))) throw new Error('Invalid published website settings');
     if (kind === 'legal' && (item_key !== 'legal' || legalDocumentIssue(document))) throw new Error('Invalid published legal content');
     const key = kind + '/' + item_key;
     if (stored.has(key)) throw new Error('Duplicate CMS entry: ' + key);

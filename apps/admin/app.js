@@ -3,6 +3,7 @@ import { offerToSaveLogin } from './auth/password-manager.js';
 import { createCms } from './cms/cms.js';
 import { createVersionView } from './cms/versions.js';
 import { createRequestModules } from './cms/request-modules.js';
+import { createSiteSettingsEditor, loadPreviewSettings } from './cms/site-settings.js';
 import { createLegalEditor } from './cms/legal.js';
 import { createMediaManager } from './cms/media.js';
 import { createCatalogEditor } from './cms/catalogue.js';
@@ -41,7 +42,7 @@ let routeIndex = Number.isInteger(history.state?.adminIndex) ? history.state.adm
 const marketingRoutes = ['campaigns', 'distribution-lists', 'subscribers'];
 const routeTitles = { inbox: 'inbox', catalogue: 'catalogue', cms: 'cms', versions: 'cmsVersions', campaigns: 'mailCampaignHistory',
   'distribution-lists': 'mailLists', subscribers: 'newsletterSubscribers', signatures: 'mailSignatures', courtesy: 'courtesyPage',
-  'request-modules': 'requestModules', 'legal-content': 'legalContent', media: 'media', help: 'panelGuide', 'help-agents': 'agentGuide' };
+  'request-modules': 'requestModules', 'legal-content': 'legalContent', 'site-settings': 'siteSettings', media: 'media', help: 'panelGuide', 'help-agents': 'agentGuide' };
 const locationRoute = () => Object.hasOwn(routeTitles, location.hash.slice(1)) ? location.hash.slice(1) : 'inbox';
 let offset = 0;
 let version = 0;
@@ -72,7 +73,8 @@ const courtesy = createCourtesy(byId('courtesy'), {t,feedback,handleError});
 const requestModules = createRequestModules(byId('request-modules'), { t, language: () => lang, feedback, handleError });
 const media = createMediaManager(byId('media'), { t, language: () => lang, feedback, handleError });
 const legal = createLegalEditor(byId('legal-content'), { t, language: () => lang, feedback, handleError });
-const sectionManagers = {signatures, courtesy, media, 'request-modules': requestModules, 'legal-content': legal};
+const siteSettings = createSiteSettingsEditor(byId('site-settings'), { t, language: () => lang, feedback, handleError });
+const sectionManagers = {'site-settings':siteSettings,signatures, courtesy, media, 'request-modules': requestModules, 'legal-content': legal};
 const inboxEditor = createSubmissionEditor(byId('submission-editor'), {
   t, dateText, feedback, handleError, lock, renderShell: render,
   async returnToInbox(id, notice) {
@@ -381,6 +383,10 @@ async function loadPage(successMessage = '', { firstPage = false } = {}) {
     await marketing.load();
     if (current === version) loading = false;
     return;
+  }
+  if (section === 'cms' || section === 'request-modules') {
+    await loadPreviewSettings();
+    if (current !== version) return;
   }
   if (section === 'cms') {
     if (activeRoute === 'versions') await cmsVersions.load();

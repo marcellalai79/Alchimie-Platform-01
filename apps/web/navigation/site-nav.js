@@ -20,17 +20,19 @@
   lang = lang === 'it' ? 'it' : 'en';
   document.documentElement.lang = lang;
   const italian = lang === 'it';
+  const settings = window.AlchimieSiteSettings;
+  const copy = settings?.[lang] || {};
   const brand = header.querySelector('.site-brand');
-  brand.setAttribute('aria-label', brand.dataset?.menuEn ? 'Alchimie' : italian ? 'Alchimie, pagina iniziale' : 'Alchimie home');
+  brand.setAttribute('aria-label', brand.dataset?.menuEn ? settings?.shared['brand.name'] || 'Alchimie' : copy['nav.homeAccessible'] || (italian ? 'Alchimie, pagina iniziale' : 'Alchimie home'));
   if (header.dataset.section === 'journal') {
     const edition = document.querySelector('.journal-standalone > [lang="' + lang + '"]');
     if (edition?.dataset?.journalTitle) {
-      document.title = edition.dataset.journalTitle + ' · Alchimie';
+      document.title = edition.dataset.journalTitle + ' · ' + (settings?.shared['brand.name'] || 'Alchimie');
       document.querySelector('meta[name="description"]').content = edition.dataset.journalDescription;
     }
   }
-  header.querySelector('.site-links').setAttribute('aria-label', italian ? 'Navigazione principale' : 'Main navigation');
-  header.querySelector('.site-languages').setAttribute('aria-label', italian ? 'Lingua' : 'Language');
+  header.querySelector('.site-links').setAttribute('aria-label', copy['nav.main'] || (italian ? 'Navigazione principale' : 'Main navigation'));
+  header.querySelector('.site-languages').setAttribute('aria-label', copy['nav.languages'] || (italian ? 'Lingua' : 'Language'));
   for (const link of header.querySelectorAll('[data-site-link]')) {
     const target = new URL(link.href);
     target.searchParams.set('lang', lang);

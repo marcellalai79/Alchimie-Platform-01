@@ -4,6 +4,7 @@ import { html } from '../../../scripts/hosting/cms-pages.mjs';
 import { renderPageContent, safePageImage, validModuleKey } from '../../../supabase/functions/_shared/page-blocks.mjs';
 import { safeRichHref } from '../../../supabase/functions/_shared/rich-text.mjs';
 import { availableAction, linkAvailable, publishedTargets, sectionOf } from '../../../scripts/hosting/public-sections.mjs';
+import { resolveSiteSettings } from '../../../supabase/functions/_shared/site-settings.mjs';
 
 const languages = ['en', 'it'];
 const required = {
@@ -42,6 +43,7 @@ function validatePage(doc) {
 
 export async function buildEditorialPages(directory, entries) {
   const available = publishedTargets(entries);
+  const settings = resolveSiteSettings(entries.find(entry => entry.kind === 'site_settings')?.document);
   const pages = entries.filter(row => row.kind === 'page');
   const slugs = new Set();
   for (const { document } of pages) {
@@ -56,14 +58,14 @@ export async function buildEditorialPages(directory, entries) {
 <html lang="${lang}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${html(document[lang].title)} · Alchimie</title>
+<title>${html(document[lang].title)} · ${html(settings.shared['brand.name'])}</title>
 <meta name="description" content="${html(document[lang].description)}">
 ${alternates}
 <link rel="stylesheet" href="/page-blocks.css">
-<link rel="icon" href="/assets/icon-192.png">
+<link rel="icon" href="${html(settings.shared['brand.favicon'])}">
 </head><body class="editorial-page">
 <!-- alchimie-site-nav:page -->
-<main>${renderPageContent(document, lang, { allowLink:href => linkAvailable(href, available, targetPath), fallbackAction:availableAction(available,lang) })}</main>
+<main>${renderPageContent(document, lang, { allowLink:href => linkAvailable(href, available, targetPath), fallbackAction:availableAction(available,lang,settings) })}</main>
 </body></html>\n`;
       await mkdir(target, { recursive:true });
       await writeFile(join(target, 'index.html'), markup);
@@ -82,8 +84,8 @@ ${alternates}
       if (available[sectionOf(saved)] === false) continue;
       const target = join(directory, 'p', lang, document.slug);
       const escaped = html(saved);
-      const label = lang === 'en' ? 'Continue to the new page' : 'Continua alla nuova pagina';
-      const markup = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://alchimiejourney.com${escaped}"><noscript><meta http-equiv="refresh" content="0;url=${escaped}"></noscript><title>${label} · Alchimie</title></head><body data-destination="${escaped}"><main><a href="${escaped}">${label}</a></main><script src="/legacy-route.js"></script></body></html>\n`;
+      const label = html(settings[lang]['editorial.redirect']);
+      const markup = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://alchimiejourney.com${escaped}"><noscript><meta http-equiv="refresh" content="0;url=${escaped}"></noscript><title>${label} · ${html(settings.shared['brand.name'])}</title></head><body data-destination="${escaped}"><main><a href="${escaped}">${label}</a></main><script src="/legacy-route.js"></script></body></html>\n`;
       await mkdir(target, {recursive:true});
       await writeFile(join(target, 'index.html'), markup);
     }

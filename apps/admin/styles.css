@@ -523,7 +523,11 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
   #cms .page-grid-row > .page-entry[data-new-row] { grid-column: 1 / span var(--cms-block-span); }
 }
 
-#legal-content { max-width: 68rem; }
+#legal-content, #site-settings { max-width: 68rem; }
+#site-settings > label { max-width: 32rem; margin-block: 1rem; }
+.site-setting { display: grid; justify-items: start; gap: .25rem; }
+.site-setting > label, .site-setting > details { width: 100%; }
+.site-setting > button:disabled { display: none; }
 #legal-content > .languages { margin-block: 1rem .5rem; }
 .legal-edit-sections { display: flex; flex-wrap: wrap; gap: .15rem .65rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
 .legal-edit-sections .quiet { font-weight: 500; text-align: start; }

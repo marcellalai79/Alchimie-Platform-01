@@ -102,7 +102,11 @@ test('public and preview forms reject the same incomplete email and retain the o
     return route.fulfill({status:404});
   });
   await page.goto(origin);
-  await page.evaluate(() => { window.AlchimieConfig = {supabaseUrl:location.origin,supabaseKey:'test'}; });
+  await page.evaluate(() => {
+    window.AlchimieConfig = {supabaseUrl:location.origin,supabaseKey:'test'};
+    window.AlchimieSiteSettings = {en:{'requestForm.emailErr':'Check your address','requestForm.send':'Send my form'},
+      it:{'requestForm.emailErr':'Controlla il tuo indirizzo','requestForm.privacy':'La tua privacy'}};
+  });
   const publicBuild = path.resolve(__dirname,'../dist/hosting');
   await page.addScriptTag({path:path.join(publicBuild,'alchimie-submissions.js')});
   await page.addScriptTag({path:path.join(publicBuild,'request-modules.js')});
@@ -115,6 +119,8 @@ test('public and preview forms reject the same incomplete email and retain the o
   },{moduleKey,definition});
   for (const lang of ['it','en']) {
     const host = page.locator('alchimie-request-form[lang='+lang+']');
+    if (lang === 'en') await host.getByRole('button',{name:'Send my form'}).waitFor();
+    else await host.getByRole('link',{name:'La tua privacy'}).waitFor();
     const email = host.locator('[name=email]');
     await email.fill('persona@host');
     await host.locator('[name=name]').fill('Example visitor');
@@ -123,7 +129,7 @@ test('public and preview forms reject the same incomplete email and retain the o
     assert.ok(await host.locator('form').isVisible());
     assert.equal(await email.getAttribute('aria-invalid'),'true');
     assert.equal(await email.evaluate(node => node === document.activeElement),true);
-    assert.equal(await host.getByRole('alert').innerText(),lang === 'it' ? 'Inserisci un indirizzo email valido.' : 'Enter a valid email address.');
+    assert.equal(await host.getByRole('alert').innerText(),lang === 'it' ? 'Controlla il tuo indirizzo' : 'Check your address');
     assert.equal(await host.locator('[name=name]').inputValue(),'Example visitor');
     assert.ok(await host.locator('[name=consent]').isChecked());
     assert.deepEqual(writes,[]);
@@ -213,7 +219,7 @@ test('simulate saved and unsaved module drafts in both languages and inside a CM
   await withinPage.getByRole('heading',{name:definition.it.title,exact:true}).waitFor();
   await simulate(withinPage,'it');
 
-  const permitted = new Set(['admin_is_authorized','admin_list_request_modules','admin_courtesy_templates','admin_list_cms_items','admin_cms_release_status']);
+  const permitted = new Set(['admin_is_authorized','admin_site_settings','admin_list_request_modules','admin_courtesy_templates','admin_list_cms_items','admin_cms_release_status']);
   assert.deepEqual(calls.filter(call=>!permitted.has(call)),[]);
   assert.deepEqual(errors,[]);
 });

@@ -72,7 +72,7 @@ test('Home opens the bilingual copy with its blocks, including fields missing fr
   for (const [label,keys] of [
     ['Piè di pagina e newsletter',['footerLine','letterLabel','letterBody','letterCta','letterDone','explore','footerCopy']],
     ['Testi condivisi dei moduli',['fieldEmail','emailErr','sending','deliveryErr']],
-    ['Navigazione e altre etichette',['tagline','navJournal','navCatalog','bookNav']]
+    ['Navigazione e altre etichette',['navJournal','navCatalog','bookNav']]
   ]) {
     const group = page.getByRole('group',{name:label,exact:true});
     for (const key of keys) {
@@ -81,6 +81,7 @@ test('Home opens the bilingual copy with its blocks, including fields missing fr
       assert.ok(await group.locator(selector).isVisible(),key);
     }
   }
+  assert.equal(await page.locator('#cms [data-field-help=tagline]').count(),0);
   await hero.locator('[name=featuredLabel]').fill('Seasonal picks');
   const publish = page.waitForRequest('**/rpc/admin_set_cms_block_publication');
   await hero.locator('[data-action=publishBlock]').click();

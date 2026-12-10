@@ -64,3 +64,20 @@ test('an empty published Journal produces no article files', async t => {
   await buildJournal(dir, []);
   assert.deepEqual(await readdir(dir), []);
 });
+
+test('articles publish the configured bilingual closing link and brand, with a working alternative after withdrawal', async t => {
+  const { buildJournal } = await import('../apps/web/journal/render.mjs');
+  const dir = await destination(t);
+  const item = article('practice');
+  const settings = {kind:'site_settings',document:{en:{'editorial.backJournal':'Read & explore'},it:{'editorial.backJournal':'Sfoglia il Journal',
+    'editorial.contact':'Contatta la redazione'},shared:{'brand.name':'Terra & Cuore','contact.email':'editor@example.org','brand.favicon':'/media/brand.png'}}};
+  await buildJournal(dir,[item,settings]);
+  const page = lang => readFile(join(dir,item.document[lang].path,'index.html'),'utf8');
+  assert.match(await page('en'), /href="\/journal\/\?lang=en">Read &amp; explore<\/a>/);
+  assert.match(await page('it'), /href="\/journal\/\?lang=it">Sfoglia il Journal<\/a>/);
+  assert.match(await page('it'), /<title>Place &amp; practice · Terra &amp; Cuore<\/title>/);
+  assert.match(await page('it'), /rel="icon" href="\/media\/brand.png"/);
+  await buildJournal(dir,[item,settings,{kind:'home',document:{homeWithdrawn:true,journalWithdrawn:true}},
+    ...['offers','book'].map(kind => ({kind,document:{withdrawn:true}}))]);
+  assert.match(await page('it'), /href="mailto:editor@example.org">Contatta la redazione<\/a>/);
+});

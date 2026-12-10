@@ -40,7 +40,7 @@ export function templatePreview({ kind, draft, lang, records, name, editor, devi
   const offersPage = records.find(row => row.kind === 'offers')?.published;
   const offersAvailable = publishedLayout(offersPage, 'offers');
   const showOffers = kind !== 'home' || (offersAvailable && hasNativeSection(offersPage, 'offers', 'listing'));
-  const options = {offers:showOffers ? published('offer') : [], offersAvailable, articles:published('article'), imageUrl:path => coverSources(path)[0]};
+  const options = {siteSettings:window.AlchimieSiteSettings, offers:showOffers ? published('offer') : [], offersAvailable, articles:published('article'), imageUrl:path => coverSources(path)[0]};
   screen.lang = lang;
   screen.innerHTML = renderTemplateGrid(draft,kind,block => block.type === 'section'
     ? renderNativeSection(kind,block.id,draft,lang,options) : renderTemplateBlock(block,lang,{imageUrl:editor.imageUrl,preview:true,layout:kind}));

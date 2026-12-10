@@ -1,4 +1,5 @@
 import { hasNativeSection, renderTemplateGrid, renderTemplateBlock } from '../template-sections.mjs';
+import { publishedBookUrl } from '../site-settings-offers.mjs';
 import { publishedLayout } from './block-state.mjs';
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
@@ -23,7 +24,7 @@ export function createBookPreview({ name, lang, draft, localUrl, records, device
   const actions = el('div', undefined, 'book-actions');
   const availability = el('div', undefined, 'cms-prose');
   const buy = el('a', undefined, 'brand-button'), retreat = el('a', undefined, 'brand-link');
-  const amazon = window.AlchimieConfig?.bookAmazonUrl;
+  const amazon = publishedBookUrl(window.AlchimieSiteOverrides, window.AlchimieSiteSettings, window.AlchimieConfig?.bookAmazonUrl);
   if (amazon) buy.href = amazon;
   retreat.href = 'https://alchimiejourney.com/offers/?lang=' + lang + '#earth-to-heart';
   for (const link of [buy, retreat]) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }

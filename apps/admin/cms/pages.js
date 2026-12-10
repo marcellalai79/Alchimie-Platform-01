@@ -849,7 +849,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const toggles = el('div', undefined, 'languages book-devices');
     toggles.setAttribute('role','group'); toggles.setAttribute('aria-label', displayName('bookPreview'));
     const canvas = el('div', undefined, 'book-screen');
-    canvas.innerHTML = renderPageContent(doc(), lang, { preview:true, imageUrl:(path, block) => coverSources(path, uploads.get(block.id)?.url)[0] });
+    canvas.innerHTML = renderPageContent(doc(), lang, { preview:true, siteSettings:window.AlchimieSiteSettings,
+      imageUrl:(path, block) => coverSources(path, uploads.get(block.id)?.url)[0] });
     const byId = new Map(doc().blocks.map(block => [block.id,block]));
     for (const img of canvas.querySelectorAll('img')) {
       const block = byId.get(img.closest('[data-block-id]').dataset.blockId);

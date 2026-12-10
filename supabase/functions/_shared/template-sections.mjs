@@ -2,6 +2,7 @@ import { plainText, richHtml } from './rich-text.mjs';
 import { renderBlockGrid, renderPageBlock } from './page-blocks.mjs';
 import { renderJournalClosing } from './journal-closing.mjs';
 import { orderedBlocks } from './block-tree.mjs';
+import { resolveSiteSettings } from './site-settings.mjs';
 
 // Fields continue to live in their original EN/IT documents. A missing block
 // list represents the edition's original layout, independently for each draft.
@@ -70,6 +71,7 @@ const escape = text => String(text ?? '').replace(/[&<>"']/g, c => entities[c]);
 const plain = text => escape(plainText(text || '', {media:false}));
 const prose = value => '<div class="cms-prose">' + richHtml(value || '', {media:false}) + '</div>';
 const link = (href, label) => '<a class="brand-link" href="' + escape(href) + '">' + plain(label) + '</a>';
+const defaultSiteSettings = resolveSiteSettings();
 
 export function renderTemplateBlock(block, lang, options) {
   const content = renderPageBlock(block, lang, options);
@@ -78,7 +80,7 @@ export function renderTemplateBlock(block, lang, options) {
 
 // Also used by the CMS draft preview. It receives the related published offers
 // and articles so their stable identifiers, titles and available actions agree.
-export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAvailable = true, articles = [], imageUrl = url => url, journalAction } = {}) {
+export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAvailable = true, articles = [], imageUrl = url => url, journalAction, siteSettings = defaultSiteSettings } = {}) {
   const t = doc[lang] || {};
   const url = '/offers/?lang=' + lang;
   const figure = (path, alt, lazy = true) => {
@@ -88,7 +90,7 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
   if (kind === 'home') {
     if (id === 'hero') {
       const featured = offers.slice(0, 2).map(({item_key, document}) =>
-        link(url + '#' + item_key, document[lang].title)).join(' ');
+        '<p>' + plain(document[lang].homeSub) + ' ' + link(url + '#' + item_key, document[lang].title) + '</p>').join('');
       return '<header class="template-note">' + figure(doc.image, '') + '<p>' + plain(t.worldwide) + ' ' + plain(t.established) + '</p><h1>' +
         plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) +
         (offersAvailable ? link(url,t.ctaOffers) : '') + ' ' + link('/journal/?lang='+lang,t.ctaJournal) +
@@ -97,9 +99,9 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
     if (id === 'founder') return '<section class="template-note"><h2>' + plain(t.founderTitle) + '</h2>' + prose(t.founderBody) + link('/book/?lang='+lang,t.bookLink) + '</section>';
     if (id === 'conversation') return '<section class="template-note"><h2>' + plain(t.consultTitle || 'The Conversation') + '</h2>' + prose(t.consultSummary) + '</section>';
     if (id === 'offers' && offers.length) return '<section class="template-note"><h2>' + plain((t.offeringsTitleA || '') + (t.offeringsTitleB || '')) + '</h2>' + prose(t.offeringsDek) +
-      offers.map(({item_key,document:o}) => '<article><h3>' + link(url+'#'+item_key,o[lang].title) + '</h3>' + prose(o[lang].homeDesc) +
+      offers.map(({item_key,document:o}) => '<article>' + figure(o.image,o[lang].title) + '<p>' + plain(o[lang].homeSub) + '</p><h3>' + link(url+'#'+item_key,o[lang].title) + '</h3>' + prose(o[lang].homeDesc) +
         (o[lang].homePrice ? '<p>' + plain(o[lang].homePrice) + '</p>' : '') +
-        (o.booking ? link(url+'&enquire=1#'+item_key,t.requestPlace) : '') + ' ' + (o.waitlist ? link(url+'&waitlist=1#'+item_key,t.joinWaitlist) : '') + '</article>').join('') + '</section>';
+        link(url+'#'+item_key,t.offerDetails) + ' ' + (o.booking ? link(url+'&enquire=1#'+item_key,t.requestPlace) : '') + ' ' + (o.waitlist ? link(url+'&waitlist=1#'+item_key,t.joinWaitlist) : '') + '</article>').join('') + '</section>';
   }
   if (id === 'stories' && kind === 'journal' || id === 'journal' && kind === 'home') {
     const heading = kind === 'journal' ? 'h1' : 'h2';
@@ -108,12 +110,14 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
   }
   if (kind === 'offers') {
     if (id === 'intro') return '<header class="offers-intro"><h1>'+plain((t.titleA || '')+(t.titleB || ''))+'</h1>'+prose(t.dek)+'</header>';
+    if (id === 'listing' && !offers.length) return '<p class="offers-empty">' + escape(siteSettings[lang]['offers.empty']) + '</p>';
     if (id === 'listing') return '<div class="offers-grid">' + offers.map(({item_key,document:o}) => {
       const copy = o[lang];
       const facts = (copy.facts || []).map(([label,value]) => '<dt>' + plain(label) + '</dt><dd>' + plain(value) + '</dd>').join('');
       const subtitle = copy.sub ? '<p class="offer-format">' + plain(copy.sub) + '</p>' : '';
-      return '<article><h2>' + link(url+'#'+item_key,copy.title) + '</h2>' + subtitle + prose(copy.lede) +
-        '<details><summary>' + (lang === 'it' ? 'Dettagli dell’offerta' : 'Offer details') + '</summary>' + prose(copy.desc) +
+      return '<article>' + figure(o.image,'') + '<h2>' + link(url+'#'+item_key,copy.title) + '</h2>' + subtitle + prose(copy.lede) +
+        (o.booking ? link(url+'&enquire=1#'+item_key,t.enquire) : '') + ' ' + (o.waitlist ? link(url+'&waitlist=1#'+item_key,t.waitlist) : '') +
+        '<details><summary>' + escape(siteSettings[lang]['offers.detailsSummary']) + '</summary>' + prose(copy.desc) +
         (facts ? '<dl>' + facts + '</dl>' : '') + '</details></article>';
     }).join('') + '</div>';
     if (id === 'founder') return '<section class="template-founder">' + figure(doc.founderImage,'') + '<div><p>' + plain(t.founderLabel) + '</p><blockquote>' + prose(t.quote) + '</blockquote><p>' + plain(t.quoteAttr) + '</p>' + prose(t.founderBody) + '<nav>' + link('/book/?lang='+lang,t.bookLink) + link('/?lang='+lang+'#conversation',t.consultLink) + '</nav></div></section>';
@@ -129,7 +133,7 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
     if (id === 'opening') return prose(t.opening);
     if (id === 'sections') return (t.sections || []).map(([title,body]) => '<section><h2>'+plain(title)+'</h2>'+prose(body)+'</section>').join('');
     if (id === 'closing') {
-      const action = journalAction || { href:'/journal/?lang='+lang, label:lang === 'it' ? 'Torna al Journal' : 'Back to the Journal' };
+      const action = journalAction || {href:'/journal/?lang='+lang, label:siteSettings[lang]['editorial.backJournal']};
       return '<footer><div class="cms-prose">'+renderJournalClosing(t.closing || '')+'</div><a href="'+escape(action.href)+'">'+escape(action.label)+'</a></footer>';
     }
   }

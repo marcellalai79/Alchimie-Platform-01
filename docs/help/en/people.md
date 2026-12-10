@@ -85,6 +85,19 @@ Try the layout in a campaign draft. The same editor is available for individual 
 4. Choose **Preview** and compare the desktop and phone layouts. Check that the invitation is readable and the photograph is in its intended column. To give the text more room, return to **Design**, select **Column row · 6 + 6** under **Current block**, choose **8 + 4**, and select **Apply to selected row**. **Undo** restores the previous layout.
 5. Choose **Save draft**. To continue later, expand the saved draft in campaign history and choose **Edit email**. For a live send, follow the steps under **Prepare and send a campaign**.
 
+## Where to edit the public website
+
+- **Home cover, founder’s note, featured offers, The Conversation, Journal highlights and newsletter**. **Content → Home page**. Open the corresponding block. Footer and shared form labels are under **Page content**.
+- **Offers introduction, founder section, reservation dialog, waiting list and newsletter**. **Content → Offers page**. Open a block or the language fields below the composition. Open the individual offer for its photos, descriptions, facts, dates and booking options.
+- **Book cover, title, author, purchase button and availability**. **Content → Book page**. Set the official Amazon product link under **Website settings → Brand and contact**. Clearing the link there closes purchases.
+- **Journal index, articles and custom pages**. **Content → Journal** or the relevant page. Edit each article or page for its title, text, photo and content blocks.
+- **Places and examples in the catalogue**. **Catalogue** for each entry, photo, property link and founder’s note. Use the catalogue introduction editor for the examples section. **Website settings → Catalogue** contains shared titles, disclosure, links and status messages. In **Catalogue film posters**, you can change the cover image for each of the twelve original films.
+- **Forms embedded in editorial pages**. **Request forms** for the individual form’s fields, choices, attachments and availability. **Website settings** holds shared field labels, messages and contact email.
+- **Header navigation, logos, favicon, app identity, contact email, standard editorial links and maintenance notice**. **Editorial CMS → Website settings**. For the order and nesting of menu entries use **Position in the site** on the relevant page.
+- **Legal pages, legal footer links and cookie preferences**. **Legal texts and cookies**. Edit each language and publish both together.
+
+In [Website settings](https://back.alchimiejourney.com/#site-settings), choose a section and language. Images, email and the Amazon link are shared by both languages. **Use default** restores a field’s original value. **Save draft** keeps the changes in the panel. **Publish site settings** sends them to the website with the next delivery.
+
 ## Find a page or a block
 
 1. Open [Content](https://back.alchimiejourney.com/#cms) under **Editorial CMS**. Select the triangle ▸ to the left of a page to see its children. For example, expand **Journal** to see its articles and the blocks on its landing page.
