@@ -1,4 +1,17 @@
 begin;
+-- CI runs plain PostgreSQL. Hosted API sessions use pg-safeupdate and reject
+-- an UPDATE without a WHERE clause even inside a SECURITY DEFINER trigger.
+do $$
+begin
+  if exists (
+    select from pg_proc p cross join lateral regexp_split_to_table(p.prosrc, ';') as s(statement)
+    where p.oid in ('alchimie_private.request_cms_release()'::regprocedure,
+                    'alchimie_private.begin_cms_build(text)'::regprocedure)
+      and s.statement ~* '\mupdate\s+alchimie_private\.cms_release\M'
+      and s.statement !~* '\mwhere\M'
+  ) then raise exception 'Unqualified release queue UPDATE would fail for API clients'; end if;
+end;
+$$;
 create schema if not exists net;
 -- CI runs isolated PostgreSQL. Record HTTP requests locally inside this rollback.
 create table net.cms_test_requests (body jsonb not null);

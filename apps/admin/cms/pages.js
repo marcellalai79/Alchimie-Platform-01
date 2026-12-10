@@ -634,11 +634,12 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         if (!entry.isConnected) return;
         if (detail.open) {
           active.add(block.id);
+          // A language switch rebuilds the open details. Mount its editors after
+          // attachment so nested details participate in layout and accessibility.
           mount();
           fitFields(document.activeElement === summary ? summary : null);
         } else active.delete(block.id);
       });
-      if (detail.open) mount();
       detail.append(summary, expand, area, dialog);
       const insert = actionButton(t('pageInsert'), 'insert', () => {
         const siblings = siblingsOf(block);

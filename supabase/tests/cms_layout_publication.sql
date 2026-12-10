@@ -59,6 +59,46 @@ end;
 $$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('alchimie.admin'))::text,true);
 
+-- A native section can be published from a saved legacy draft that omits its
+-- default block list. Unrelated draft edits must stay private in both locales.
+savepoint implicit_native_blocks;
+do $$
+declare scenario record; item jsonb; draft jsonb; expected jsonb; lang text;
+begin
+  for scenario in select * from (values
+    ('home','conversation','consultSummary','heroDek'),
+    ('offers','founder','consultLink','dek')
+  ) s(kind,block_id,price_field,other_field) loop
+    item := public.admin_cms_versions(scenario.kind,scenario.kind);
+    draft := item->'draft';
+    expected := item->'published';
+    if draft ? 'blocks' or expected ? 'blocks' then raise exception 'Expected a legacy % layout',scenario.kind; end if;
+    foreach lang in array array['en','it'] loop
+      -- The first Home publication materializes Journal's legacy public labels.
+      if scenario.kind='home' then
+        expected := jsonb_set(expected,array[lang,'journalTitle'],expected#>array[lang,'navJournal']);
+        expected := jsonb_set(expected,array[lang,'journalDescription'],expected#>array[lang,'journalMeta']);
+      end if;
+      draft := jsonb_set(draft,array[lang,scenario.price_field],
+        to_jsonb(replace(draft#>>array[lang,scenario.price_field],'90','89')));
+      if draft#>array[lang,scenario.price_field] is not distinct from expected#>array[lang,scenario.price_field] then
+        raise exception 'Missing seed price in % %',scenario.kind,lang;
+      end if;
+      expected := jsonb_set(expected,array[lang,scenario.price_field],draft#>array[lang,scenario.price_field]);
+      draft := jsonb_set(draft,array[lang,scenario.other_field],to_jsonb('Private edit ' || lang));
+    end loop;
+    item := public.admin_save_cms_item(scenario.kind,scenario.kind,(item->>'revision')::int,draft,'draft');
+    item := public.admin_set_cms_block_publication(scenario.kind,scenario.kind,(item->>'revision')::int,
+      item->'draft','blocks',scenario.block_id,'publish');
+    if item->'draft' is distinct from draft or item->'published' is distinct from expected
+      or pg_temp.snapshot(scenario.kind) is distinct from expected then
+      raise exception 'Publishing implicit %.% changed another field',scenario.kind,scenario.block_id;
+    end if;
+  end loop;
+end;
+$$;
+rollback to implicit_native_blocks;
+
 savepoint hidden_section_copy;
 do $$
 declare
