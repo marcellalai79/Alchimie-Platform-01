@@ -3,6 +3,101 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { openCms } = require('./cms-browser-fixture.cjs');
 
+test('block search reveals nested matches and returns to the same result and browsing state', async t => {
+  const page = await openCms(t, entries => entries.push({
+    kind:'page', item_key:'garden', document:{
+      slug:'garden', treeParent:'home', en:{title:'Garden'}, it:{title:'Giardino'},
+      blocks:[
+        {id:'introduction',type:'text',en:{body:'In the garden'},it:{body:'Nel giardino'}},
+        {id:'quiet-corner',parentId:'introduction',type:'quote',en:{body:'Quiet moment',attribution:'A long summer morning in the garden, with the scent of herbs carried by a sea breeze after the summer solstice.'},it:{body:'Una pausa di serenità'}},
+        {id:'walk',type:'button',en:{label:'Take a walk',href:'/offers/'},it:{label:'Cammina',href:'/offers/'}}
+      ]
+    }
+  }));
+  const cms = page.locator('#cms');
+  const search = cms.getByRole('searchbox',{name:'Cerca pagine e blocchi'});
+  const type = cms.getByRole('combobox',{name:'Tipo di blocco'});
+  const list = cms.getByRole('list',{name:'Contenuti del sito', exact:true});
+  const result = list.getByRole('button',{name:'Modifica · Una pausa di serenità',exact:true});
+  const status = cms.locator('.cms-tree-result-status');
+  await search.waitFor();
+  assert.equal(await list.getByRole('button',{name:'Pagina iniziale',exact:true}).getAttribute('aria-expanded'),'false');
+  assert.equal(await result.count(),0);
+  assert.equal(await type.locator('option[value=image]').count(),0);
+  assert.equal(await type.locator('option[value=""]').innerText(),'Tutti i tipi');
+  await type.selectOption({label:'Citazione'});
+  assert.equal(await status.textContent(),'1 risultato');
+  assert.ok(await result.isVisible());
+  assert.ok(await list.getByText('3 blocchi',{exact:true}).isVisible());
+  assert.equal(await list.locator('[data-edit-block=walk]').count(),0);
+  await search.fill('Garden');
+  assert.ok(await result.isVisible());
+  await type.selectOption({label:'Pulsante'});
+  await list.getByRole('button',{name:'Modifica · Cammina',exact:true}).waitFor();
+  assert.equal(await result.count(),0);
+  await type.selectOption('');
+  for (const words of ['SERENITA','summer solstice','garden citazione','giardino citazione']) {
+    await search.fill(words);
+    await result.waitFor();
+    assert.equal(await status.textContent(),'1 risultato');
+    assert.ok(await list.getByRole('button',{name:'Modifica · Giardino',exact:true}).isVisible());
+    assert.ok(await list.getByRole('button',{name:'Modifica · Nel giardino',exact:true}).isVisible());
+    assert.equal(await list.locator('[data-edit-block=walk]').count(),0);
+    assert.equal(await list.locator('[data-tree-item=book]').count(),0);
+  }
+  await type.selectOption('quote');
+  await result.focus();
+  await page.keyboard.press('Enter');
+  const block = cms.locator('.page-entry[data-block-id=quiet-corner]');
+  await block.locator('details[open] > summary').first().waitFor();
+  assert.ok(await block.locator('summary').first().evaluate(node => node === document.activeElement));
+  await cms.getByRole('button',{name:'Torna ai contenuti',exact:true}).click();
+  assert.equal(await search.inputValue(),'giardino citazione');
+  assert.equal(await type.inputValue(),'quote');
+  assert.ok(await result.evaluate(node => node === document.activeElement));
+  await search.fill('risultato-inesistente');
+  assert.equal(await list.getByRole('listitem').count(),0);
+  assert.match(await status.textContent(),/Nessun risultato/);
+  await cms.getByRole('button',{name:'Cancella filtri'}).click();
+  assert.equal(await type.inputValue(),'');
+  assert.ok(await search.evaluate(node => node === document.activeElement));
+  assert.equal(await list.getByRole('button',{name:'Pagina iniziale',exact:true}).getAttribute('aria-expanded'),'false');
+  assert.equal(await list.getByRole('button',{name:'Pagina delle proposte',exact:true}).getAttribute('aria-expanded'),'true');
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  const english = cms.getByRole('searchbox',{name:'Search pages and blocks'});
+  await english.fill('quote');
+  assert.equal(await list.count(),0);
+  assert.ok(await cms.getByRole('button',{name:'Edit · Quiet moment',exact:true}).isVisible());
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  await english.press('Escape');
+  assert.equal(await english.inputValue(),'');
+});
+
+test('block search opens the recoverable copy and preserves a concurrent server revision', async t => {
+  const document = {slug:'saved-page',en:{title:'Saved page'},it:{title:'Pagina salvata'},blocks:[]};
+  const page = await openCms(t, entries => entries.push({kind:'page',item_key:'saved-page',document}));
+  const cms = page.locator('#cms');
+  await cms.getByRole('searchbox').waitFor();
+  await page.evaluate(draft => {
+    const key = 'alchimie-admin-session:' + location.origin;
+    const session = JSON.parse(sessionStorage.getItem(key));
+    const user = 'fixture-editor';
+    session.access = 'test.' + btoa(JSON.stringify({sub:user})) + '.test';
+    sessionStorage.setItem(key,JSON.stringify(session));
+    draft.it.title = 'Giardino locale';
+    draft.blocks.push({id:'local-quote',type:'quote',en:{body:'Local lines'},it:{body:'Versi locali'}});
+    sessionStorage.setItem('alchimie-cms-draft:' + location.origin + ':' + user + ':page:saved-page',
+      JSON.stringify({kind:'page',item_key:'saved-page',revision:0,draft}));
+  },document);
+  await page.reload();
+  await cms.getByRole('searchbox').fill('local lines');
+  assert.ok(await cms.getByRole('button',{name:'Modifica · Giardino locale',exact:true}).isVisible());
+  await cms.getByRole('button',{name:'Modifica · Versi locali',exact:true}).click();
+  await cms.locator('[data-block-id=local-quote] details[open]').first().waitFor();
+  assert.equal(await cms.locator('[name=title]').inputValue(),'Giardino locale');
+  assert.ok(await cms.locator('[data-draft-resolve]').isVisible());
+});
+
 test('page details precede content and the menu checkbox aligns with its interactive label', async t => {
   const page = await openCms(t);
   await page.locator('#cms [data-new-page]').click();

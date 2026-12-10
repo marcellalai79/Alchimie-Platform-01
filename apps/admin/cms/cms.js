@@ -53,6 +53,7 @@ function group(legend, className = 'copy-group') {
 export function createCms(root, { t, language, feedback, handleError, lock }) {
   let records = [];
   const expanded = new Set(['offers','journal']);
+  const treeFilters = {query:'',type:''};
   let editing = null;
   let contentLang = 'en';
   let dirty = false;
@@ -72,6 +73,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   let trash = false;
   let device = 'iphone';
   let lastFocus = null;
+  let lastBlockFocus = null;
   let writer, store, draftState = '';
   const name = key => fieldName(key, language());
   const canLeave = () => !dirty || window.confirm(t(writer?.recoverable ? 'confirmLeaveDraft' : 'confirmDiscard'));
@@ -87,6 +89,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     bookPreview = null;
     publication.stop();
     lastFocus = null;
+    lastBlockFocus = null;
+    treeFilters.query = treeFilters.type = '';
     loadId++;
     root.replaceChildren();
   }
@@ -145,6 +149,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     clearUploads();
     device = 'iphone';
     lastFocus = contentId(row, kind);
+    lastBlockFocus = null;
     feedback();
     render(true);
   }
@@ -172,10 +177,12 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       expanded.add(node.id);
       return true;
     }
-    cmsTree(records).some(reveal);
+    if (!treeFilters.query.trim() && !treeFilters.type) cmsTree(records).some(reveal);
     render();
+    const previousBlock = [...root.querySelectorAll('[data-edit-block]')].find(node =>
+      node.dataset.blockOwner === lastFocus && node.dataset.editBlock === lastBlockFocus);
     const previous = [...root.querySelectorAll('[data-tree-item]')].find(node => node.dataset.treeItem === lastFocus);
-    (previous || root.querySelector('h1')).focus();
+    (previousBlock || previous || root.querySelector('[aria-controls=cms-content-results]') || root.querySelector('h1')).focus();
   }
 
   function status(row, kind) {
@@ -200,17 +207,22 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return t(canonicalJson(draft) === canonicalJson(published) ? 'published' : 'changedDraft');
   }
 
-  function contentRow(row, kind, recoverable) {
+  function contentRow(row, kind, recoverable, source = row, blockCount) {
     const item = el('article', undefined, 'record place-record');
     const copy = el('div');
     const heading = kind === 'journal' ? t('journal') : title(row);
     copy.append(el('h2', heading));
-    if (kind === 'book' && !row.published?.withdrawn) copy.append(publication.view(row, language(), language()));
-    else copy.append(el('p', [t(kind === 'journal' ? 'journalIndex' : kind), status(row, kind)].join(' · '), 'meta'));
+    const meta = kind === 'book' && !row.published?.withdrawn ? publication.view(row,language(),language()) :
+      el('p',[t(kind === 'journal' ? 'journalIndex' : kind),status(row,kind)].join(' · '),'meta');
+    if (blockCount !== undefined) {
+      const unit = language() === 'it' ? (blockCount === 1 ? 'blocco' : 'blocchi') : (blockCount === 1 ? 'block' : 'blocks');
+      meta.append(' · ',el('span',blockCount + ' ' + unit,'cms-tree-block-count'));
+    }
+    copy.append(meta);
     if (recoverable) copy.append(el('span', t('draftRecoverable'), 'hint'));
     const label = t(row.archived ? 'restorePage' : 'edit');
     const edit = actionButton(row.archived ? 'restore' : 'edit', label, () => {
-      open(row, kind);
+      open(source, kind);
       if (row.archived) void save('restore');
     });
     if (row.archived) edit.dataset.action = 'restore';
@@ -257,10 +269,21 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     if (loaded && trash) {
       for (const row of visible) rows.append(contentRow(row,row.kind,false));
     } else if (loaded && visible.length) {
-      rows.append(contentTreeList({rows:visible, lang:language(), t, title, expanded,
-        contentRow:(row,kind) => contentRow(row,kind,local.some(entry => entry.kind === row.kind && entry.item_key === row.item_key)),
+      const sourceRows = new Map();
+      const treeRows = visible.map(row => {
+        const recovery = local.find(entry => entry.kind === row.kind && entry.item_key === row.item_key);
+        if (!recovery) return row;
+        // Index what the editor will restore, but let its writer compare the local and server editions.
+        const display = {...row, draft:recovery.draft};
+        sourceRows.set(display,row);
+        return display;
+      });
+      rows.append(contentTreeList({rows:treeRows, lang:language(), t, title, expanded,
+        filters:treeFilters,
+        contentRow:(row,kind,count) => contentRow(row,kind,sourceRows.has(row),sourceRows.get(row),count),
         openBlock(row,kind,id) {
-          open(row,kind);
+          open(sourceRows.get(row) || row,kind);
+          lastBlockFocus = id;
           // Let the new form's field-help observer finish before opening and focusing its details.
           const editor = pageEditor || layouts.get(kind);
           queueMicrotask(() => editor?.focusBlock(id));

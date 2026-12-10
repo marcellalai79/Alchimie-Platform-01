@@ -18,7 +18,7 @@ On the **CMS practice page**, a photograph and a quotation belong to the same pa
 1. Under **Editorial CMS**, open [Content](https://back.alchimiejourney.com/#cms). Use ▸ to expand **CMS practice page**, then expand the first text block. The indented rows show which blocks share a parent.
 2. Choose **Edit** on the photograph’s row. Open the adjacent quotation block. Check that the **Parent block** for both is the first text block.
 
-![Practice page in the content tree with nested blocks and an Edit button for each](https://back.alchimiejourney.com/help/images/en-content-tree.webp)
+![Content search results showing the practice page and its nested blocks, each with a type and an Edit button](https://back.alchimiejourney.com/help/images/en-content-tree.webp)
 
 3. Note both current widths and whether the quotation starts a new row. Under **Width (columns out of 12)**, set the photo to **8** and the quotation to **4**. Clear **Start a new row** for the quotation.
 
@@ -100,8 +100,8 @@ In [Website settings](https://back.alchimiejourney.com/#site-settings), choose a
 
 ## Find a page or a block
 
-1. Open [Content](https://back.alchimiejourney.com/#cms) under **Editorial CMS**. Select the triangle ▸ to the left of a page to see its children. For example, expand **Journal** to see its articles and the blocks on its landing page.
-2. Choose **Edit** on the row for the page or block you want. To create a page, choose **New page**.
+1. Open [Content](https://back.alchimiejourney.com/#cms). In **Search pages and blocks**, enter a page title, a block type such as **Quote**, or a phrase from the website in English or Italian. Choose **Block type** to see all images, quotes or forms, or combine a type with your search. Results show each matching block under its page. **Clear filters** returns to the full tree.
+2. Read the block’s type, name and publication status, then choose **Edit** on its row. Inside the page, use **Block index** and **Open block** to jump to another block. The numbers show the order and nesting of the blocks. The content fields appear before the layout controls.
 3. Use **English** and **Italiano** under **Content language** to switch translations and keep the current block open. **EN** and **IT** at the top change the language of the panel controls. Both translations share the block layout and cover photo.
 4. Choose **Preview text** for Home, Offers or Journal, or **Page preview** for the book and editorial pages. Check both draft translations, then choose **Continue editing** to return to the fields. **Save draft** keeps your work in the panel. Reopen the page from **Content** to check what was saved.
 

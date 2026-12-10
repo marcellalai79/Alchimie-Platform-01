@@ -201,6 +201,7 @@ const labels = {
   pageBlocks: ['Page content', 'Contenuto della pagina'], pageBlockType: ['Block type', 'Tipo di blocco'],
   pageText: ['Text', 'Testo'], pageImage: ['Image', 'Immagine'], pageImageText: ['Image and text', 'Immagine e testo'],
   pageQuote: ['Quote', 'Citazione'], pageButton: ['Button', 'Pulsante'],
+  cmsPageSection: ['Page section','Sezione della pagina'],
   pageRequestForm: ['Request form', 'Modulo di richiesta'],
   pageModuleChoose: ['Select a request form', 'Seleziona un modulo di richiesta'],
   pageManageModules: ['Manage request forms', 'Gestisci i moduli di richiesta'],

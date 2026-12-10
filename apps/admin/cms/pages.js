@@ -10,6 +10,7 @@ import { templateSections, templateBlocks, templateBlockKey } from '../template-
 import { blockTree, moveBlock, subtreeIds } from '../block-tree.mjs';
 import { coverSources, fieldName, slug } from './cms-fields.js';
 import { blockStatus, publishedLayout } from './block-state.mjs';
+import { blockIdentity } from './block-identity.js';
 import { createRequestFormPreview } from './request-form-preview.js';
 
 const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
@@ -18,17 +19,19 @@ const labels = { body:'pageText', alt:'pageAlt', caption:'pageCaption', attribut
 const max = { title:200, description:500, slug:80, body:20000, href:2048, alt:300, caption:300, label:300, attribution:300 };
 const locales = ['en','it'];
 const limit = 50;
-const actionIcons = { insert:'add', addMediaAfter:'add', addChild:'add', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
+const actionIcons = { insert:'add', addMediaAfter:'add', addChild:'add', openBlock:'arrow-right', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
 const treeCopy = {
   en:{
     parent:'Parent block', child:'Add child block', children:'Child blocks', publish:'Publish block', closeEditor:'Close editor',
     withdraw:'Withdraw block', withdrawBranch:'Withdraw block and children', root:'Page', absent:'Removed from the draft, still published',
-    first:'Publish the page first.', parentFirst:'Publish the parent block first.', moveFirst:'Publish the new parent’s move first.'
+    first:'Publish the page first.', parentFirst:'Publish the parent block first.', moveFirst:'Publish the new parent’s move first.',
+    index:'Block index', choose:'Choose a block', open:'Open block'
   },
   it:{
     parent:'Blocco padre', child:'Aggiungi blocco figlio', children:'Blocchi figli', publish:'Pubblica blocco', closeEditor:'Chiudi editor',
     withdraw:'Ritira blocco', withdrawBranch:'Ritira il blocco e i suoi figli', root:'Pagina', absent:'Rimossi dalla bozza, ancora pubblicati',
-    first:'Pubblica prima la pagina.', parentFirst:'Pubblica prima il blocco padre.', moveFirst:'Pubblica prima lo spostamento del nuovo blocco padre.'
+    first:'Pubblica prima la pagina.', parentFirst:'Pubblica prima il blocco padre.', moveFirst:'Pubblica prima lo spostamento del nuovo blocco padre.',
+    index:'Indice dei blocchi', choose:'Scegli un blocco', open:'Apri blocco'
   }
 };
 const hasImage = type => type === 'image' || type === 'image-text';
@@ -121,7 +124,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
   let moduleList;
   let template = 'simple', templateEditable = !row().revision;
   let autoAddress = !row().draft.slug, device = 'iphone', disposed = false;
-  let currentForm, structure, controls, uploadState;
+  let currentForm, structure, controls, uploadState, currentBlockId;
   const doc = () => row().draft;
   const displayName = key => fieldName(key, language());
   function touch() { templateEditable = false; markDirty(); }
@@ -234,7 +237,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     return wrap;
   }
 
-  function photos(block, lang) {
+  function photos(block, lang, changed) {
     const group = el('div', undefined, 'page-photo');
     const status = el('span', '', 'hint');
     status.setAttribute('role','status');
@@ -269,6 +272,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         block.image = new URL(url).pathname;
         job.state = 'uploadedPhoto';
         markDirty();
+        changed();
       } catch (error) {
         if (disposed || uploads.get(block.id) !== job) return;
         if (error.status === 401 || error.status === 403 || error.message === 'expired') handleError(error);
@@ -297,7 +301,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         if (!block[locale].alt && item[locale]?.alt) block[locale].alt = item[locale].alt.slice(0, max.alt);
       }
       group.closest('[data-block-id]').querySelector('[name=alt]').value = block[lang].alt || '';
-      touch(); refresh(); updateButtons();
+      touch(); changed(); refresh(); updateButtons();
     }});
     const actions = el('div', undefined, 'actions');
     actions.append(retry, cancel);
@@ -327,6 +331,11 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const pageTitle = () => ['page','article'].includes(row().kind) ? doc()[lang]?.title || t(row().kind) : t(templateKind || row().kind);
     const siblingsOf = block => blocks.filter(other => (other.parentId || null) === (block.parentId || null));
     const section = pageEditorSection(t('pageBlocks'), 'page-content-heading-' + (templateKind || 'page'), 'page-composition');
+    const jump = el('div', undefined, 'page-block-jump');
+    const jumpSelect = choice('jumpBlock', [['',copy.choose]], '');
+    const open = actionButton(copy.open, 'openBlock', () => focusBlock(jumpSelect.value), 'secondary brand-button brand-button--secondary');
+    jumpSelect.addEventListener('change', () => { open.disabled = !jumpSelect.value; });
+    jump.append(field(copy.index, jumpSelect),open);
     const list = el('div', undefined, 'page-block-list page-grid-row');
     list.setAttribute('role','list');
     const rootNode = el('details', undefined, 'page-tree-root page-grid');
@@ -470,16 +479,21 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       const detail = el('details', undefined, 'page-block-details');
       detail.open = active.has(block.id);
       const summary = el('summary');
-      const name = el('strong');
-      const excerpt = el('span', '', 'meta');
+      const name = el('strong', '', 'page-block-name');
+      const type = withActionIcon(el('span', undefined, 'page-block-type'), 'block-' + block.type);
+      const typeLabel = el('span');
+      type.append(typeLabel);
+      const excerpt = el('span', '', 'page-block-excerpt meta');
+      const jumpOption = new Option('',block.id);
       const state = el('span', '', 'page-node-state');
       function updateState() {
         state.textContent = t(blockStatus(block,doc(),row().published,blocks,published,native.find(section => section.id === block.id),templateKind));
       }
-      summary.append(name, excerpt, state);
+      summary.append(type, name, excerpt, state);
       const description = block.type === 'section' && nativeSummary?.(block.id);
       if (description) summary.append(description);
       const area = el('div', undefined, 'page-block-fields');
+      const content = el('div', undefined, 'page-block-content');
       const dialog = el('dialog', undefined, 'page-block-dialog');
       const dialogTitle = el('h3');
       dialogTitle.id = 'edit-block-' + (templateKind || 'page') + '-' + block.id;
@@ -502,7 +516,9 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           if (dialog.open) dialog.close();
           dialog.append(area);
           dialog.showModal();
-          (area.contains(focused) ? focused : area.querySelector('select')).focus();
+          const firstField = [...content.querySelectorAll('input,textarea,select,button,summary,[contenteditable=true]')]
+            .find(node => !node.disabled && !node.closest('.rich-toolbar') && node.getClientRects().length);
+          (area.contains(focused) ? focused : firstField || dialogHeader.querySelector('button')).focus();
         }
       }
       dialog.addEventListener('close', () => {
@@ -519,6 +535,11 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       children.setAttribute('role','list');
       branch.append(branchName, children);
       const parent = choice('blockParent', [], '');
+      parent.addEventListener('focus', () => {
+        for (const option of parent.options) {
+          if (option.value) option.textContent = entries.get(option.value).jumpOption.textContent;
+        }
+      });
       parent.addEventListener('change', () => place(block, parent.value, null, parent));
       function index() { return blocks.indexOf(block); }
       const up = actionButton(t('pageUp'), 'up', () => move(-1));
@@ -608,30 +629,41 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         fromLibrary.querySelector('summary').focus();
       }));
       if (saveBlock) actions.append(publish,withdraw);
-      function updateExcerpt() {
-        const copy = block[lang] || {};
-        excerpt.textContent = block.moduleKey || plainText(copy.body || copy.alt || copy.label || '').trim().split(/\s+/).slice(0,10).join(' ');
+      function updateIdentity() {
+        const info = blockIdentity(block,templateKind || 'page',doc(),lang,t);
+        const context = entry.dataset.blockPosition + '. ' + info.label;
+        const distinctType = info.type !== info.label ? info.type : '';
+        name.textContent = context;
+        typeLabel.textContent = distinctType;
+        excerpt.textContent = info.excerpt || '';
+        excerpt.hidden = !info.excerpt;
+        const optionLabel = [context,distinctType,info.excerpt].filter(Boolean).join(' · ');
+        if (optionLabel !== jumpOption.textContent) {
+          jumpOption.textContent = optionLabel;
+          dialogTitle.textContent = [context,distinctType].filter(Boolean).join(' · ');
+          for (const button of [publish, withdraw]) button.setAttribute('aria-label',button.textContent + ' · ' + context);
+        }
       }
       function mount() {
         if (area.childNodes.length) return;
-        area.append(field(copy.parent, parent), gridControls(block), actions, publicationHint);
+        area.append(content,field(copy.parent, parent),gridControls(block),actions,publicationHint);
         if (block.type === 'section') {
-          area.append(...nativeFields(native.find(section => section.id === block.id)));
+          content.append(...nativeFields(native.find(section => section.id === block.id)));
           return;
         }
-        if (block.type === 'request-form') area.append(modulePicker(block,updateExcerpt));
-        if (hasImage(block.type)) area.append(photos(block, lang));
+        if (block.type === 'request-form') content.append(modulePicker(block,updateIdentity));
+        if (hasImage(block.type)) content.append(photos(block,lang,updateIdentity));
         for (const key of fields[block.type]) {
           const label = t(labels[key]);
           if (key === 'body') {
             const rich = richField({ name:key, label, lang, value:block[lang][key], maxLength:max.body, t,
-              onInput(value) { block[lang][key] = value; touch(); updateExcerpt(); updateButtons(); } });
-            area.append(rich.root);
+              onInput(value) { block[lang][key] = value; touch(); updateIdentity(); updateButtons(); } });
+            content.append(rich.root);
           } else {
-            const control = editField(block[lang], key, label, lang, updateExcerpt);
-            area.append(control);
+            const control = editField(block[lang], key, label, lang, updateIdentity);
+            content.append(control);
             if (key === 'href') {
-              area.append(createMediaChooser({ t, language:() => lang, label:t('mediaChooseLink'), choose(item) {
+              content.append(createMediaChooser({ t, language:() => lang, label:t('mediaChooseLink'), choose(item) {
                 const address = control.querySelector('input');
                 address.value = item.url;
                 address.dispatchEvent(new Event('input', { bubbles:true }));
@@ -647,6 +679,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           // A language switch rebuilds the open details. Mount its editors after
           // attachment so nested details participate in layout and accessibility.
           mount();
+          if (document.activeElement === summary) markCurrent(block.id);
           fitFields(document.activeElement === summary ? summary : null);
         } else active.delete(block.id);
       });
@@ -656,11 +689,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         showPalette(entry, siblings[siblings.indexOf(block) + 1]?.id, block.parentId);
       });
       entry.append(handle, detail, insert, branch);
-      updateExcerpt();
-      function update(position, all, siblingIndex, siblingCount, childCount) {
+      function update(all, siblingIndex, siblingCount, childCount) {
         updateState();
-        name.textContent = position + '. ' + blockName(block);
-        dialogTitle.textContent = name.textContent;
         branch.hidden = !childCount;
         branchName.textContent = copy.children + ' (' + childCount + ')';
         up.disabled = siblingIndex === 0;
@@ -684,10 +714,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         publicationHint.textContent = publishIssue;
         publicationHint.hidden = !saveBlock || !publicationHint.textContent;
         publish.title = publishIssue;
-        const context = position + '. ' + blockName(block);
-        for (const button of [publish, withdraw]) button.setAttribute('aria-label',button.textContent + ' · ' + context);
       }
-      return {entry, detail, branch, children, name, summary, mount, update, updateState, parent, fitFields};
+      return {entry, detail, children, summary, mount, update, updateIdentity, updateState, parent, fitFields, jumpOption};
     }
     function sync() {
       const positions = new Map();
@@ -703,6 +731,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           }
           if (view.entry !== cursor) container.insertBefore(view.entry, cursor);
           const number = prefix + (index + 1);
+          view.entry.dataset.blockPosition = number;
+          view.updateIdentity();
           positions.set(block.id, { number, index, total:nodes.length, children:children.length });
           view.entry.toggleAttribute('data-deep',depth >= 3);
           layOut(children,view.children,number + '.');
@@ -715,8 +745,14 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         view.entry.remove(); entries.delete(id); uploadState.delete(id);
       }
       const blockById = new Map(blocks.map(block => [block.id,block]));
-      const all = [...positions].map(([id,{number}]) => [id,number + '. ' + blockName(blockById.get(id))]);
-      for (const [id,pos] of positions) entries.get(id).update(pos.number,all,pos.index,pos.total,pos.children);
+      const all = [...positions.keys()].map(id => [id,entries.get(id).jumpOption.textContent]);
+      for (const [id,pos] of positions) entries.get(id).update(all,pos.index,pos.total,pos.children);
+      const selected = jumpSelect.value || currentBlockId;
+      jumpSelect.replaceChildren(new Option(copy.choose,''), ...[...positions.keys()].map(id => entries.get(id).jumpOption));
+      jumpSelect.value = entries.has(selected) ? selected : '';
+      open.disabled = !jumpSelect.value;
+      jump.hidden = !blocks.length;
+      entries.get(currentBlockId)?.entry.setAttribute('data-current-block','');
       rootName.textContent = copy.root + ' · ' + pageTitle();
       withdrawnDraft.replaceChildren();
       const missing = published.filter(block => !blockById.has(block.id));
@@ -726,8 +762,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
         for (const block of missing) {
           const line = el('div', undefined, 'actions');
           const button = publicationButton('unpublish',block);
-          const excerpt = plainText(block[lang]?.body || block[lang]?.label || block[lang]?.alt || '').trim().slice(0,75);
-          line.append(el('span', [blockName(block),excerpt].filter(Boolean).join(' · ')),button);
+          const info = blockIdentity(block,templateKind || 'page',row().published,lang,t);
+          line.append(el('span', [...new Set([info.label,info.type,info.excerpt])].filter(Boolean).join(' · ')),button);
           withdrawnDraft.append(line);
         }
       }
@@ -759,9 +795,12 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const beforeFirst = actionButton(t('pageInsert'), 'insert', () => showPalette(beforeFirst, blocks.find(block => !block.parentId)?.id));
     const status = el('div', undefined, 'page-block-status'); status.append(announce, undo);
     rootNode.append(rootName,beforeFirst,list);
-    section.append(rootNode, status, palette, withdrawnDraft);
+    section.append(jump,rootNode,status,palette,withdrawnDraft);
     for (const event of ['input','change']) section.addEventListener(event, e => {
-      entries.get(e.target.closest('[data-block-id]')?.dataset.blockId)?.updateState();
+      const node = e.target.closest('[data-block-id]');
+      const view = entries.get(node?.dataset.blockId);
+      view?.updateState();
+      if (node?.dataset.blockType === 'section') view?.updateIdentity();
     });
     function updateTitle() {
       rootName.textContent = copy.root + ' · ' + pageTitle();
@@ -771,18 +810,35 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       if (!event.target.closest('.page-settings')) return;
       const field = event.target.name;
       const owner = native.find(block => block.fields.includes(field));
-      entries.get(owner?.id)?.updateState();
+      const view = entries.get(owner?.id);
+      view?.updateState();
+      view?.updateIdentity();
       if (field === 'title') updateTitle();
     });
     sync();
-    return {section, updateTitle, show(id) {
+    function markCurrent(id) {
+      entries.get(currentBlockId)?.entry.removeAttribute('data-current-block');
+      currentBlockId = id;
+      entries.get(id).entry.setAttribute('data-current-block','');
+      jumpSelect.value = id;
+      open.disabled = false;
+    }
+    function show(id) {
       const view = entries.get(id);
       if (!view) return;
       rootNode.open = true;
       for (let ancestor = view.entry.parentElement.closest('.page-branches'); ancestor; ancestor = ancestor.parentElement.closest('.page-branches')) ancestor.open = true;
       active.add(id); view.detail.open = true; view.mount();
+      markCurrent(id);
       return view.summary;
-    }};
+    }
+    function focusBlock(id) {
+      const summary = show(id);
+      if (!summary) return;
+      summary.focus();
+      entries.get(id).fitFields(summary);
+    }
+    return {section, updateTitle, show, focusBlock};
   }
 
   function edit(placement) {
@@ -871,7 +927,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     return section;
   }
   function showIssue(issue) {
-    if (issue.id) structure?.show(issue.id);
+    if (issue.id) structure?.focusBlock(issue.id);
     const scope = issue.id ? currentForm.querySelector('[data-block-id="' + CSS.escape(issue.id) + '"]') : currentForm;
     const target = scope?.querySelector('[data-field="' + issue.field + '"]') || scope?.querySelector('[name="' + issue.field + '"]');
     target?.focus();
@@ -888,7 +944,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       }
       structure?.show(id);
     },
-    focusBlock(id) { structure?.show(id)?.focus(); },
+    focusBlock(id) { structure?.focusBlock(id); },
     composition(form) {
       currentForm = form; uploadState = new Map();
       structure = buildStructure();

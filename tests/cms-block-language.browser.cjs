@@ -105,3 +105,74 @@ test('switching the content language keeps a custom page block open', async t =>
   await switchLanguage(page, 'it', body, /Testo italiano/);
   assert.ok(await block.locator('[data-action=publishBlock]').isVisible());
 });
+
+test('the block index opens a nested block by its copy and keeps edited labels, order and publication target', async t => {
+  const page = await openCms(t, entries => entries.push({
+    kind:'page', item_key:'retreat-plan', document:{
+      schemaVersion:1, slug:'retreat-plan', en:{title:'Retreat plan'}, it:{title:'Programma del ritiro'},
+      blocks:[
+        {id:'day-one',type:'text',en:{body:'The first morning'},it:{body:'La prima mattina'}},
+        {id:'breakfast',parentId:'day-one',type:'text',en:{body:'Breakfast together'},it:{body:'Colazione insieme'}},
+        {id:'yoga',parentId:'day-one',type:'text',en:{body:'Movement practice'},it:{body:'Pratica di movimento'}}
+      ]
+    }
+  }));
+  await page.locator('[data-tree-item="page/retreat-plan"]').click();
+  const index = page.getByLabel('Indice dei blocchi');
+  const open = page.getByRole('button',{name:'Apri blocco'});
+  const yoga = page.locator('.page-entry[data-block-id=yoga]');
+  const option = index.locator('option[value=yoga]');
+  assert.match(await option.innerText(),/1\.2\. Pratica di movimento.*Testo/);
+  assert.ok(await open.isDisabled());
+  const branch = page.locator('[data-block-id=day-one] > .page-branches');
+  await branch.locator(':scope > summary').click();
+  assert.ok(await yoga.isHidden());
+  await index.selectOption('yoga');
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const body = yoga.locator('[data-field=body]');
+  await body.waitFor({state:'visible'});
+  assert.ok(await yoga.locator('summary').first().evaluate(node => node === document.activeElement));
+  assert.equal(await yoga.getAttribute('data-current-block'),'');
+  assert.equal(await yoga.locator('.page-block-type').textContent(),'Testo');
+  assert.ok(await body.evaluate(node => Boolean(node.compareDocumentPosition(node.closest('.page-block-fields').querySelector('[name=blockParent]')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  await body.fill('Movimento al tramonto');
+  assert.match(await option.innerText(),/Movimento al tramonto/);
+  assert.match(await yoga.locator('.page-block-name').innerText(),/Movimento al tramonto/);
+  await yoga.locator('[data-action=up]').click();
+  assert.equal(await index.inputValue(),'yoga');
+  assert.match(await option.innerText(),/^1\.1\. Movimento al tramonto/);
+  await page.locator('[data-copy-lang=en]').click();
+  assert.match(await option.innerText(),/^1\.1\. Movement practice/);
+  await page.locator('[data-copy-lang=it]').click();
+  assert.match(await option.innerText(),/Movimento al tramonto/);
+  const publish = page.waitForRequest('**/rpc/admin_set_cms_block_publication');
+  await yoga.locator('[data-action=publishBlock]').click();
+  const payload = (await publish).postDataJSON();
+  assert.equal(payload.block_id,'yoga');
+  assert.equal(payload.document.blocks.find(block => block.id === 'yoga').it.body,'Movimento al tramonto');
+});
+
+test('opening a narrow column focuses its content and returns to the invalid field on publication', async t => {
+  const page = await openCms(t, entries => entries.push({
+    kind:'page', item_key:'retreat-column', document:{
+      schemaVersion:1, slug:'retreat-column', en:{title:'Retreat'}, it:{title:'Ritiro'},
+      blocks:[{id:'quote',type:'quote',gridSpan:2,en:{body:'A new season'},it:{body:'Una nuova stagione'}}]
+    }
+  }));
+  await page.locator('[data-tree-item="page/retreat-column"]').click();
+  await page.getByLabel('Indice dei blocchi').selectOption('quote');
+  await page.getByRole('button',{name:'Apri blocco'}).click();
+  const dialog = page.locator('dialog.page-block-dialog[open]');
+  const quote = dialog.locator('[data-field=body]');
+  await quote.waitFor({state:'visible'});
+  assert.ok(await quote.evaluate(node => node === document.activeElement));
+  await quote.fill('');
+  await dialog.locator('[data-action=publishBlock]').click();
+  await dialog.locator('[data-field=body][aria-invalid=true]').waitFor({state:'visible'});
+  assert.ok(await quote.evaluate(node => node === document.activeElement));
+  await quote.fill('Ritrovare il proprio ritmo.');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('.page-block-details > summary').evaluate(node => document.activeElement === node));
+  assert.match(await page.getByLabel('Indice dei blocchi').locator('option[value=quote]').innerText(),/Ritrovare il proprio ritmo/);
+});

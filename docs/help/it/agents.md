@@ -25,6 +25,8 @@ Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su cia
 
 ## Esercizio – Verificare una pagina con colonne e modulo
 
+In **Contenuti**, scegli **Tipo di blocco → Citazione** e cerca una frase di una delle due traduzioni. Controlla la pagina e il blocco padre nei risultati prima di premere **Modifica**. **Indice dei blocchi** mostra la posizione dello stesso blocco nella composizione.
+
 1. Leggi la **Pagina di prova del CMS** con `admin_list_cms_items()`. Cerca `kind = page` e `item_key = cms-practice-page`. In `draft.blocks`, la foto `water-photo` e la citazione `editing-note` hanno in origine lo stesso `parentId`, `practice-intro`, e una larghezza di 6 colonne ciascuna. Annota l’assetto attuale della bozza condivisa prima di fare confronti.
 2. Nella stessa bozza cerca `practice-request`. Leggi il suo `moduleKey` e trova la riga corrispondente in `admin_list_request_modules()`. La pagina iniziale dell’esercizio usa `cms-practice-form`. Confronta il titolo e le opzioni EN/IT della bozza con quanto appare nel blocco in **Anteprima della pagina**.
 3. Controlla la riga della foto su computer e su cellulare, poi prova il modulo con un indirizzo fittizio e **Simula invio**. Registra la lingua, la larghezza scelta e il risultato visibile. Per questo controllo sono sufficienti le letture e l’anteprima. Se è richiesta anche una modifica, salva con l’azione `draft` e verifica il documento rileggendolo.

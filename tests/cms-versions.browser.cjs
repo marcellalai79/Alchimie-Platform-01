@@ -201,8 +201,8 @@ test('Versions labels documents and the separate default Home and Journal blocks
   await homeBlocks.locator('summary').click();
   await journalBlocks.locator('summary').click();
   for (const [locale,pageType,articleType,offerType,block,hero,stories] of [
-    ['it','Pagina','Articolo','Offerta','Blocco','Copertina iniziale','Storie pubblicate'],
-    ['en','Page','Article','Offer','Block','Opening cover','Published stories']
+    ['it','Pagina','Articolo','Offerta','Sezione della pagina','Copertina iniziale','Storie pubblicate'],
+    ['en','Page','Article','Offer','Page section','Opening cover','Published stories']
   ]) {
     if (locale === 'en') await page.getByRole('button',{name:'English',exact:true}).click();
     for (const key of ['home/home','home/home#journal','book/book','offers/offers','page/archived-page']) {
@@ -215,7 +215,7 @@ test('Versions labels documents and the separate default Home and Journal blocks
     const storiesEntry = journalBlocks.locator('li[data-block-id=stories]');
     for (const [entry,label] of [[heroEntry,hero],[storiesEntry,stories]]) {
       await entry.waitFor();
-      assert.equal(await entry.locator('.meta').innerText(),block);
+      assert.equal(await entry.locator('.cms-block-type').innerText(),block);
       assert.ok((await entry.innerText()).includes(label));
     }
     assert.equal(await homeBlocks.locator('li[data-block-id=stories]').count(),0);

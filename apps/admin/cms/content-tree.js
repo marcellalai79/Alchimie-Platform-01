@@ -2,24 +2,16 @@ import { element as el, button, field, select } from '../dom.js';
 import { cmsTree, contentId, defaultParent, itemOrder, menuRoot } from '../cms-tree.mjs';
 import { blockTree } from '../block-tree.mjs';
 import { templateSections, templateBlocks } from '../template-sections.mjs';
-import { plainText } from '../rich-text.mjs';
 import { blockStatus } from './block-state.mjs';
+import { blockIdentity, blockSearchText } from './block-identity.js';
+import { withActionIcon } from '../action-icon.js';
 
-const blockTypes = {text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton','request-form':'pageRequestForm'};
 const word = (lang, en, it) => lang === 'it' ? it : en;
 const fixed = kind => ['home','journal','offers','book'].includes(kind);
 
 function blocks(doc, kind) {
   if (!doc) return [];
   return templateSections[kind] ? templateBlocks(doc,kind) : doc.blocks || [];
-}
-
-function describeBlock(block, kind, lang, t) {
-  const native = block.type === 'section' && templateSections[kind]?.find(section => section.id === block.id);
-  const copy = block[lang] || {};
-  const label = block.type === 'request-form' && block.moduleKey ? t('pageRequestForm') + ' · ' + block.moduleKey :
-    native?.[lang] || plainText(copy.label || copy.body || copy.alt || '').slice(0,75) || t(blockTypes[block.type]);
-  return {native,label};
 }
 
 export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
@@ -31,10 +23,14 @@ export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
   function list(nodes) {
     const group = el('ul');
     for (const {block,children} of nodes) {
-      const {label} = describeBlock(block,kind,lang,t);
+      const {label,type,excerpt} = blockIdentity(block,kind,doc,lang,t);
       const item = el('li');
       item.dataset.blockId = block.id;
-      item.append(el('span',word(lang,'Block','Blocco'),'meta'),' · ' + label);
+      const line = el('div', undefined, 'edition-block-line');
+      line.append(withActionIcon(el('span',type,'cms-block-type'),'block-' + block.type));
+      if (label !== type) line.append(el('strong',label));
+      if (excerpt) line.append(el('small',excerpt,'cms-block-excerpt'));
+      item.append(line);
       if (children.length) item.append(list(children));
       group.append(item);
     }
@@ -59,53 +55,140 @@ export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
   return details;
 }
 
-export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, expanded }) {
-  const roots = cmsTree(rows);
+export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, expanded, filters }) {
+  const section = el('div', undefined, 'cms-tree-browser');
+  const controls = el('div', undefined, 'cms-tree-filter');
+  const search = el('input');
+  search.type = 'search';
+  search.value = filters.query;
+  const clear = button(word(lang,'Clear filters','Cancella filtri'), () => {
+    search.value = '';
+    typeSelect.value = '';
+    filter();
+    search.focus();
+  }, 'quiet');
+  const results = el('p', undefined, 'cms-tree-result-status meta');
+  results.setAttribute('role','status');
   const list = el('ul', undefined, 'cms-site-tree');
+  list.id = 'cms-content-results';
   list.setAttribute('aria-label', word(lang,'Site content','Contenuti del sito'));
-  function branch(key, label, row, children) {
+  search.setAttribute('aria-controls',list.id);
+  section.append(controls,results,list);
+
+  const types = new Map();
+  const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase(lang).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function entry({ row, kind, id, children }) {
+    const label = kind === 'journal' ? t('journal') : title(row);
+    const draft = blocks(row.draft,kind);
+    const published = blocks(row.published,kind);
+    function blockEntry({block,children:sub}) {
+      const {native,label,type,excerpt} = blockIdentity(block,kind,row.draft,lang,t);
+      types.set(block.type,type);
+      function build() {
+        const rowEl = el('div', undefined, 'cms-tree-block');
+        const text = el('div',undefined,'cms-block-identity');
+        const heading = el('strong',label,'cms-block-title');
+        if (type !== label) {
+          text.append(withActionIcon(el('small',type,'cms-block-type'),'block-' + block.type));
+        } else withActionIcon(heading,'block-' + block.type);
+        text.append(heading);
+        if (excerpt && excerpt !== label) text.append(el('small',excerpt,'cms-block-excerpt'));
+        text.append(el('small',t(blockStatus(block,row.draft,row.published,draft,published,native,kind)),'meta cms-block-state'));
+        const edit = withActionIcon(button(t('edit'),() => openBlock(row,kind,block.id)), 'edit');
+        edit.dataset.editBlock = block.id;
+        edit.dataset.blockOwner = id;
+        edit.setAttribute('aria-label',t('edit') + ' · ' + label);
+        rowEl.append(text,edit);
+        return rowEl;
+      }
+      return {id:id+'#'+block.id,label,pathLabel:normalize(label),blockType:block.type,build,children:sub.map(blockEntry),
+        keywords:normalize([word(lang,'block blocks','blocco blocchi'),type,label,excerpt,block.id,block.moduleKey,
+          blockSearchText(block,kind,row.draft)].join(' '))};
+    }
+    const titles = ['en','it'].map(code => {
+      const copy = row.draft[code] || {};
+      return kind === 'journal' ? (copy.journalTitle || copy.navJournal) : (copy.pageTitle || copy.title);
+    });
+    const pathLabel = normalize([label,...titles].join(' '));
+    const blockCount = kind === 'page' || templateSections[kind] ? draft.length : undefined;
+    return {id,label,pathLabel,build:() => contentRow(row,kind,blockCount),
+      children:[...children.map(entry),...blockTree(draft).map(blockEntry)],
+      keywords:normalize([pathLabel,t(kind),row.item_key,row.draft.slug].join(' '))};
+  }
+  const roots = cmsTree(rows).map(entry);
+  const typeOptions = [...types].sort((a,b) => a[1].localeCompare(b[1],lang));
+  const typeSelect = select('blockTypeFilter',types.has(filters.type) ? filters.type : '',
+    [['',word(lang,'All types','Tutti i tipi')],...typeOptions]);
+  typeSelect.setAttribute('aria-controls',list.id);
+  controls.append(field(word(lang,'Search pages and blocks','Cerca pagine e blocchi'),search),
+    field(word(lang,'Block type','Tipo di blocco'),typeSelect),clear);
+  const foldedResults = new Set();
+  let filtering = false;
+  function branch(node) {
     const item = el('li');
     const line = el('div', undefined, 'cms-tree-row');
-    if (children.length) {
-      const toggle = button('', () => {
-        if (expanded.has(key)) expanded.delete(key); else expanded.add(key);
-        update();
-      }, 'cms-tree-toggle');
-      const nested = el('ul');
-      function update() {
-        const show = expanded.has(key);
-        toggle.textContent = show ? '▾' : '▸';
-        toggle.setAttribute('aria-expanded', String(show));
-        toggle.setAttribute('aria-label', label);
-        nested.hidden = !show;
-        if (show && !nested.childElementCount) nested.append(...children.map(build => build()));
-      }
-      line.append(toggle, row); item.append(line, nested); update();
-    } else { line.classList.add('cms-tree-leaf'); line.append(row); item.append(line); }
+    line.toggleAttribute('data-search-match',filtering && node.matchesQuery);
+    const children = filtering ? node.children.filter(child => child.inResults) : node.children;
+    if (!node.row?.isConnected) node.row = node.build();
+    if (!children.length) {
+      line.classList.add('cms-tree-leaf');
+      line.append(node.row);
+      item.append(line);
+      return item;
+    }
+    const toggle = button('',() => {
+      const state = filtering ? foldedResults : expanded;
+      if (state.has(node.id)) state.delete(node.id); else state.add(node.id);
+      update();
+    },'cms-tree-toggle');
+    const nested = el('ul');
+    toggle.setAttribute('aria-label',node.label);
+    function update() {
+      const show = filtering ? !foldedResults.has(node.id) : expanded.has(node.id);
+      toggle.textContent = show ? '▾' : '▸';
+      toggle.setAttribute('aria-expanded',String(show));
+      nested.hidden = !show;
+      if (show && !nested.childElementCount) nested.append(...children.map(branch));
+    }
+    line.append(toggle,node.row);
+    item.append(line,nested);
+    update();
     return item;
   }
-  function entry(node) {
-    const {row, kind, id} = node;
-    const label = kind === 'journal' ? t('journal') : title(row);
-    const children = node.children.map(child => () => entry(child));
-    const published = blocks(row.published,kind);
-    const draft = blocks(row.draft,kind);
-    function blockEntry({block,children:sub}) {
-      const {native,label} = describeBlock(block,kind,lang,t);
-      const rowEl = el('div', undefined, 'cms-tree-block');
-      const text = el('div');
-      text.append(el('strong',label),el('small',t(blockStatus(block,row.draft,row.published,draft,published,native,kind)),'meta'));
-      const edit = button(t('edit'), () => openBlock(row,kind,block.id),'quiet');
-      edit.dataset.editBlock = block.id;
-      edit.setAttribute('aria-label',t('edit') + ' · ' + label);
-      rowEl.append(text, edit);
-      return branch(id+'#'+block.id,label,rowEl,sub.map(child => () => blockEntry(child)));
+  function filter() {
+    filters.query = search.value;
+    filters.type = typeSelect.value;
+    const words = normalize(search.value).split(' ').filter(Boolean);
+    filtering = Boolean(words.length || filters.type);
+    foldedResults.clear();
+    let count = 0;
+    function matches(node, path) {
+      const context = path + ' ' + node.keywords;
+      const ownMatch = filters.type ? node.blockType === filters.type : words.some(term => node.keywords.includes(term));
+      const direct = ownMatch && words.every(term => context.includes(term));
+      node.matchesQuery = direct;
+      if (direct) count++;
+      let visible = direct;
+      for (const child of node.children) {
+        if (matches(child,path + ' ' + node.pathLabel)) visible = true;
+      }
+      node.inResults = visible;
+      return visible;
     }
-    for (const block of blockTree(draft)) children.push(() => blockEntry(block));
-    return branch(id, label, contentRow(row,kind), children);
+    const visible = filtering ? roots.filter(node => matches(node,'')) : roots;
+    clear.hidden = !search.value && !typeSelect.value;
+    results.textContent = !filtering ? '' : count
+      ? count + ' ' + (count === 1 ? word(lang,'result','risultato') : word(lang,'results','risultati'))
+      : word(lang,'No results. Try a different name or block type.','Nessun risultato. Prova un altro nome o tipo di blocco.');
+    list.replaceChildren(...visible.map(branch));
   }
-  list.append(...roots.map(entry));
-  return list;
+  search.addEventListener('input',filter);
+  typeSelect.addEventListener('change',filter);
+  search.addEventListener('keydown',event => {
+    if (event.key === 'Escape' && !clear.hidden) { event.preventDefault(); clear.click(); }
+  });
+  filter();
+  return section;
 }
 
 export function contentPlacement({rows, row, kind, lang, t, title, markDirty}) {

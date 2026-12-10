@@ -18,7 +18,7 @@ Nella **Pagina di prova del CMS** una fotografia e una citazione sono figlie del
 1. Nel **CMS editoriale**, apri [Contenuti](https://back.alchimiejourney.com/#cms). Espandi con ▸ la **Pagina di prova del CMS**, poi il primo blocco di testo. La rientranza mostra quali elementi appartengono allo stesso padre.
 2. Sulla riga della fotografia scegli **Modifica**. Apri il blocco citazione accanto. In **Blocco padre** verifica che entrambi dipendano dal primo blocco di testo.
 
-![Albero della pagina di prova con i blocchi della pagina e i pulsanti per aprirli](https://back.alchimiejourney.com/help/images/it-content-tree.webp)
+![Risultati della ricerca con la pagina di prova e i suoi blocchi annidati, ciascuno con il tipo e il pulsante Modifica](https://back.alchimiejourney.com/help/images/it-content-tree.webp)
 
 3. Annota le larghezze attuali e se la citazione inizia una nuova riga. In **Larghezza (colonne su 12)** imposta **8** sulla foto e **4** sulla citazione. Disattiva **Inizia una nuova riga** per la citazione.
 
@@ -100,8 +100,8 @@ In [Impostazioni del sito](https://back.alchimiejourney.com/#site-settings), sce
 
 ## Trovare una pagina o un blocco
 
-1. Apri [Contenuti](https://back.alchimiejourney.com/#cms) nel **CMS editoriale**. Tocca il triangolo ▸ a sinistra di una pagina per vederne i figli. Per esempio, apri **Journal** per trovare gli articoli e i blocchi della sua pagina iniziale.
-2. Premi **Modifica** sulla riga della pagina o del blocco da aprire. Per creare una pagina scegli **Nuova pagina**.
+1. Apri [Contenuti](https://back.alchimiejourney.com/#cms). In **Cerca pagine e blocchi** inserisci il titolo di una pagina, un tipo di blocco come **Citazione** o una frase del sito in italiano o in inglese. Usa **Tipo di blocco** per vedere tutte le immagini, citazioni o moduli, oppure combina il tipo con una ricerca. Ogni risultato appare sotto la sua pagina. **Cancella filtri** ripristina l’albero completo.
+2. Leggi il tipo, il nome e lo stato di pubblicazione del blocco e premi **Modifica** sulla sua riga. Dentro la pagina usa **Indice dei blocchi** e **Apri blocco** per passare a un altro blocco. I numeri indicano l’ordine e la gerarchia. I campi del contenuto precedono i comandi di impaginazione.
 3. I pulsanti **English** e **Italiano** sotto **Lingua del contenuto** cambiano il testo da modificare e mantengono aperto il blocco. I pulsanti **EN** e **IT** della testata cambiano la lingua dei comandi. Le due traduzioni condividono la disposizione dei blocchi e la foto di copertina.
 4. Scegli **Anteprima del testo** per la home, le proposte e il Journal, oppure **Anteprima della pagina** per il libro e le pagine editoriali. Controlla entrambe le lingue della bozza e premi **Continua la modifica** per tornare ai campi. **Salva bozza** conserva il lavoro nel pannello. Puoi riaprire la pagina da **Contenuti** per verificare il salvataggio.
 

@@ -20,6 +20,12 @@ const paths = {
   down: 'M12 4v16 M6 14l6 6 6-6',
   undo: 'M4 5v6h6 M4 11h10a5 5 0 0 1 0 10h-3',
   image: 'M3 4h18v16H3z M3 17l5-5 4 4 4-6 5 7 M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0z',
+  'block-section': 'M3 4h18v16H3z M3 9h18 M9 9v11',
+  'block-text': 'M4 5h16 M4 10h13 M4 15h16 M4 20h9',
+  'block-image-text': 'M3 4h18v16H3z M3 13l4-4 4 5 M13 9h5 M13 13h5 M13 17h3',
+  'block-quote': 'M10 6C6 7 4 10 4 14h6v5H4v-5 M20 6c-4 1-6 4-6 8h6v5h-6v-5',
+  'block-button': 'M3 6h18v12H3z M7 12h10m-3-3 3 3-3 3',
+  'block-request-form': 'M4 3h16v18H4z M7 7h10 M7 11h2v2H7z M12 12h5 M7 16h2v2H7z M12 17h5',
   close: 'M6 6l12 12 M18 6 6 18',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0z M15 15l6 6',
   desktop: 'M2.5 4h19v13h-19z M12 17v4 M8 21h8',
@@ -38,7 +44,7 @@ export function withActionIcon(node, name) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', paths[name]);
+  path.setAttribute('d', paths[name === 'block-image' ? 'image' : name]);
   svg.append(path);
   node.classList.add('has-action-icon');
   node.prepend(svg);
