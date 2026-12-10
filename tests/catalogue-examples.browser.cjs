@@ -141,7 +141,7 @@ test('a catalogue poster can change independently and an unavailable replacement
   const context = await browser.newContext({serviceWorkers:'block'});
   const rows = exampleRows().slice(0,2);
   const otherReel = atlasOrigin+'/assets/wellness-atlas/cala-di-ginepro-reel.mp4';
-  for (const lang of ['en','it']) rows[1]['description_'+lang] = '@alchimie/rich:2:'+JSON.stringify([['video',otherReel,'Film']]);
+  for (const lang of ['en','it']) rows[1]['description_'+lang] = '@alchimie/rich:1:'+JSON.stringify([['video',otherReel,'Film']]);
   await localHosting(context,rows,[],[]);
   const template = await readFile(resolve(__dirname,'../apps/web/catalog/index.html'),'utf8');
   let replacement = '/assets/icon-192.png';
