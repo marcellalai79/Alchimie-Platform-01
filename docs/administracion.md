@@ -6,6 +6,8 @@ Abre [el panel privado](https://back.alchimiejourney.com/) y entra con tu cuenta
 
 El menú lateral incluye **Editorial CMS / CMS editoriale** para el contenido de la web, los formularios de petición y el catálogo, **Marketing** para campañas, listas y suscriptores, y **Visitor enquiries / Richieste e risposte** para la bandeja de entrada, las respuestas de cortesía y las firmas.
 
+En [Testi legali e cookie / Legal texts and cookies](https://back.alchimiejourney.com/#legal-content) se editan los tres avisos, las cuatro etiquetas del pie y los textos de la ventana de consentimiento. La vista previa permite probar los botones sin registrar una preferencia del visitante. **Salva bozza / Save draft** guarda el documento EN/IT. **Pubblica entrambe le lingue / Publish both languages** solicita una actualización del sitio.
+
 En **CMS editoriale → Moduli di richiesta**, abre **Anteprima** desde el listado o mientras editas. La vista usa el borrador actual y permite simular la validación y la confirmación en EN e IT, tanto en móvil como en escritorio. La vista previa de la página muestra el mismo formulario dentro de la columna elegida. Las respuestas de prueba sólo viven en la vista previa.
 
 En **Help / Aiuto**, abre **Panel guide / Guida al pannello** para seguir los pasos de una tarea, o **AI agent guide / Guida per agenti IA** para consultar las operaciones técnicas. El selector **EN / IT** de la cabecera cambia el idioma del panel y de la guía descargable. Dentro de un editor, **English / Italiano** elige la traducción del contenido. [Guía del panel en italiano](help/it/people.md) · [Panel guide in English](help/en/people.md) · [Guía para agentes en italiano](help/it/agents.md) · [AI agent guide in English](help/en/agents.md)

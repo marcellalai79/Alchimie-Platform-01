@@ -31,6 +31,51 @@ test('page details precede content and the menu checkbox aligns with its interac
   assert.equal(await checkbox.isChecked(), false);
 });
 
+test('every editorial layout groups its metadata and site position above its content', async t => {
+  const page = await openCms(t);
+  await page.route('**/storage/v1/object/public/web-media/**', route =>
+    route.fulfill({path:require.resolve('../apps/web/assets/travel-800.webp')}));
+  const cms = page.locator('#cms');
+  for (const [key, title, description] of [
+    ['home','pageTitle','metaDescription'], ['offers','pageTitle','metaDescription'], ['book','title','metaDescription'],
+    ['journal-index','journalTitle','journalDescription'], ['choosing-a-retreat','title','description'], ['earth-to-heart','title',null]
+  ]) {
+    await cms.locator('[data-item="' + key + '"]').click();
+    const details = cms.getByRole('region',{name:'Dati della pagina',exact:true});
+    const content = cms.getByRole('region',{name:'Contenuto della pagina',exact:true});
+    assert.ok(await details.locator('[name="' + title + '"]').isVisible(),key);
+    if (description) assert.ok(await details.locator('[name="' + description + '"]').isVisible(),key);
+    assert.equal(await cms.locator('[name="' + title + '"]').count(),1,key);
+    assert.ok(await details.locator('[name=treeParent]').isVisible(),key);
+    assert.ok(await content.isVisible(),key);
+    const [panel, blocks] = await Promise.all([details.boundingBox(),content.boundingBox()]);
+    assert.ok(blocks.y >= panel.y + panel.height,key);
+    await cms.getByRole('button',{name:'Torna ai contenuti',exact:true}).click();
+  }
+});
+
+test('Journal details use the historical title and preserve its block publication scope', async t => {
+  const page = await openCms(t);
+  const cms = page.locator('#cms');
+  await cms.locator('[data-item="journal-index"]').click();
+  const details = cms.getByRole('region',{name:'Dati della pagina',exact:true});
+  const title = details.locator('[name=journalTitle]');
+  assert.equal(await title.inputValue(),'Il Journal');
+  const block = cms.locator('[data-block-id=stories]');
+  await block.locator('summary').first().click();
+  await block.getByRole('button',{name:'Dati della pagina',exact:true}).click();
+  assert.ok(await title.evaluate(node => node === document.activeElement));
+  await title.fill('Storie dei luoghi');
+  assert.match(await block.locator('.page-node-state').textContent(),/bozza/i);
+  const saving = page.waitForRequest(req => req.url().endsWith('/rpc/admin_set_cms_block_publication'));
+  await block.locator('[data-action=publishBlock]').click();
+  const saved = (await saving).postDataJSON();
+  assert.equal(saved.block_field,'journalBlocks');
+  assert.equal(saved.block_id,'stories');
+  assert.equal(saved.document.it.journalTitle,'Storie dei luoghi');
+  assert.equal(saved.document.it.navJournal,'Il Journal');
+});
+
 test('opening the Offers introduction from the content tree exposes its editable fields', async t => {
   const page = await openCms(t);
   const edit = page.locator('#cms [data-edit-block="intro"]');

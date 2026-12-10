@@ -79,7 +79,7 @@ jobs:
                 supabase/functions supabase/config.toml 'supabase/migrations/*mail*.sql' scripts/ci/deploy-mail.sh \
                 ':(exclude)supabase/functions/cms-publish' ':(exclude)supabase/functions/_shared/page-*.mjs' \
                 ':(exclude)supabase/functions/_shared/block-tree.mjs' ':(exclude)supabase/functions/_shared/cms-tree.mjs' \
-                ':(exclude)supabase/functions/_shared/template-sections.mjs'; then
+                ':(exclude)supabase/functions/_shared/template-sections.mjs' ':(exclude)supabase/functions/_shared/legal-content.mjs'; then
               mode=deploy
             elif ! git diff --no-renames --quiet "$BEFORE" "$GITHUB_SHA" -- 'supabase/mail-cron-*.sql'; then
               mode=verify

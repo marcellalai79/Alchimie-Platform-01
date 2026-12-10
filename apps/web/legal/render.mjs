@@ -1,18 +1,21 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { html } from '../../../scripts/hosting/cms-pages.mjs';
+import { legalSections, renderLegalSection } from '../../../supabase/functions/_shared/legal-content.mjs';
 
 const editions = [
-  { lang: 'en', path: '/legal/', title: 'Legal information', navigation: 'On this page', sections: ['Using Alchimie', 'Privacy notice', 'Cookies and browser storage'] },
-  { lang: 'it', path: '/legal/it/', title: 'Note legali', navigation: 'In questa pagina', sections: ['Usare Alchimie', 'Informativa privacy', 'Cookie e memoria del browser'] },
+  { lang: 'en', path: '/legal/', navigation: 'On this page' },
+  { lang: 'it', path: '/legal/it/', navigation: 'In questa pagina' },
 ];
-const anchors = ['terms', 'privacy', 'cookies'];
 
-export async function buildLegal(directory) {
+export async function buildLegal(directory, document, originals) {
   const alternates = editions.map(({ lang, path }) =>
     `<link rel="alternate" hreflang="${lang}" href="https://alchimiejourney.com${path}">`).join('\n');
-  for (const { lang, path, title, navigation, sections } of editions) {
-    const body = await readFile(new URL(`./${lang}.html`, import.meta.url), 'utf8');
-    const links = anchors.map((id, i) => `<a href="#${id}">${sections[i]}</a>`).join('\n');
+  for (const { lang, path, navigation } of editions) {
+    const locale = document[lang];
+    const title = html(locale.title);
+    const body = legalSections.map(id => renderLegalSection(locale,id,originals[lang][id])).join('\n');
+    const links = legalSections.map(id => `<a href="#${id}">${html(locale.sections[id].title)}</a>`).join('\n');
     const markup = `<!doctype html>
 <html lang="${lang}">
 <head>

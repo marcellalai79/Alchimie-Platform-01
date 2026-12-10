@@ -16,22 +16,7 @@
     home: 'Home', offers: 'Alchimie Offers', journal: 'Journal', article: 'Journal article',
     book: 'The book', catalog: 'Catalogue', legal: 'Legal information', page: 'Alchimie'
   };
-  const copy = {
-    en: {
-      title: 'Analytics cookies',
-      about: 'May we use Google Analytics to understand how people use Alchimie? You can change your choice in Cookie preferences at the foot of any page.',
-      details: 'Cookie notice', accept: 'Accept', reject: 'Reject',
-      continueWithout: 'Continue without analytics', close: 'Close preferences',
-      granted: 'Analytics cookies are on.', denied: 'Analytics cookies are off.'
-    },
-    it: {
-      title: 'Cookie di analisi',
-      about: 'Possiamo usare Google Analytics per capire come viene usato il sito? Puoi cambiare la tua scelta da Preferenze cookie in fondo a ogni pagina.',
-      details: 'Informativa sui cookie', accept: 'Accetta', reject: 'Rifiuta',
-      continueWithout: 'Continua senza cookie di analisi', close: 'Chiudi preferenze',
-      granted: 'I cookie di analisi sono attivi.', denied: 'I cookie di analisi sono disattivati.'
-    }
-  };
+  const copy = /* published consent text */ {};
   let choice;
   let inMemoryOnly = false;
   let expiryTimer;

@@ -88,3 +88,7 @@ node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cj
 ```
 
 Al termine esegui `node scripts/build-hosting.mjs` per ripristinare la visibilità definita in `site-visibility.json`. Con `maintenance: true`, la pagina pubblica mostra l’avviso di manutenzione e il pannello rimane disponibile. Per verificare l’edizione pubblicata di un progetto di prova, usa una copia locale con `maintenance: false`, configura i parametri pubblici di quel progetto e compila con `--public --require-config --sync-cms --sync-media`.
+
+## Testi legali e cookie
+
+In [Testi legali e cookie](https://back.alchimiejourney.com/#legal-content), `admin_legal_content()` restituisce bozza, pubblicazione e revisione. Quando entrambe le edizioni sono vuote, il pannello usa `/legal-defaults.json`. Invia il documento completo EN/IT a `admin_save_legal_content(expected_revision, document, action)`. Usa `draft` per salvare, `publish` per richiedere la consegna al sito. In caso di `PT409`, conserva le modifiche locali e confrontale con la versione salvata. Nel manifest pubblico la chiave è `legal/legal`.

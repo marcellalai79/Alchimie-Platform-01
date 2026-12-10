@@ -6,10 +6,10 @@ const { test } = require('node:test');
 
 const admin = resolve(__dirname, '../dist/admin');
 
-test('request forms and the media library each have a sidebar link under Editorial CMS', async () => {
+test('request forms, legal texts and the media library each have a sidebar link under Editorial CMS', async () => {
   const html = await readFile(resolve(admin, 'index.html'), 'utf8');
   const groups = [...html.matchAll(/<div class="nav-group">([\s\S]*?)<\/div>/g)];
-  for (const route of ['request-modules','media']) {
+  for (const route of ['request-modules','legal-content','media']) {
     const owners = groups.filter(([, group]) => group.includes('data-section="' + route + '"'));
     assert.equal(owners.length, 1);
     assert.match(owners[0][1], /<h2 data-text="editorialCms"/);

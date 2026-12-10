@@ -10,6 +10,7 @@ import { buildCmsPages, photo } from './hosting/cms-pages.mjs';
 import { buildJournal } from '../apps/web/journal/render.mjs';
 import { buildEditorialPages } from '../apps/web/pages/render.mjs';
 import { buildLegal } from '../apps/web/legal/render.mjs';
+import { analyticsClient, readLegalDefaults } from '../apps/web/legal/defaults.mjs';
 import { publishedSections } from './hosting/public-sections.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
@@ -37,7 +38,6 @@ const webFiles = {
   'alchimie-submissions.js': 'forms/alchimie-submissions.js',
   'request-modules.js': 'forms/request-modules.js',
   'site-nav.js': 'navigation/site-nav.js',
-  'analytics/analytics.js': 'analytics/analytics.js',
   'analytics/analytics.css': 'analytics/analytics.css',
   'analytics/frame.html': 'analytics/frame.html',
   'analytics/actions.js': 'analytics/actions.js',
@@ -200,8 +200,11 @@ async function buildPublic(staging, config) {
   await buildCmsPages(staging, entries, config.bookAmazonUrl, cover);
   await buildJournal(staging, entries);
   const editorialSlugs = await buildEditorialPages(staging, entries);
-  await buildLegal(staging);
-  await buildNavigation(staging, editorialSlugs, entries);
+  const defaults = await readLegalDefaults();
+  const legal = entries.find(entry => entry.kind === 'legal')?.document ?? defaults.document;
+  await writeFile(join(staging, 'analytics/analytics.js'), await analyticsClient(legal));
+  await buildLegal(staging, legal, defaults.originals);
+  await buildNavigation(staging, editorialSlugs, entries, legal);
   // Refresh offline pages on publication and remove withdrawn URLs from the install list.
   const publicSections = Object.values(routes).filter(route => !withdrawnRoutes.includes(route));
   const workerPath = join(staging, 'sw.js');
@@ -228,7 +231,7 @@ async function buildAdmin(staging) {
     'index.html', 'styles.css', 'app.js', 'api.js', 'i18n.js', 'dom.js', 'action-icon.js', 'rich-editor.js', 'text-selection.js', 'preview-devices.js',
     'field-help.js', 'field-help-operations.js', 'mail/field-help.js', 'help.js',
     'auth/password-manager.js', 'inbox/submissions.js', 'inbox/replies.js',
-    'cms/book-preview.js', 'cms/cms.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/field-help.js', 'cms/pages.js',
+    'cms/book-preview.js', 'cms/cms.js', 'cms/legal.js', 'cms/cms-fields.js', 'cms/catalogue.js', 'cms/catalogue-intro.js', 'cms/field-help.js', 'cms/pages.js',
     'cms/block-state.mjs', 'cms/content-tree.js', 'cms/request-modules.js', 'cms/request-form-preview.js', 'cms/site-release.js', 'cms/template-preview.js', 'cms/publication-status.js', 'cms/book-revision.mjs', 'cms/edition-publication.js', 'cms/draft-preview.js', 'cms/versions.js', 'cms/version-diff.mjs', 'cms/page-drafts.mjs', 'cms/page-withdrawal.js',
     'marketing/workspace.js', 'marketing/subscribers.js', 'marketing/records.js', 'marketing/field-help.js',
     'mail/composer.js', 'mail/controls.js', 'mail/media.js', 'mail/signatures.js', 'mail/courtesy.js',
@@ -237,6 +240,9 @@ async function buildAdmin(staging) {
   for (const file of modules) {
     await copyAsset(staging, file, join(admin, file));
   }
+  const legal = await readLegalDefaults();
+  await writeFile(join(staging, 'legal-defaults.json'), JSON.stringify(legal) + '\n');
+  await copyAsset(staging, 'legal-content.mjs', 'supabase/functions/_shared/legal-content.mjs');
   await buildAdminHelp(staging, join(root, 'docs/help'));
   await copyAsset(staging, 'request-modules.js', join(web, 'forms/request-modules.js'));
   await copyAsset(staging, 'cms-tree.mjs', 'supabase/functions/_shared/cms-tree.mjs');

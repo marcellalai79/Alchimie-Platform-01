@@ -88,3 +88,7 @@ node --test tests/navigation.integration.cjs tests/hosting-layout.integration.cj
 ```
 
 When finished, run `node scripts/build-hosting.mjs` to restore the visibility configured in `site-visibility.json`. With `maintenance: true`, the public site shows the maintenance notice and the admin panel stays available. To verify the published edition of a test project, set `maintenance: false` in a local copy, configure that project’s public Supabase settings and build with `--public --require-config --sync-cms --sync-media`.
+
+## Legal texts and cookies
+
+In [Legal texts and cookies](https://back.alchimiejourney.com/#legal-content), `admin_legal_content()` returns the draft, publication and revision. When both editions are empty, the panel uses `/legal-defaults.json`. Pass the complete EN/IT document to `admin_save_legal_content(expected_revision, document, action)`. Use `draft` to save and `publish` to request delivery. On `PT409`, preserve local edits and compare them with the saved version. The public release manifest uses the key `legal/legal`.

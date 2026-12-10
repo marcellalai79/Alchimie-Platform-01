@@ -94,6 +94,15 @@ Puoi provare l’impaginazione in una bozza di campagna. Lo stesso editor è dis
 
 In **Dati della pagina**, compila **Titolo della pagina** e **Descrizione per i motori di ricerca** in entrambe le lingue e controlla **Indirizzo della pagina** prima di pubblicarla. Per esempio, con `morning-practice` la pagina avrà i percorsi `/p/en/morning-practice/` e `/p/it/morning-practice/`. La prima pubblicazione riserva entrambi gli indirizzi. In **Posizione nel sito** scegli l’elemento padre e l’ordine. Se la pagina deve apparire nel menu, seleziona **Mostra nel menu principale**. Sotto **Contenuto della pagina** puoi aggiungere e modificare i blocchi. Dopo l’aggiornamento del sito scegli la lingua e premi **Apri la pagina pubblica** per controllare la traduzione.
 
+Anche per Home, Proposte, Libro, Journal, articoli e singole offerte trovi **Dati della pagina** sopra **Contenuto della pagina**. Da qui puoi aggiornare i dati disponibili per la voce e la sua posizione nel sito. Nel blocco delle storie del Journal e nel blocco iniziale di un articolo, **Dati della pagina** ti porta al titolo e alla descrizione della lingua selezionata.
+
+## Modificare i testi legali e le preferenze cookie
+
+1. Nel **CMS editoriale**, apri [Testi legali e cookie](https://back.alchimiejourney.com/#legal-content) e scegli **Italiano** o **English**.
+2. In **Pagina e footer** modifica il titolo della pagina legale e le quattro etichette a fondo pagina. Scegli **Note legali e condizioni**, **Informativa privacy** o **Cookie** per modificarne il titolo e il testo. In **Preferenze cookie** modifica il messaggio, le etichette dei pulsanti e i messaggi di stato della finestra di consenso.
+3. Premi **Anteprima** per leggere la traduzione corrente. I pulsanti della finestra di prova simulano la scelta. Premi **Continua la modifica** per tornare ai campi.
+4. **Salva bozza** conserva le modifiche nel pannello. Quando hai controllato entrambe le traduzioni, scegli **Pubblica entrambe le lingue**. Dopo la consegna al sito, apri le voci del footer per controllare i testi pubblicati.
+
 ## Aggiornare il prezzo di The Conversation
 
 Il prezzo compare nella descrizione della sessione sulla home e nel testo di un link sulla pagina delle proposte. Per aggiornare entrambe le pagine servono due pubblicazioni di blocco.

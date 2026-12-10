@@ -15,23 +15,20 @@ const sections = {
   catalog: ['/catalog/', 'Catalogue', 'Catalogo'],
 };
 const legalPaths = { en:'/legal/?lang=en', it:'/legal/it/?lang=it' };
-const legalCopy = {
-  en: { terms:'Legal notice and terms', privacy:'Privacy notice', cookies:'Cookies', preferences:'Cookie preferences', newTab:'opens in a new tab' },
-  it: { terms:'Note legali e condizioni', privacy:'Informativa privacy', cookies:'Cookie', preferences:'Preferenze cookie', newTab:'si apre in una nuova scheda' },
-};
+const newTab = { en:'opens in a new tab', it:'si apre in una nuova scheda' };
 
-function footerMenu(lang) {
+function footerMenu(lang, legal) {
   const links = ['terms', 'privacy', 'cookies'].map(id =>
-    `<a href="${legalPaths[lang]}#${id}">${legalCopy[lang][id]}</a>`).join('\n');
+    `<a href="${legalPaths[lang]}#${id}">${escapeText(legal[lang].footer[id])}</a>`).join('\n');
   return `<nav lang="${lang}" aria-label="${lang === 'it' ? 'Informazioni legali' : 'Legal information'}">${links}
-<button type="button" data-analytics-preferences>${legalCopy[lang].preferences}</button></nav>`;
+<button type="button" data-analytics-preferences>${escapeText(legal[lang].footer.preferences)}</button></nav>`;
 }
 
-function siteFooter(lang) {
+function siteFooter(lang, legal) {
   // The other translation stays inert even if the browser disables author styles.
   return `<footer class="site-legal" id="legal-links">
-${footerMenu(lang)}
-<template>${footerMenu(lang === 'en' ? 'it' : 'en')}</template>
+${footerMenu(lang,legal)}
+<template>${footerMenu(lang === 'en' ? 'it' : 'en',legal)}</template>
 </footer>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -44,9 +41,9 @@ ${footerMenu(lang)}
 </script>`;
 }
 
-function privacyLink() {
-  const links = Object.entries(legalCopy).map(([lang, copy]) =>
-    `<a data-legal-lang="${lang}" lang="${lang}" href="${legalPaths[lang]}#privacy" target="_blank" rel="noopener">${copy.privacy} (${copy.newTab})</a>`);
+function privacyLink(legal) {
+  const links = Object.entries(legal).map(([lang, locale]) =>
+    `<a data-legal-lang="${lang}" lang="${lang}" href="${legalPaths[lang]}#privacy" target="_blank" rel="noopener">${escapeText(locale.footer.privacy)} (${newTab[lang]})</a>`);
   return `<div class="form-privacy">${links.join('\n')}</div>`;
 }
 
@@ -141,13 +138,13 @@ function renderNavigation(html, styles, section, path, lang, alternates, context
 <script defer src="/analytics/actions.js"></script>`;
   return filterSectionLinks(html, available, path).replace('</head>', () => `<link rel="stylesheet" href="/assets/fonts/editorial.css">\n<style id="site-navigation-styles">\n${styles}</style>\n${scripts}\n${analytics}\n</head>`)
     .replace(marker, () => siteHeader(section, lang, alternates, menu, available))
-    .replaceAll('<!-- alchimie-form-privacy -->', privacyLink())
-    .replace('</body>', `${siteFooter(lang)}\n</body>`);
+    .replaceAll('<!-- alchimie-form-privacy -->', () => privacyLink(context.legal))
+    .replace('</body>', () => `${siteFooter(lang,context.legal)}\n</body>`);
 }
 
-export async function buildNavigation(directory, editorialSlugs, entries) {
+export async function buildNavigation(directory, editorialSlugs, entries, legal) {
   const available = publishedTargets(entries);
-  const context = { available, menu:publicMenu(entries,available), journal:journalCopy(entries.find(row => row.kind === 'home').document.en) };
+  const context = { available, legal, menu:publicMenu(entries,available), journal:journalCopy(entries.find(row => row.kind === 'home').document.en) };
   // Header and footer styles travel with their HTML. Keep the public CSS file for older pages.
   const styles = await readFile(join(directory, 'site-nav.css'), 'utf8');
   // Home and the Journal index share a template. Read it before rendering either page.

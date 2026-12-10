@@ -51,7 +51,8 @@ test('the public menu follows published parentage and resolves article translati
     await file(join(story.document[lang].path,'index.html'),markup('article',alternates));
     for (const row of pages) await file(join('p',lang,row.item_key,'index.html'),markup('page'));
   }
-  await buildNavigation(dir, pages.map(row => row.item_key), entries);
+  const { readLegalDefaults } = await import('../apps/web/legal/defaults.mjs');
+  await buildNavigation(dir, pages.map(row => row.item_key), entries, (await readLegalDefaults()).document);
   const built = await readFile(join(dir,story.document.it.path,'index.html'),'utf8');
   const primary = built.match(/<nav class="site-links"[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.match(primary,/^<[\s\S]*data-page-link="guide" href="\/p\/it\/guide\/"[^<]*>[\s\S]*?<details[^>]*>[\s\S]*?data-offer-link="earth-to-heart" href="\/offers\/\?lang=it#earth-to-heart"[\s\S]*?<details[^>]*>[\s\S]*?data-article-link=/);

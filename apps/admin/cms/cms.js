@@ -1,4 +1,4 @@
-import { button, element as el } from '../dom.js';
+import { button, element as el, field } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
 import { canonicalJson } from './book-revision.mjs';
 import { draftStorageScope, rpc, uploadPhoto } from '../api.js';
@@ -15,7 +15,7 @@ import { cmsTree, contentId } from '../cms-tree.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { offerPreview, templatePreview } from './template-preview.js';
 import { createBookPreview } from './book-preview.js';
-import { makePage, blockIssue, createPageEditor } from './pages.js';
+import { makePage, blockIssue, createPageEditor, pageEditorSection } from './pages.js';
 import { createBookPublicationStatus } from './publication-status.js';
 
 const locales = ['en', 'it'];
@@ -24,6 +24,11 @@ const retiredFields = {
   offers: new Set(['heroLeft', 'heroTagline', 'established', 'navCta', 'platformHome']),
   offer: new Set(['no']),
 };
+const pageDetailFields = {
+  home:['pageTitle','metaDescription'], offers:['pageTitle','metaDescription'], book:['title','metaDescription'],
+  journal:['journalTitle','journalDescription'], article:['title','description','path'], offer:['title']
+};
+const sectionPaths = {home:'/', offers:'/offers/', book:'/book/', journal:'/journal/'};
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
 
 function actionButton(icon, text, onClick, className) {
@@ -353,7 +358,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   }
 
   function input(object, key, labelKey = key, options = {}) {
-    const value = object[key] ?? '';
+    const value = object[key] ?? options.fallback ?? '';
     const helpKey = options.helpKey || (
       ['waitlist', 'label', 'title', 'heading'].includes(labelKey)
         ? labelKey + '-' + (options.lang ? editing.kind : 'shared')
@@ -572,11 +577,18 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   function nativeFields(section) {
     const copy = editing.draft[contentLang];
     const fields = [];
+    const details = pageDetailFields[layoutKind];
+    const firstDetail = section.fields.find(key => details.includes(key));
+    if (firstDetail) fields.push(actionButton('edit', t('pageDetails'), event => {
+      const focus = () => root.querySelector('.page-settings [name="' + firstDetail + '"]')?.focus();
+      const dialog = event.currentTarget.closest('dialog[open]');
+      if (dialog) {
+        dialog.addEventListener('close', focus, {once:true});
+        dialog.close();
+      } else focus();
+    }, 'quiet'));
     for (const key of section.fields) {
-      if (!(key in copy) && layoutKind === 'journal' && ['journalTitle','journalDescription'].includes(key)) {
-        copy[key] = copy[key === 'journalTitle' ? 'navJournal' : 'journalMeta'] || '';
-      }
-      if (!(key in copy) || editing.kind === 'book' && key === 'photo') continue;
+      if (details.includes(key) || !(key in copy) || editing.kind === 'book' && key === 'photo') continue;
       fields.push(Array.isArray(copy[key]) ? arrayInput(copy,key,contentLang) : input(copy,key,key,{lang:contentLang, hint:key === 'closing' ? 'closingHint' : ''}));
     }
     if (!fields.length && ['listing','cover'].includes(section.id)) {
@@ -588,15 +600,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return fields;
   }
 
-  function editFields() {
-    const form = el('form');
-    form.noValidate = true;
-    form.addEventListener('submit', event => { event.preventDefault(); void save('draft'); });
-    const fields = el('fieldset');
-    fields.disabled = pending;
-    fields.append(el('legend', t('cms'), 'sr'));
-    const shared = group(t('sharedSettings'), 'publication');
-    const idLabel = el('label', t('identifier'));
+  function identifierField() {
     const id = el('input');
     id.name = 'item_key';
     id.dataset.fieldHelp = 'item_key';
@@ -604,9 +608,43 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     id.maxLength = 96;
     id.value = editing.item_key;
     id.addEventListener('input', () => setValue(editing, 'item_key', id.value));
-    idLabel.append(id);
+    const idLabel = field(t('identifier'),id);
     if (!id.readOnly) idLabel.append(el('small', t('idHint'), 'hint'));
-    shared.append(idLabel);
+    return idLabel;
+  }
+
+  function pageDetails(placement) {
+    const details = pageEditorSection(t('pageDetails'), 'page-details-heading', 'page-settings');
+    const copy = editing.draft[contentLang];
+    const [titleKey, descriptionKey] = pageDetailFields[layoutKind];
+    const identity = el('div', undefined, 'page-settings-pair');
+    identity.append(input(copy, titleKey, titleKey, {lang:contentLang, fallback:layoutKind === 'journal' ? copy.navJournal : ''}));
+    if (sectionPaths[layoutKind]) {
+      const address = el('input');
+      address.readOnly = true;
+      address.value = sectionPaths[layoutKind];
+      identity.append(field(t('pageSlug'),address));
+    } else if (layoutKind === 'article') {
+      const locked = Boolean(editing.paths_locked || editing.published?.[contentLang]?.path);
+      identity.append(input(copy, 'path', 'path', {lang:contentLang, readOnly:locked, hint:locked ? '' : 'articlePathHint'}));
+    } else identity.append(identifierField());
+    details.append(identity);
+    if (descriptionKey) details.append(input(copy, descriptionKey, descriptionKey, {
+      lang:contentLang, fallback:layoutKind === 'journal' ? copy.journalMeta : ''
+    }));
+    if (layoutKind !== 'journal' && layoutKind !== 'offer') details.append(identifierField());
+    details.append(placement);
+    return details;
+  }
+
+  function editFields(placement) {
+    const form = el('form', undefined, 'page-editor');
+    form.noValidate = true;
+    form.addEventListener('submit', event => { event.preventDefault(); void save('draft'); });
+    const fields = el('fieldset');
+    fields.disabled = pending;
+    fields.append(el('legend', t('cms'), 'sr'), languageSwitch(), pageDetails(placement));
+    const shared = group(t('sharedSettings'), 'publication');
     for (const key of ['booking', 'waitlist', 'editions']) {
       if (!(key in editing.draft)) continue;
       if (key === 'editions') shared.append(arrayInput(editing.draft, key));
@@ -614,24 +652,29 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     if (editing.kind !== 'book') for (const key of editablePhotoFields(editing)) shared.append(photo(key));
     const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
+    if (layoutKind === 'offer') {
+      local.className = '';
+      local.firstElementChild.className = 'sr';
+    }
     const content = editing.draft[contentLang];
     // Hide the retired Offers cover in the editor while preserving its data in saved drafts.
     const preferred = ['title', 'sub', 'lede', 'desc', 'facts', 'homeSub', 'homePrice', 'homeDesc', 'description', 'path', 'opening', 'sections', 'closing', 'photo', 'heading', 'h1a', 'h1b', 'heroDek', 'titleA', 'titleB', 'dek'];
     const keys = [...new Set([...preferred, ...Object.keys(content)])].filter(key => key in content && !(editing.kind === 'home' && ['journalTitle','journalDescription'].includes(key)));
     const nativeKeys = new Set(templateSections[layoutKind]?.flatMap(section => section.fields));
     for (const key of keys) {
-      if (nativeKeys.has(key)) continue;
+      if (nativeKeys.has(key) || pageDetailFields[layoutKind].includes(key)) continue;
       if (retiredFields[editing.kind]?.has(key) || editing.kind === 'book' && key === 'photo') continue;
       if (Array.isArray(content[key])) { local.append(arrayInput(content, key, contentLang)); continue; }
-      const stablePath = key === 'path' && Boolean(editing.paths_locked || editing.published?.[contentLang]?.path);
-      local.append(input(content, key, key, { lang: contentLang, readOnly: stablePath,
-        hint: key === 'closing' ? 'closingHint' : key === 'path' && !stablePath ? 'articlePathHint' : '' }));
+      local.append(input(content, key, key, {lang:contentLang, hint:key === 'closing' ? 'closingHint' : ''}));
     }
-    fields.append(languageSwitch());
-    if (editing.kind === 'book') fields.append(bookCoverFields());
     const layout = layouts.get(layoutKind);
-    if (layout) fields.append(layout.composition(form));
-    if (layoutKind !== 'journal') fields.append(local, shared);
+    const body = layout ? layout.composition(form) : pageEditorSection(t('pageBlocks'), 'page-content-heading-offer', 'page-composition');
+    if (editing.kind === 'book') body.firstElementChild.after(bookCoverFields());
+    if (layoutKind !== 'journal') {
+      if (local.childElementCount > 1) body.append(local);
+      if (shared.childElementCount > 1) body.append(shared);
+    }
+    fields.append(body);
     const actions = el('div', undefined, 'editor-actions');
     const draft = el('button', t('saveDraft'), 'secondary brand-button brand-button--secondary');
     draft.type = 'submit';
@@ -662,7 +705,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     const placement = !preview && !editing.archived
       ? contentPlacement({rows:records, row:editing, kind:layoutKind, lang:language(), t, title, markDirty})
       : null;
-    if (placement && editing.kind !== 'page') root.append(placement);
     if (writer) { root.append(draftStatus()); updateDraftStatus(); }
     if (editing.kind === 'book') root.append(publication.view(records.find(row => row.kind === 'book'), language(), contentLang, dirty));
     if (editing.kind === 'page') {
@@ -683,7 +725,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         records, name, editor, device, chooseDevice(value) { device = value; }}) : offerPreview(editing.draft,contentLang,t);
       root.append(languageSwitch(), view);
     }
-    else root.append(editFields());
+    else root.append(editFields(placement));
     for (const control of controls.children) control.disabled = pending;
     if (!pageEditor) updateUploadControls();
     if (focusHeading) heading.focus();
@@ -707,7 +749,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       (pageEditor || layouts.get(layoutKind))?.showIssue(issue);
     } else {
       const section = templateSections[layoutKind]?.find(item => item.fields.includes(issue.field));
-      if (section) layouts.get(layoutKind)?.showIssue({id:section.id, field:issue.field});
+      if (section && !pageDetailFields[layoutKind].includes(issue.field)) layouts.get(layoutKind)?.showIssue({id:section.id, field:issue.field});
       const field = issue.field === 'sections' ? root.querySelector('[data-list="sections"] > button') :
         root.querySelector('[data-field="' + issue.field + '"]') || root.querySelector('[name="' + issue.field + '"]');
       field?.focus();

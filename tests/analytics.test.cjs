@@ -5,7 +5,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = name => fs.readFileSync(path.join(__dirname, '../apps/web/analytics', name), 'utf8');
-const client = source('analytics.js');
+let client;
+test.before(async () => {
+  const { analyticsClient, readLegalDefaults } = await import('../apps/web/legal/defaults.mjs');
+  client = await analyticsClient((await readLegalDefaults()).document);
+});
 const bootstrap = source('frame.html').match(/<script>([\s\S]+?)<\/script>/)[1];
 const origin = 'https://alchimiejourney.com';
 const measurementId = 'G-TEST123';
@@ -27,7 +31,7 @@ function node() {
   };
 }
 
-function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
+function visit({ host = origin, storage = new Map(), blocked = false, script = client, lang = 'en' } = {}) {
   const network = [];
   const cookies = [];
   const frames = [];
@@ -36,7 +40,7 @@ function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
   const window = node();
   const page = {};
   document.currentScript = { dataset: { measurementId } };
-  document.documentElement = Object.assign(node(), { lang: 'en' });
+  document.documentElement = Object.assign(node(), { lang });
   document.querySelector('link[rel="canonical"]').href = origin + '/offers/';
   document.querySelector('.site-header').dataset.section = 'offers';
   document.createElement = () => node();
@@ -63,7 +67,7 @@ function visit({ host = origin, storage = new Map(), blocked = false } = {}) {
       storage.set(key, value);
     }
   };
-  vm.runInNewContext(client, {
+  vm.runInNewContext(script, {
     document, window, localStorage, location: { origin: host, search: '?email=private@example.invalid' },
     clearTimeout(callback) { timers.delete(callback); },
     setTimeout(callback, ms) { timers.set(callback, ms); return callback; },
@@ -234,4 +238,22 @@ test('withdrawing when storage is full removes an older grant before a reload', 
   const next = visit({ storage: first.storage });
   assert.equal(next.frames.length, 0);
   assert.equal(next.panel.hidden, false);
+});
+
+test('published bilingual consent labels keep the original accept and reject actions', async () => {
+  const { analyticsClient, readLegalDefaults } = await import('../apps/web/legal/defaults.mjs');
+  const { document } = await readLegalDefaults();
+  for (const lang of ['en','it']) {
+    Object.assign(document[lang].consent,{about:lang+' <copy> $&',accept:lang+' yes',reject:lang+' no',denied:lang+' saved'});
+    const app = visit({script:await analyticsClient(document), lang});
+    assert.equal(app.panel.querySelector('p span').textContent,lang+' <copy> $&');
+    assert.equal(app.panel.querySelector('[data-choice="granted"]').textContent,lang+' yes');
+    assert.equal(app.panel.querySelector('[data-choice="denied"]').textContent,lang+' no');
+    app.choose('denied');
+    assert.equal(app.frames.length,0);
+    app.reopen();
+    assert.equal(app.panel.querySelector('.analytics-status').textContent,lang+' saved');
+    app.choose('granted');
+    assert.equal(app.frames.length,1);
+  }
 });

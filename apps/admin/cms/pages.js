@@ -93,6 +93,15 @@ function field(title, control) {
   return label;
 }
 
+export function pageEditorSection(title, id, className) {
+  const section = el('section', undefined, className);
+  const heading = el('h2', title);
+  heading.id = id;
+  section.setAttribute('aria-labelledby', id);
+  section.append(heading);
+  return section;
+}
+
 function choice(name, options, value) {
   const control = el('select');
   control.name = name;
@@ -317,10 +326,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const copy = treeCopy[language()];
     const pageTitle = () => ['page','article'].includes(row().kind) ? doc()[lang]?.title || t(row().kind) : t(templateKind || row().kind);
     const siblingsOf = block => blocks.filter(other => (other.parentId || null) === (block.parentId || null));
-    const section = el('section', undefined, 'page-composition');
-    const heading = el('h2', t('pageBlocks'));
-    heading.id = 'page-content-heading-' + (templateKind || 'page');
-    section.setAttribute('aria-labelledby', heading.id);
+    const section = pageEditorSection(t('pageBlocks'), 'page-content-heading-' + (templateKind || 'page'), 'page-composition');
     const list = el('div', undefined, 'page-block-list page-grid-row');
     list.setAttribute('role','list');
     const rootNode = el('details', undefined, 'page-tree-root page-grid');
@@ -751,15 +757,23 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const beforeFirst = actionButton(t('pageInsert'), 'insert', () => showPalette(beforeFirst, blocks.find(block => !block.parentId)?.id));
     const status = el('div', undefined, 'page-block-status'); status.append(announce, undo);
     rootNode.append(rootName,beforeFirst,list);
-    section.append(heading, rootNode, status, palette, withdrawnDraft);
+    section.append(rootNode, status, palette, withdrawnDraft);
     for (const event of ['input','change']) section.addEventListener(event, e => {
       entries.get(e.target.closest('[data-block-id]')?.dataset.blockId)?.updateState();
     });
-    sync();
-    return {section, updateTitle() {
+    function updateTitle() {
       rootName.textContent = copy.root + ' · ' + pageTitle();
       for (const view of entries.values()) if (view.parent.options[0]) view.parent.options[0].textContent = pageTitle();
-    }, show(id) {
+    }
+    if (templateKind) currentForm.addEventListener('input', event => {
+      if (!event.target.closest('.page-settings')) return;
+      const field = event.target.name;
+      const owner = native.find(block => block.fields.includes(field));
+      entries.get(owner?.id)?.updateState();
+      if (field === 'title') updateTitle();
+    });
+    sync();
+    return {section, updateTitle, show(id) {
       const view = entries.get(id);
       if (!view) return;
       rootNode.open = true;
@@ -790,10 +804,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       const next = buildStructure();
       structure.section.replaceWith(next.section); structure = next;
     });
-    const settings = el('section', undefined, 'page-settings');
-    const detailsHeading = el('h2', t('pageDetails'));
-    detailsHeading.id = 'page-details-heading';
-    settings.setAttribute('aria-labelledby', detailsHeading.id);
+    const settings = pageEditorSection(t('pageDetails'), 'page-details-heading', 'page-settings');
     const address = editField(page,'slug',t('pageSlug'),null, () => { autoAddress = !page.slug; updatePath(); });
     const addressInput = address.querySelector('input');
     addressInput.readOnly = Boolean(row().paths_locked || row().published);
@@ -808,7 +819,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     });
     const identity = el('div', undefined, 'page-settings-pair');
     identity.append(title, address);
-    settings.append(detailsHeading, identity, editField(page[lang], 'description', t('pageDescription'), lang), controls.template, placement);
+    settings.append(identity, editField(page[lang], 'description', t('pageDescription'), lang), controls.template, placement);
     const menu = el('input'); menu.type = 'checkbox'; menu.name = 'showInMenu'; menu.checked = page.showInMenu === true;
     menu.addEventListener('change', () => { page.showInMenu = menu.checked; markDirty(); });
     const menuLabel = el('label', undefined, 'checkbox'); menuLabel.append(menu, el('span', t('pageShowInMenu')));

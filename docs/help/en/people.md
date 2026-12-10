@@ -94,6 +94,15 @@ Try the layout in a campaign draft. The same editor is available for individual 
 
 Under **Page details**, complete **Page title** and **Search description** in both languages and review **Page address** before the first publication. For example, the address `morning-practice` gives the page the paths `/p/en/morning-practice/` and `/p/it/morning-practice/`. The first publication reserves both paths. Under **Position in the site**, choose the parent and order. Select **Show in the main menu** if the page should appear there. Add and edit blocks under **Page content**. After the site updates, select a language and choose **Open public page** to check that translation.
 
+Home, Offers, Book, Journal, articles and individual offers also show **Page details** above **Page content**. Use this section to update the details available for that item and its position in the site. In the Journal stories block or an article’s opening title and photograph block, **Page details** takes you to the title and description in the selected language.
+
+## Edit legal texts and cookie preferences
+
+1. Under **Editorial CMS**, open [Legal texts and cookies](https://back.alchimiejourney.com/#legal-content) and choose **English** or **Italiano**.
+2. Use **Page and footer** to edit the legal page title and the four footer labels. Choose **Legal notice and terms**, **Privacy notice** or **Cookies** to edit its heading and text. Under **Cookie preferences**, edit the consent message, button labels and status messages.
+3. Choose **Preview** to read the current translation. The buttons in the preview simulate a consent choice. Choose **Continue editing** to return to the fields.
+4. **Save draft** keeps the changes in the panel. When both translations are ready, choose **Publish both languages**. Once delivery completes, open the links and preferences window from the public footer to check the published text.
+
 ## Update the price of The Conversation
 
 The price appears in the session description on Home and in a link on the Offers page. Updating both pages takes two block publications.
