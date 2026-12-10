@@ -81,6 +81,12 @@ export function makeDocument(kind, order = 0) {
   return { en: structuredClone(local), it: structuredClone(local), order, image: '', ...shared };
 }
 
+export function withDocumentDefaults(kind, draft) {
+  if (!['offer', 'article'].includes(kind)) return draft;
+  const schema = makeDocument(kind);
+  return { ...schema, ...draft, en:{ ...schema.en, ...draft.en }, it:{ ...schema.it, ...draft.it } };
+}
+
 export function slug(value) {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
 }

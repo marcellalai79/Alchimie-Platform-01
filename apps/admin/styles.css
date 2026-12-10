@@ -352,7 +352,22 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-block-status p:empty, #cms .page-photo > .hint:empty { display: none; }
 #cms .page-preview { margin-top: 1rem; }
 
+.edition-items { margin: .65rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.edition-items li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12.5rem;
+  align-items: center; gap: .25rem 1rem; padding: .42rem .75rem; border-bottom: 1px solid var(--line);
+}
+.edition-items li:has([aria-current="true"]) { background: var(--admin-tint); }
+.edition-item-title {
+  justify-self: start; max-width: 100%; padding: .35rem 0; border: 0; background: transparent;
+  text-align: start; color: var(--link); overflow-wrap: anywhere;
+}
+.edition-item-title:hover, .edition-item-title[aria-current="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.edition-items .edition-item-title { font-weight: 600; }
+.edition-item-title[aria-disabled="true"] { cursor: default; }
+.edition-items .brand-button { justify-self: end; padding-inline: .85rem; white-space: nowrap; }
 .edition-overview, .edition-comparison { margin-block: 1.65rem; }
+#edition-history-heading { scroll-margin-block-start: calc(var(--bar, 0rem) + 1rem); overflow-wrap: anywhere; }
 .edition-overview h2, .edition-comparison h2 { margin-bottom: .65rem; }
 .edition-history { padding-inline-start: 1.4rem; margin-block: .6rem; }
 .edition-history li + li { margin-top: .35rem; }
@@ -367,7 +382,14 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 .edition-pair > div { min-width: 0; white-space: pre-wrap; }
 .edition-pair > div > small { display: block; }
 @media (max-width: 640px) {
+  .edition-items li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .5rem; }
+  .edition-item-status { grid-column: 1; }
+  .edition-items .brand-button { grid-column: 2; grid-row: 1 / 3; }
   .edition-selects, .edition-pair { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 400px) {
+  .edition-items li { grid-template-columns: minmax(0, 1fr); }
+  .edition-items .brand-button { grid-area: auto; margin-block: .4rem; justify-self: start; }
 }
 
 .cms-site-tree, .cms-site-tree ul { margin: 0; padding: 0; list-style: none; }

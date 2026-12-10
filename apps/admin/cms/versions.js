@@ -5,11 +5,13 @@ import { formattedCopy } from '../rich-editor.js';
 import { parseRichText, plainText } from '../rich-text.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { fieldName } from './cms-fields.js';
+import { publishSavedEdition } from './edition-publication.js';
 import { canonicalJson } from './book-revision.mjs';
 import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVersionIndex, versionKey } from './version-diff.mjs';
 
 const words = {
   page: ['Page or story','Pagina o articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
+  publish: ['Publish now','Pubblica subito'], retry: ['Retry delivery','Riprova consegna'],
   absent: ['Absent from the website','Assente dal sito'], pending: ['Awaiting publication','In attesa di pubblicazione'],
   offersWithdrawn: ['Hidden while the Offers page is withdrawn','Nascosta finché la pagina delle proposte è ritirata'],
   pendingRemoval: ['Awaiting removal','In attesa di ritiro'], unknown: ['Website edition unavailable','Edizione del sito non disponibile'],
@@ -53,11 +55,11 @@ function normaliseTemplate(doc, kind) {
 
 const selectionKey = record => record.layout === 'journal' ? versionKey(record) + '#journal' : versionKey(record);
 
-export function createVersionView(root, { t, language, handleError }) {
+export function createVersionView(root, { t, language, feedback, handleError }) {
   let records = [], index = null, selected = '', history, documents = {};
   const summaries = new WeakMap();
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
-  let generation = 0, request = 0, timer;
+  let generation = 0, request = 0, timer, writing = false, listing = false;
   const w = key => words[key][language() === 'it' ? 1 : 0];
   const row = () => records.find(record => selectionKey(record) === selected);
   const title = record => record.layout === 'journal' ? t('journal') : record.draft[language()]?.title || record.draft.en?.title ||
@@ -67,7 +69,7 @@ export function createVersionView(root, { t, language, handleError }) {
   function reset() {
     generation++; request++; clearTimeout(timer);
     records = []; history = null; documents = {}; selected = ''; index = null; pending = failed = false;
-    locale = language(); from = empty; to = draft;
+    locale = language(); from = empty; to = draft; writing = listing = false;
   }
 
   function stateFor(record) {
@@ -113,7 +115,7 @@ export function createVersionView(root, { t, language, handleError }) {
       const latest = data.versions[0];
       if (latest) documents[latest.version] = data.published;
       for (const related of records.filter(item => versionKey(item) === versionKey(record))) {
-        Object.assign(related,{draft:data.draft, published:data.published, archived:data.archived, publication_version:latest?.version ?? 0});
+        Object.assign(related,{draft:data.draft, revision:data.revision, published:data.published, archived:data.archived, publication_version:latest?.version ?? 0});
       }
       if (resetChoice) pickVersions();
       const required = [from,to].filter(id => /^\d+$/.test(id) && !Object.hasOwn(documents,id));
@@ -145,9 +147,10 @@ export function createVersionView(root, { t, language, handleError }) {
   }
 
   async function load() {
+    if (writing || listing) return;
     const turn = ++generation;
     request++; clearTimeout(timer);
-    pending = true; failed = false; render();
+    listing = true; pending = false; failed = false; render();
     try {
       const [items, versions] = await Promise.all([rpc('admin_list_cms_items'),fetchIndex()]);
       if (turn !== generation) return;
@@ -159,17 +162,60 @@ export function createVersionView(root, { t, language, handleError }) {
       selected = firstRecord ? selectionKey(firstRecord) : '';
       const first = !history || previous !== selected;
       if (first) { history = null; documents = {}; }
+      listing = false;
       if (selected) await getHistory(first);
     } catch (error) {
       if (turn === generation) { failed = true; handleError(error); }
     } finally {
-      if (turn === generation) { pending = false; render(); watch(turn); }
+      if (turn === generation) { listing = false; render(); watch(turn); }
     }
   }
 
-  function selectPage(key) {
-    selected = key; documents = {}; history = null;
-    void getHistory(true);
+  async function selectPage(key) {
+    if (writing || listing) return;
+    if (selected !== key || !history || failed) {
+      selected = key; documents = {}; history = null;
+      await getHistory(true);
+    }
+    if (document.activeElement?.name === 'item-' + key) root.querySelector('#edition-history-heading')?.focus();
+  }
+
+  function rowAction(record) {
+    if (record.archived) return;
+    const state = stateFor(record);
+    if (state.draft) return 'publish';
+    if (['pending','pendingRemoval'].includes(state.publication)) return 'retry';
+  }
+
+  async function publish(record, action) {
+    if (writing || listing || pending || action !== rowAction(record)) return;
+    const turn = generation;
+    writing = true;
+    selected = selectionKey(record); documents = {}; history = null;
+    feedback('saving'); render();
+    try {
+      if (action === 'publish') {
+        const saved = await publishSavedEdition(record);
+        if (turn !== generation) return;
+        for (const related of records.filter(item => versionKey(item) === versionKey(record))) Object.assign(related,saved);
+        feedback(index?.maintenance ? 'cmsSavedDuringMaintenance' : 'publishedCms');
+      } else {
+        await rpc('admin_retry_cms_release');
+        if (turn !== generation) return;
+        feedback('cmsDeliveryRequested');
+      }
+    } catch (error) {
+      if (turn !== generation) return;
+      if (error.publicationIssue) feedback(error.publicationIssue,'error');
+      else if (error.status === 409 || error.code === 'PT409') feedback('cmsVersionChanged','error');
+      else if (error.code === '22023') feedback('invalidCms','error');
+      else handleError(error,'cmsPublicationUnconfirmed');
+    } finally {
+      if (turn === generation) {
+        await getHistory(true);
+        if (turn === generation) { writing = false; render(); }
+      }
+    }
   }
 
   function labelVersion(v, state) {
@@ -182,6 +228,7 @@ export function createVersionView(root, { t, language, handleError }) {
 
   function labelledSelect(name, caption, value, options, changed) {
     const control = select(name,value,options);
+    control.disabled = listing || writing;
     control.addEventListener('change', () => changed(control.value));
     const label = field(caption,control);
     label.className = 'edition-select';
@@ -276,45 +323,81 @@ export function createVersionView(root, { t, language, handleError }) {
     return panel;
   }
 
+  function itemList() {
+    const section = el('section');
+    const heading = el('h2',w('page')); heading.id = 'edition-items-heading';
+    const list = el('ul',undefined,'edition-items');
+    list.setAttribute('aria-labelledby',heading.id);
+    const titles = new Map();
+    for (const record of records) titles.set(title(record),(titles.get(title(record)) ?? 0) + 1);
+    for (const record of order()) {
+      const key = selectionKey(record);
+      const label = title(record);
+      const name = titles.get(label) > 1 ? label + ' · ' + record.item_key : label;
+      const state = stateFor(record);
+      const item = el('li');
+      item.dataset.key = key;
+      const selectItem = button(name,() => void selectPage(key),'edition-item-title');
+      selectItem.name = 'item-' + key;
+      selectItem.dataset.action = 'select';
+      if (key === selected) selectItem.setAttribute('aria-current','true');
+      if (writing || listing) selectItem.setAttribute('aria-disabled','true');
+      selectItem.setAttribute('aria-controls','edition-detail');
+      const status = [w(state.publication)];
+      if (record.archived) status.push(w('archived'));
+      else if (state.draft) status.push(w('draft'));
+      item.append(selectItem,el('span',status.join(' · '),'meta edition-item-status'));
+      const action = rowAction(record);
+      if (action) {
+        const control = button(w(action),() => void publish(record,action));
+        control.name = 'action-' + key;
+        control.dataset.action = action;
+        control.setAttribute('aria-label',w(action) + ' · ' + name);
+        control.disabled = writing || listing || pending || (failed && key === selected);
+        item.append(withActionIcon(control,action === 'publish' ? 'publish' : 'refresh'));
+      }
+      list.append(item);
+    }
+    section.append(heading,list);
+    return section;
+  }
+
   function render() {
-    const focus = root.contains(document.activeElement) ? document.activeElement?.name : '';
+    const active = root.contains(document.activeElement) ? document.activeElement : null;
+    const focus = active?.name, focusRow = active?.closest('.edition-items li')?.dataset.key;
     root.replaceChildren();
     const head = el('div',undefined,'section-head');
     const heading = el('h1',t('cmsVersions')); heading.tabIndex = -1;
     const actions = el('div',undefined,'actions');
     const back = el('a',t('returnContent'),'secondary brand-button brand-button--secondary'); back.href = '#cms';
     const refresh = button(t('refresh'),() => void load());
-    refresh.disabled = pending;
+    refresh.name = 'refresh';
+    refresh.disabled = pending || writing || listing;
     actions.append(withActionIcon(back,'back'),withActionIcon(refresh,'refresh'));
     head.append(heading,actions); root.append(head);
-    if (records.length) {
-      const titles = new Map();
-      for (const record of records) titles.set(title(record),(titles.get(title(record)) ?? 0) + 1);
-      const options = order().map(record => {
-        const state = stateFor(record);
-        const label = title(record);
-        const labels = titles.get(label) > 1 ? [label,record.item_key,w(state.publication)] : [label,w(state.publication)];
-        if (record.archived) labels.push(w('archived'));
-        else if (state.draft) labels.push(w('draft'));
-        return [selectionKey(record),labels.join(' · ')];
-      });
-      root.append(labelledSelect('item',w('page'),selected,options,selectPage));
-    }
+    if (records.length) root.append(itemList());
+    const detail = el('div'); detail.id = 'edition-detail'; root.append(detail);
     if (history) {
       const state = stateFor(row());
       const list = el('ul',undefined,'edition-history');
       if (state.draft) list.append(el('li',[w('draft'),date(history.draft_saved_at)].filter(Boolean).join(' · ')));
       for (const edition of history.versions) list.append(el('li',labelVersion(edition,state)));
       const overview = el('section',undefined,'edition-overview');
-      overview.append(el('h2',w('history')),el('p',w(state.publication),'meta'),list);
+      const historyHeading = el('h2',w('history') + ' · ' + title(row()));
+      historyHeading.id = 'edition-history-heading'; historyHeading.tabIndex = -1;
+      overview.append(historyHeading,el('p',w(state.publication),'meta'),list);
       if (!history.versions.length) overview.append(el('p',w('noHistory'),'meta'));
-      root.append(overview,comparison());
+      detail.append(overview,comparison());
     }
-    if (pending || failed) {
-      const status = el('p',pending ? t('loading') : w('comparisonError'),'meta');
-      status.setAttribute('role','status'); root.append(status);
+    if (listing || pending || failed) {
+      const status = el('p',listing || pending ? t('loading') : w('comparisonError'),'meta');
+      status.setAttribute('role','status'); detail.append(status);
     }
-    if (focus) root.querySelector('[name="' + CSS.escape(focus) + '"]')?.focus({preventScroll:true});
+    if (focus) {
+      const previous = root.querySelector('[name="' + CSS.escape(focus) + '"]:not(:disabled)');
+      const fallback = focusRow && root.querySelector('[name="' + CSS.escape('item-' + focusRow) + '"]');
+      (previous || fallback || null)?.focus({preventScroll:true});
+    } else if (active?.id === 'edition-history-heading') root.querySelector('#edition-history-heading')?.focus({preventScroll:true});
   }
   return { load, render, reset };
 }

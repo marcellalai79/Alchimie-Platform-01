@@ -6,9 +6,9 @@ import { createMediaChooser } from '../media-library.js';
 import { releaseStatus } from './site-release.js';
 import { draftWriter, recoveryStore } from './page-drafts.mjs';
 import { reviewWithdrawal } from './page-withdrawal.js';
-import { fieldName, makeDocument, newRow, safePhoto, slug } from './cms-fields.js';
+import { fieldName, makeDocument, newRow, safePhoto, slug, withDocumentDefaults } from './cms-fields.js';
 import { formattedCopy, publicPreviewLinks, richField } from '../rich-editor.js';
-import { plainText } from '../rich-text.mjs';
+import { editablePhotoFields, narratives, prepareDocument, preparePublication, writeEdition } from './edition-publication.js';
 import { renderJournalClosing } from '../journal-closing.mjs';
 import { publishedLayout } from './block-state.mjs';
 import { contentTreeList, contentPlacement } from './content-tree.js';
@@ -16,7 +16,7 @@ import { cmsTree, contentId } from '../cms-tree.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { templatePreview } from './template-preview.js';
 import { createBookPreview } from './book-preview.js';
-import { makePage, pageIssue, blockIssue, createPageEditor } from './pages.js';
+import { makePage, blockIssue, createPageEditor } from './pages.js';
 import { createBookPublicationStatus } from './publication-status.js';
 
 const locales = ['en', 'it'];
@@ -26,13 +26,6 @@ const retiredFields = {
   offer: new Set(['no']),
 };
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
-const narratives = {
-  home: ['heroDek', 'consultSummary', 'founderBody', 'offeringsDek', 'letterBody'],
-  offers: ['dek', 'founderBody', 'quote', 'closeDek', 'letterBody', 'introEnquire', 'introWait', 'bodyEnquire', 'bodyWait', 'note'],
-  offer: ['lede', 'desc', 'homeDesc'],
-  book: ['intro', 'author', 'availability'],
-  article: ['opening', 'body', 'closing']
-};
 
 function actionButton(icon, text, onClick, className) {
   return withActionIcon(button(text, onClick, className), icon);
@@ -126,10 +119,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     layoutKind = kind;
     editing = structuredClone(row);
     pageEditor = row.kind === 'page' ? createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty, save, saveBlock, handleError }) : null;
-    if (['offer', 'article'].includes(row.kind)) {
-      const schema = makeDocument(row.kind);
-      editing.draft = { ...schema, ...editing.draft, en: { ...schema.en, ...editing.draft.en }, it: { ...schema.it, ...editing.draft.it } };
-    }
+    editing.draft = withDocumentDefaults(row.kind,editing.draft);
     for (const type of (row.kind === 'home' ? ['home','journal'] : [row.kind])) {
       if (!templateSections[type]) continue;
       layouts.set(type, createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty,
@@ -531,11 +521,6 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return wrapper;
   }
 
-  function editablePhotoFields() {
-    if (editing.kind === 'offers') return ['founderImage'];
-    return 'founderImage' in editing.draft ? ['image', 'founderImage'] : ['image'];
-  }
-
   function showBookPreview() {
     bookPreview = createBookPreview({
       name, lang: contentLang, draft: editing.draft, localUrl: () => uploads.get('image')?.url,
@@ -624,7 +609,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       if (key === 'editions') shared.append(arrayInput(editing.draft, key));
       else shared.append(input(editing.draft, key));
     }
-    if (editing.kind !== 'book') for (const key of editablePhotoFields()) shared.append(photo(key));
+    if (editing.kind !== 'book') for (const key of editablePhotoFields(editing)) shared.append(photo(key));
     const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
     const content = editing.draft[contentLang];
     // Hide the retired Offers cover in the editor while preserving its data in saved drafts.
@@ -740,63 +725,26 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     for (const editor of root.querySelectorAll('.rich-editable')) editor.contentEditable = String(!value);
   }
 
-  function validateCopy(doc) {
-    const required = {
-      home: ['h1a', 'h1b', 'heroDek'], offers: ['titleA', 'titleB', 'dek'], book: ['heading', 'title', 'intro'],
-      offer: ['title', 'sub', 'lede', 'desc'], article: ['title', 'description', 'opening', 'sections', 'closing', 'path']
-    };
-    for (const locale of locales) {
-      const fields = doc[locale];
-      if (editing.kind === 'offer' && Array.isArray(fields.facts)) {
-        // A cleared amount on the original From/Da price row removes that row when publishing.
-        // Custom or ambiguous rows stay in the editor for an explicit correction.
-        const priceLabel = locale === 'it' ? 'Da' : 'From';
-        const hasPriceLabel = pair => Array.isArray(pair) && pair[0] === priceLabel;
-        const previousPrices = (editing.published?.[locale]?.facts || []).filter(hasPriceLabel);
-        const currentPrices = fields.facts.filter(hasPriceLabel);
-        const clearedPrice = previousPrices.length === 1 && /\p{Sc}/u.test(previousPrices[0][1]) &&
-          currentPrices.length === 1 && typeof currentPrices[0][1] === 'string' && !currentPrices[0][1].trim()
-          ? currentPrices[0] : null;
-        const row = fields.facts.findIndex(pair => pair !== clearedPrice &&
-          Array.isArray(pair) && pair.some(value => typeof value === 'string' && !value.trim()));
-        if (row >= 0) {
-          contentLang = locale;
-          preview = false;
-          render();
-          const field = fields.facts[row][0]?.trim?.() ? 'factValue' : 'factLabel';
-          root.querySelectorAll('[data-list="facts"] .cms-repeat')[row]?.querySelector('[name="' + field + '"]')?.focus();
-          feedback('incompleteOfferFact', 'error');
-          return false;
-        }
-        if (clearedPrice) fields.facts = fields.facts.filter(pair => pair !== clearedPrice);
-      }
-      for (const key of required[editing.kind]) {
-        if (editing.kind === 'article' && ['opening','sections'].includes(key) &&
-          !templateBlocks(doc,'article').some(block => block.type === 'section' && block.id === key)) continue;
-        const value = fields[key];
-        const empty = Array.isArray(value)
-          ? !value.length || (key === 'sections' && value.some(([heading, body]) => !heading.trim() || !plainText(body).trim()))
-          : !(narratives[editing.kind]?.includes(key) ? plainText(value || '') : value)?.trim();
-        if (!empty) continue;
-        contentLang = locale;
-        if (layoutKind === 'journal') layoutKind = 'home';
-        preview = false; render();
-        const section = templateSections[layoutKind]?.find(item => item.fields.includes(key));
-        if (section) layouts.get(layoutKind)?.showIssue({id:section.id, field:key});
-        feedback('invalidCms', 'error');
-        const field = key === 'sections' ? root.querySelector('[data-list="sections"] > button') :
-          root.querySelector('[data-field="' + key + '"]') || root.querySelector('[name="' + key + '"]');
-        if (field) {
-          field.focus();
-          if (field.setCustomValidity && field.tagName !== 'BUTTON') {
-            field.setCustomValidity(t('required'));
-            field.reportValidity();
-          }
-        }
-        return false;
+  function showDraftIssue(issue) {
+    contentLang = issue.lang || contentLang;
+    preview = false;
+    render();
+    feedback(issue.key, 'error');
+    if (issue.key === 'incompleteOfferFact') {
+      root.querySelectorAll('[data-list="facts"] .cms-repeat')[issue.index]?.querySelector('[name="' + issue.field + '"]')?.focus();
+    } else if (pageEditor || issue.id) {
+      (pageEditor || layouts.get(layoutKind))?.showIssue(issue);
+    } else {
+      const section = templateSections[layoutKind]?.find(item => item.fields.includes(issue.field));
+      if (section) layouts.get(layoutKind)?.showIssue({id:section.id, field:issue.field});
+      const field = issue.field === 'sections' ? root.querySelector('[data-list="sections"] > button') :
+        root.querySelector('[data-field="' + issue.field + '"]') || root.querySelector('[name="' + issue.field + '"]');
+      field?.focus();
+      if (issue.key === 'invalidCms' && field?.setCustomValidity && field.tagName !== 'BUTTON') {
+        field.setCustomValidity(t('required'));
+        field.reportValidity();
       }
     }
-    return true;
   }
 
   function saveBlock(action, id, layout) {
@@ -844,21 +792,13 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     if (!withdrawPage && action === 'archive' && !window.confirm(t(dirty ? 'confirmArchiveEdits' : 'confirmArchivePage'))) return;
     if (!block && !withdrawPage && action === 'unpublish' && !window.confirm(t('confirmWithdraw'))) return;
-    const doc = structuredClone(editing.draft);
-    for (const field of editablePhotoFields()) if (doc[field] === '') delete doc[field];
-    const key = editing.item_key || slug(doc.en.title || doc.it.title || '');
+    const key = editing.item_key || slug(editing.draft.en.title || editing.draft.it.title || '');
+    const doc = prepareDocument(editing,key);
     if (!pattern.test(key)) {
       feedback('idInvalid', 'error');
       root.querySelector('[name="item_key"]').focus();
       return;
     }
-    if (editing.kind === 'article') {
-      for (const locale of locales) {
-        const local = doc[locale];
-        if (!local.path && local.title) local.path = '/journal/' + locale + '/' + (slug(local.title) || key) + '/';
-      }
-    }
-    const layoutOnly = !block && ['publish','unpublish'].includes(action) && ['home','book','offers'].includes(editing.kind);
     if (block && action === 'publish') {
       const blocks = block.layout === 'page' ? doc.blocks : templateBlocks(doc,block.layout);
       const selected = blocks.find(item => item.id === block.id);
@@ -869,32 +809,12 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         render(); (pageEditor || layouts.get(block.layout))?.showIssue(issue);
         feedback(issue.key,'error'); return;
       }
-    } else if (action === 'publish' && pageEditor) {
-      const issue = pageIssue(doc);
-      if (issue) {
-        contentLang = issue.lang || contentLang;
-        preview = false; render();
-        feedback(issue.key, 'error');
-        pageEditor.showIssue(issue);
-        return;
-      }
-      pageEditor.preparePublication(doc);
     } else if (action === 'publish') {
-      for (const [kind,editor] of layouts) {
-        if (layoutOnly && kind !== layoutKind) continue;
-        const issue = blockIssue(templateBlocks(doc,kind));
-        if (issue) {
-          layoutKind = kind; contentLang = issue.lang || contentLang; preview = false; render();
-          feedback(issue.key,'error'); editor.showIssue(issue); return;
-        }
-        editor.preparePublication(doc);
-      }
-      if (layoutKind !== 'journal' && !validateCopy(doc)) return;
+      const issue = preparePublication(editing,doc,layoutKind);
+      if (issue) { showDraftIssue(issue); return; }
     }
-    if (action === 'publish' && doc.editions?.some(item => item.starts_on && item.ends_on && item.ends_on < item.starts_on)) {
-      feedback('invalidDates', 'error');
-      root.querySelector('[name="ends_on"]')?.focus();
-      return;
+    if (block && action === 'publish' && doc.editions?.some(item => item.starts_on && item.ends_on && item.ends_on < item.starts_on)) {
+      showDraftIssue({key:'invalidDates',field:'ends_on'}); return;
     }
     const previousNotice = {draft:'editorialDraftSaved',publish:'publishedCms',unpublish:'withdrawnCms',archive:'archivedPage',restore:'restoredPage'}[action];
     const original = editing;
@@ -910,11 +830,9 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       if (block) {
         saved = await rpc('admin_set_cms_block_publication', {...common, item_kind:editing.kind,
           block_field:templateBlockKey(block.layout), block_id:block.id, action});
-      } else if (layoutOnly) {
-        saved = await rpc('admin_set_cms_layout_publication', {...common, item_kind:editing.kind, block_field:templateBlockKey(layoutKind), action});
       } else saved = withdrawPage
         ? await rpc('admin_withdraw_page', {page_key:key, expected_revision:editing.revision, document:doc, action, replacement:replacement || null})
-        : await rpc('admin_save_cms_item', { item_kind: editing.kind, item_key: key, expected_revision: editing.revision, document: doc, action });
+        : await writeEdition(editing,layoutKind,common,action);
       if (!saved?.revision || !saved.draft) throw new Error('requestFailed');
       const unchangedBlock = block && action === 'publish' && Number.isInteger(saved.publication_version) &&
         saved.publication_version === editing.publication_version;

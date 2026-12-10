@@ -37,9 +37,11 @@ Después de **Publish / Pubblica** o **Withdraw / Ritira**, abre **Content / Con
 
 ### Versiones y cambios
 
-Abre **Content → Versions / Contenuti → Versioni**. El selector sitúa primero las páginas con una publicación o retirada pendiente y después los borradores con cambios. Cada edición tiene su propio número y fecha. **Start of history / Inizio dello storico** indica cuándo se incorporó al historial la edición existente. Las publicaciones anteriores a ese momento no se pueden reconstruir.
+Abre **Content → Versions / Contenuti → Versioni**. La lista muestra el título y el estado de cada elemento. Primero aparecen las páginas con una publicación o retirada pendiente y después los borradores con cambios. Selecciona un título para consultar su historial. Cada edición tiene su propio número y fecha. **Start of history / Inizio dello storico** indica cuándo se incorporó al historial la edición existente. Las publicaciones anteriores a ese momento no se pueden reconstruir.
 
 Elige dos ediciones en **Before / Prima** y **After / Dopo**, o compara el borrador guardado con la última publicación. Cambia el idioma para leer los textos y destinos de los botones en EN o IT. Los cambios de imagen y posición compartidos aparecen en ambos idiomas. El historial conserva cada publicación y retirada con cambios.
+
+Cuando ambas traducciones estén listas, pulsa **Publish now / Pubblica subito** junto al estado del elemento. El CMS publica el borrador guardado completo de esa entrada. La portada y el índice del Journal se publican por separado. Si una publicación o retirada espera la entrega y el borrador no tiene más cambios, **Retry delivery / Riprova consegna** solicita de nuevo la actualización de la web. El estado **Visible on the website / Visibile sul sito** confirma que la edición ya está en la web.
 
 La pantalla consulta el índice de ediciones que Firebase sirve en `/media-release.json`. Con la pantalla abierta lo comprueba cada 30 segundos. **Refresh / Aggiorna** consulta también los borradores y publicaciones de otras sesiones. Cuando Firebase sirve la nueva edición, el borrador posterior sigue disponible para compararlo. Si el índice aún no está disponible, el panel lo indica.
 

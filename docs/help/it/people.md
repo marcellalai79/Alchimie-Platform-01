@@ -130,8 +130,11 @@ Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annot
 
 ## Controllare la versione visibile sul sito
 
-1. Apri [Versioni](https://back.alchimiejourney.com/#versions) e scegli il contenuto in **Pagina o articolo**. **Visibile sul sito** identifica l’edizione servita da Firebase. Una nuova edizione accettata dal CMS può essere **In attesa di pubblicazione** mentre sul sito si vede ancora la precedente. Per una pagina ritirata, lo stato passa da **In attesa di ritiro** ad **Assente dal sito** quando il ritiro arriva sul sito.
+1. Apri [Versioni](https://back.alchimiejourney.com/#versions). Nell’elenco **Pagina o articolo**, seleziona il titolo per aprire lo storico. Lo stato **Visibile sul sito** indica l’edizione che i visitatori possono leggere.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
+3. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
+
+Se la voce è **In attesa di pubblicazione** o **In attesa di ritiro** e la bozza non ha altre modifiche, usa **Riprova consegna** sulla stessa riga per richiedere di nuovo l’aggiornamento del sito. Dopo la consegna, lo stato passa a **Visibile sul sito** per una pubblicazione o ad **Assente dal sito** per un ritiro.
 
 Se premi **Pubblica blocco** su un blocco identico all’edizione già pubblicata, il pannello te lo segnala subito. Se compare **Pubblicazione non confermata**, confronta l’ultima edizione con **Bozza salvata**. Se manca la modifica nell’edizione, comunica all’assistenza pagina, blocco ed eventuale codice di errore. Se la modifica è già nell’edizione, segui lo stato della consegna.
 

@@ -857,12 +857,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     target?.setAttribute('aria-invalid','true');
     target?.addEventListener('input', () => target.removeAttribute('aria-invalid'), {once:true});
   }
-  function preparePublication(document) {
-    for (const block of (templateKind ? templateBlocks(document, templateKind) : document.blocks)) if (block.type === 'button') {
-      for (const lang of locales) block[lang].href = safeRichHref(block[lang].href);
-    }
-  }
-  return {edit,preview,previewRequestForms,showIssue,preparePublication,settle,
+  return {edit,preview,previewRequestForms,showIssue,settle,
     showBlock(id) {
       const dialog = currentForm?.querySelector('dialog.page-block-dialog[open]');
       if (dialog) {

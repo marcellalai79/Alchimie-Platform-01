@@ -133,6 +133,8 @@ const labels = {
   mediaSearchFiles: ['Search files', 'Cerca file'], mediaNoFiles: ['No matching files.', 'Nessun file corrispondente.'],
   mediaFileSelected: ['Selected file: {name}', 'File selezionato: {name}'],
   cmsVersions: ['Versions', 'Versioni'],
+  cmsDeliveryRequested: ['Website delivery requested. Check the publication status for progress.', 'Consegna al sito richiesta. Segui l’avanzamento nello stato di pubblicazione.'],
+  cmsVersionChanged: ['Another editor changed this item. Review the latest draft before publishing.', 'Il contenuto è stato modificato da un’altra persona. Verifica la bozza aggiornata prima di pubblicare.'],
   edition: ['Edition', 'Edizione'],
   home: ['Home page', 'Pagina iniziale'],
   offers: ['Offers page', 'Pagina delle proposte'],

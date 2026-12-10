@@ -130,8 +130,11 @@ To practise a reversible edit, open the **CMS practice page**, note the original
 
 ## Check which edition visitors can see
 
-1. Open [Versions](https://back.alchimiejourney.com/#versions) and choose the item under **Page or story**. **Visible on the website** identifies the edition Firebase serves. A new edition accepted by the CMS can show **Awaiting publication** while visitors still see the previous edition. A withdrawn page moves from **Awaiting removal** to **Absent from the website** once the withdrawal reaches the site.
+1. Open [Versions](https://back.alchimiejourney.com/#versions). Select a title in the **Page or story** list to open its history. **Visible on the website** identifies the edition visitors can read.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
+3. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
+
+If the item shows **Awaiting publication** or **Awaiting removal** and the draft has no further changes, choose **Retry delivery** on the same row to request the website update again. Once delivered, the status changes to **Visible on the website** for a publication or **Absent from the website** for a withdrawal.
 
 When you select **Publish block** on a block that already matches the published edition, the panel confirms this immediately. If you see **Publication could not be confirmed**, compare the latest edition with **Saved draft**. If the edition is missing the change, give support the page, block and any error code. If the edition already contains the change, follow its delivery status.
 

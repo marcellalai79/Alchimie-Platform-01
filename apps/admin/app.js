@@ -63,7 +63,7 @@ const catalog = createCatalogEditor({
   loadPage, feedback, handleError, lock
 });
 const cms = createCms(byId('cms'), { t, language: () => lang, feedback, handleError, lock });
-const cmsVersions = createVersionView(byId('cms'), { t, language: () => lang, handleError });
+const cmsVersions = createVersionView(byId('cms'), { t, language: () => lang, feedback, handleError });
 const marketing = createMarketing(byId('marketing-workspace'), { t, dateText, feedback, handleError });
 const replies = createReplies(byId('inbox-replies'), { t, dateText, feedback, handleError, renderShell: render });
 const signatures = createSignatures(byId('signatures'), {t,feedback,handleError});
