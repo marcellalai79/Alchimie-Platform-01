@@ -17,6 +17,8 @@ Accedi alle voci ed esegui le azioni previste dalla richiesta. Per esempio, per 
 
 In **Versioni**, **Anteprima** apre la bozza salvata in sola lettura nella lingua scelta. Per una pagina editoriale nel cestino, **Ripristina bozza** chiama `admin_save_cms_item` con `item_kind = page`, il suo `item_key`, la revisione corrente come `expected_revision`, `document = null` e `action = restore`. La pubblicazione richiede un’azione successiva. Dopo conferma, **Elimina definitivamente** chiama `admin_delete_archived_page(page_key, expected_revision)` ed elimina la pagina archiviata e il suo storico. Gli indirizzi già pubblicati restano riservati.
 
+Per scartare modifiche confermate a una voce pubblicata, chiama `admin_discard_cms_draft(item_kind, item_key, expected_revision, layout_kind)`. Usa il tipo della voce come `layout_kind`, oppure `journal` per l’indice del Journal su `home/home`. La bozza del layout scelto torna all’ultima pubblicazione CMS in entrambe le lingue. L’edizione pubblica e il suo storico mantengono la stessa versione. Per una pagina personalizzata senza pubblicazione attiva, **Sposta nel cestino** chiama `admin_save_cms_item` con `item_kind = page`, la sua chiave, la revisione corrente, `document = null` e `action = archive`.
+
 Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su ciascun blocco. Due blocchi consecutivi con `gridSpan` pari a 6 occupano una riga. Imposta `newRow` a `true` per iniziare una nuova riga. Entrambi i campi sono facoltativi e condivisi tra EN e IT. In loro assenza valgono la larghezza 12 e il ritorno a capo automatico. Controlla l’anteprima su schermo largo e stretto prima di pubblicare.
 
 ## Esercizio – Verificare una pagina con colonne e modulo

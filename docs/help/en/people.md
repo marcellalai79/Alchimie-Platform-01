@@ -135,6 +135,10 @@ To practise a reversible edit, open the **CMS practice page**, note the original
 3. If an item has a **Saved draft**, choose **Preview** on its row. Switch between **English** and **Italiano** to check the saved content in both languages. Close the preview to return to the list.
 4. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
 
+To abandon saved changes, compare the draft with the latest CMS publication, then choose **Discard changes** on that row and confirm. The draft returns to the published content in both languages, including shared settings. Home and the Journal index can be reset separately. The public edition and its history keep their existing version.
+
+For a custom page with no current publication, choose **Move to trash** and confirm. Its saved draft remains available in the trash.
+
 For a page marked **In trash**, choose **Restore draft** to return it to the list of drafts. You can then preview it and choose **Publish now** when it is ready. To remove the page and its publication history permanently, choose **Delete permanently**, check the page named in the confirmation and confirm. Deletion is irreversible. Previously published addresses stay reserved and keep any redirects.
 
 If the page still has child items outside the trash, move them to another position in the site first. Child pages already in the trash can be restored later at the top level of the menu.

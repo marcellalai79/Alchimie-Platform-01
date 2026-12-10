@@ -17,6 +17,8 @@ Use the records and actions covered by the request. For example, testing an edit
 
 In **Versions**, **Preview** opens the saved draft in either language for read-only inspection. For an archived editorial page, **Restore draft** calls `admin_save_cms_item` with `item_kind = page`, its `item_key`, the current `expected_revision`, `document = null` and `action = restore`. Publication is a separate action. A confirmed **Delete permanently** calls `admin_delete_archived_page(page_key, expected_revision)` and removes the archived page and its publication history. Previously published addresses stay reserved.
 
+To discard confirmed changes to an existing publication, call `admin_discard_cms_draft(item_kind, item_key, expected_revision, layout_kind)`. Set `layout_kind` to the item kind, or to `journal` for the Journal index on `home/home`. This replaces the selected layout’s saved draft in both languages with its latest CMS publication. The public edition and its history keep their version. For a custom page with no current publication, **Move to trash** calls `admin_save_cms_item` with `item_kind = page`, its key and current revision, `document = null` and `action = archive`.
+
 To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
 
 ## Exercise – Check a page with columns and a form

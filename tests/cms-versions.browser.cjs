@@ -154,6 +154,84 @@ test('a trashed page is restored as a private draft and can then be previewed an
   assert.deepEqual(writes[1].document, archived.draft);
 });
 
+test('discarding the Journal draft requires confirmation and leaves the Home draft available', async t => {
+  const {page, home, row} = await openVersions(t, items => {
+    const home = items.find(item => item.kind === 'home');
+    home.draft.en.heroDek = 'Home change to keep';
+    home.draft.en.journalTitle = 'Journal change to discard';
+  });
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  const journal = row('home/home#journal');
+  const discard = journal.getByRole('button',{name:/Discard changes/i});
+  const writes = [];
+  page.on('request', request => {
+    if (/\/rpc\/admin_(?:discard|save|set|retry)_/.test(request.url())) writes.push(request.postDataJSON());
+  });
+  await page.route('**/rpc/admin_discard_cms_draft', async route => {
+    const args = route.request().postDataJSON();
+    if (args.expected_revision === 7) {
+      home.revision = 8;
+      return route.fulfill({status:409,json:{code:'PT409'}});
+    }
+    for (const locale of ['en','it']) delete home.draft[locale].journalTitle;
+    home.revision++;
+    return route.fulfill({json:home});
+  });
+
+  assert.equal(await row('book/book').locator('[data-action=discard]').count(),0);
+  assert.equal(await row('page/archived-page').locator('[data-action=discard]').count(),0);
+  let prompt;
+  page.once('dialog', async confirmation => { prompt = confirmation.message(); await confirmation.dismiss(); });
+  await discard.click();
+  assert.match(prompt,/Journal/i);
+  assert.match(prompt,/English and Italian/i);
+  assert.deepEqual(writes,[]);
+  for (const revision of [7,8]) {
+    const reloaded = page.waitForResponse('**/rpc/admin_cms_versions');
+    page.once('dialog', confirmation => confirmation.accept());
+    await discard.click();
+    await reloaded;
+    assert.deepEqual(writes.at(-1),{item_kind:'home',item_key:'home',expected_revision:revision,layout_kind:'journal'});
+  }
+  await discard.waitFor({state:'detached'});
+  assert.equal(writes.length,2);
+  assert.equal(await journal.locator('[data-action=preview], [data-action=publish]').count(),0);
+  assert.equal(await row('home/home').locator('[data-action=discard]').count(),1);
+  assert.match(await journal.innerText(),/Visible on the website/i);
+  assert.match(await page.locator('.edition-history').innerText(),/Edition 1/i);
+});
+
+test('a custom page with no public edition can be moved to trash from Versions', async t => {
+  const {page, row, archived} = await openVersions(t, items => {
+    const item = items.find(item => item.kind === 'page');
+    item.archived = false;
+    item.publication_version = 0;
+  });
+  const item = row('page/archived-page');
+  const archive = item.getByRole('button',{name:/Sposta nel cestino/i});
+  const writes = [];
+  await page.route('**/rpc/admin_save_cms_item', async route => {
+    writes.push(route.request().postDataJSON());
+    archived.archived = true; archived.revision++;
+    return route.fulfill({json:archived});
+  });
+  assert.equal(await item.locator('[data-action=discard]').count(),0);
+  assert.ok(await item.locator('[data-action=preview]').isVisible());
+  assert.equal(await row('home/home#journal').locator('[data-action=archive]').count(),0);
+  let prompt;
+  page.once('dialog', async confirmation => { prompt = confirmation.message(); await confirmation.dismiss(); });
+  await archive.click();
+  assert.match(prompt,/Pagina archiviata/);
+  assert.deepEqual(writes,[]);
+  page.once('dialog', confirmation => confirmation.accept());
+  await archive.click();
+  await item.locator('[data-action=restore]').waitFor();
+  assert.deepEqual(writes,[{action:'archive',item_kind:'page',item_key:'archived-page',expected_revision:2,document:null}]);
+  assert.equal(await item.locator('[data-action=publish], [data-action=preview], [data-action=archive]').count(),0);
+  assert.ok(await item.locator('[data-action=delete]').isVisible());
+  assert.match(await item.innerText(),/Nel cestino/);
+});
+
 test('permanent deletion confirms the chosen archived page and reloads a stale revision', async t => {
   const {page, row, archived, items} = await openVersions(t);
   const item = row('page/archived-page');
@@ -185,7 +263,7 @@ test('permanent deletion confirms the chosen archived page and reloads a stale r
   assert.match(confirmations[0],/Pagina archiviata/);
   assert.match(confirmations[2],/Pagina archiviata aggiornata/);
   assert.deepEqual(writes,[{page_key:'archived-page',expected_revision:2},{page_key:'archived-page',expected_revision:3}]);
-  assert.ok(await page.locator('.edition-items [aria-current=true]').isVisible());
+  await page.locator('.edition-items [aria-current=true]').waitFor();
   assert.doesNotMatch(await page.locator('#edition-history-heading').innerText(),/Pagina archiviata/);
 });
 

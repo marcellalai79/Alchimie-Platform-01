@@ -135,6 +135,10 @@ Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annot
 3. Se la voce ha una **Bozza salvata**, premi **Anteprima** sulla sua riga. Passa da **Italiano** a **English** per controllare il contenuto salvato nelle due lingue. Chiudi l’anteprima per tornare all’elenco.
 4. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
 
+Per rinunciare alle modifiche salvate, confronta la bozza con l’ultima pubblicazione nel CMS, poi scegli **Scarta modifiche** sulla stessa riga e conferma. La bozza torna al contenuto pubblicato in entrambe le lingue, comprese le impostazioni condivise. Puoi ripristinare separatamente la Home e l’indice del Journal. L’edizione pubblica e il suo storico mantengono la versione attuale.
+
+Per una pagina personalizzata senza una pubblicazione attiva, scegli **Sposta nel cestino** e conferma. La bozza salvata rimane disponibile nel cestino.
+
 Per una pagina **Nel cestino**, premi **Ripristina bozza** per ritrovarla tra le bozze. Puoi quindi aprire l’anteprima e scegliere **Pubblica subito** quando è pronta. Per eliminare definitivamente la pagina e il suo storico, premi **Elimina definitivamente**, verifica il nome della pagina nella richiesta di conferma e conferma l’operazione. L’operazione è irreversibile. Gli indirizzi già pubblicati restano riservati e conservano gli eventuali reindirizzamenti.
 
 Se la pagina ha ancora voci figlie fuori dal cestino, spostale prima in un’altra posizione del sito. Le pagine figlie già nel cestino si possono ripristinare in seguito al primo livello del menu.

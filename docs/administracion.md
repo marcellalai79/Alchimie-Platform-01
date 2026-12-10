@@ -43,6 +43,8 @@ Elige dos ediciones en **Before / Prima** y **After / Dopo**, o compara el borra
 
 Para revisar un borrador, pulsa **Preview / Anteprima** en su fila y comprueba el contenido guardado en ambos idiomas. Si la página está en la papelera, **Restore draft / Ripristina bozza** la recupera como borrador. Puedes revisarla y publicarla cuando esté lista. **Delete permanently / Elimina definitivamente** elimina la página y su historial después de confirmar la operación para la página indicada. La eliminación es irreversible. Las direcciones publicadas siguen reservadas y conservan sus redirecciones.
 
+Para abandonar los cambios guardados, compara el borrador con la última publicación del CMS. Pulsa **Discard changes / Scarta modifiche** en esa fila y confirma. El borrador recupera los textos publicados en ambos idiomas y los ajustes compartidos. La portada y el índice del Journal se restablecen por separado. La edición pública y su historial conservan la misma versión. Para una página personalizada sin publicación activa, **Move to trash / Sposta nel cestino** traslada el borrador a la papelera después de confirmarlo.
+
 Si la página tiene elementos hijos fuera de la papelera, muévelos primero a otra posición del sitio. Las páginas hijas que ya están en la papelera se pueden recuperar después en el primer nivel del menú.
 
 Si otra persona eliminó la página mientras estaba abierta en tu editor, **Keep my draft / Mantieni la mia bozza** crea una página nueva con tus cambios locales. Asígnale una dirección nueva antes de publicarla. **Use server draft / Usa la bozza sul server** descarta los cambios locales y te devuelve a la lista de contenidos.
