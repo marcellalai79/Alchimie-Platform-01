@@ -122,6 +122,11 @@ export function subscriberDirectory({ t, languageLabel, handleError, selection, 
         });
         if (id !== request) return;
         if (!Array.isArray(data)) throw new Error('requestFailed');
+        if (!data.length && page > 0) {
+          page = 0;
+          reload();
+          return;
+        }
         rows = data;
         for (const row of rows) if (selection.has(row.email)) selection.set(row.email, row.lang);
         state = 'ready';

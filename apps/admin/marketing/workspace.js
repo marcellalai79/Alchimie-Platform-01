@@ -369,6 +369,7 @@ export function createMarketing(root, { t, dateText, feedback, handleError }) {
       const required = !item.revision || item.email.trim().toLowerCase() !== item.originalEmail;
       consentLabel.hidden = !required;
       consent.required = required;
+      consent.disabled = !required;
     };
     email.addEventListener('input', () => {
       item.email = email.value;

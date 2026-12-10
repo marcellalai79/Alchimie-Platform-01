@@ -190,9 +190,21 @@
 
   panel.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!button) return;
-    if (button.dataset.choice) saveChoice(button.dataset.choice);
-    else dismiss();
+    if (button) {
+      if (button.dataset.choice) saveChoice(button.dataset.choice);
+      else dismiss();
+      return;
+    }
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a');
+    if (link && link.href.split('#')[0] === location.href.split('#')[0]) {
+      const notice = document.getElementById('cookies');
+      if (notice) {
+        closePanel();
+        notice.tabIndex = -1;
+        notice.focus({preventScroll:true});
+      }
+    }
   });
   document.addEventListener('click', event => {
     const trigger = event.target.closest?.('[data-analytics-preferences]');

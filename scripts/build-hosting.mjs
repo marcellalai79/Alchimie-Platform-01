@@ -12,6 +12,7 @@ import { buildEditorialPages } from '../apps/web/pages/render.mjs';
 import { buildLegal } from '../apps/web/legal/render.mjs';
 import { analyticsClient, readLegalDefaults } from '../apps/web/legal/defaults.mjs';
 import { publishedSections } from './hosting/public-sections.mjs';
+import { hasNativeSection } from '../supabase/functions/_shared/template-sections.mjs';
 import { syncPublishedMedia } from './hosting/media.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -207,10 +208,23 @@ async function buildPublic(staging, config) {
   await buildNavigation(staging, editorialSlugs, entries, legal);
   // Refresh offline pages on publication and remove withdrawn URLs from the install list.
   const publicSections = Object.values(routes).filter(route => !withdrawnRoutes.includes(route));
+  // The hero renders before the first installation takes control of the page.
+  const home = entries.find(entry => entry.kind === 'home').document;
+  const firstPaintImages = [];
+  if (availability.home && hasNativeSection(home, 'home', 'hero')) {
+    firstPaintImages.push('/assets/alchimie-monogram-cream.png');
+    if (home.image) {
+      const url = new URL(home.image, 'https://alchimiejourney.com');
+      if (url.origin === 'https://alchimiejourney.com' && /^\/(media|assets)\//.test(url.pathname)) {
+        firstPaintImages.push(url.pathname + url.search);
+      }
+    }
+  }
   const workerPath = join(staging, 'sw.js');
   const worker = await readFile(workerPath, 'utf8');
   await writeFile(workerPath, worker.replace('__CMS_REVISION__',contentRevision)
-    .replace('[/* cms-sections */]', JSON.stringify(publicSections)));
+    .replace('[/* cms-sections */]', JSON.stringify(publicSections))
+    .replace('[/* first-paint-images */]', () => JSON.stringify(firstPaintImages)));
 
   // DC uses the existing React globals when they are already loaded. Serve them in
   // its startup script so the browser can mount with one same-origin request.

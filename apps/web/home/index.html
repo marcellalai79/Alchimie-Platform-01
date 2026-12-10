@@ -433,9 +433,12 @@ class Component extends DCLogic {
         e.preventDefault();
         if (this.state.footSending || this.state.footDone) return;
         this.setState({ footSending:true, footErr:null });
-        const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
-          email:this.state.footEmail, source:'Newsletter', lang:this.state.lang
-        }, this.newsletterAttempt);
+        let error;
+        try {
+          error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
+            email:this.state.footEmail, source:'Newsletter', lang:this.state.lang
+          }, this.newsletterAttempt);
+        } catch { error = 'deliveryErr'; }
         this.setState({ footSending:false, footErr:error, footDone:!error });
       },
       footOpen: !this.state.footDone, footDone: !!this.state.footDone,

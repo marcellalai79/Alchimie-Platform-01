@@ -1,11 +1,12 @@
-import { renderTemplateGrid, renderTemplateBlock } from '../template-sections.mjs';
+import { hasNativeSection, renderTemplateGrid, renderTemplateBlock } from '../template-sections.mjs';
+import { publishedLayout } from './block-state.mjs';
 import { element as el } from '../dom.js';
 import { plainText, richHtml } from '../rich-text.mjs';
 import { coverSources } from './cms-fields.js';
 import { publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 
-export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, device, chooseDevice, imageUrl, previewRequestForms }) {
+export function createBookPreview({ name, lang, draft, localUrl, records, device, chooseDevice, imageUrl, previewRequestForms }) {
   const root = el('section', undefined, 'book-preview');
   const controls = el('div', undefined, 'languages book-devices');
   const heading = el('h2', name('bookPreview'));
@@ -29,6 +30,9 @@ export function createBookPreview({ name, lang, draft, localUrl, hasRetreat, dev
   actions.append(amazon ? buy : availability);
   const retreatActions = el('div', undefined, 'book-actions');
   retreatActions.append(retreat);
+  const offers = records.find(row => row.kind === 'offers')?.published;
+  const hasRetreat = publishedLayout(offers,'offers') && hasNativeSection(offers,'offers','listing') &&
+    records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published);
   const native = {heading:title, cover:photo, intro, author, purchase:actions, retreat:hasRetreat ? retreatActions : null};
   let currentSource;
   function layout() {

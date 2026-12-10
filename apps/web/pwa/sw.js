@@ -1,5 +1,6 @@
 const siteCache = 'alchimie-navigation-__CMS_REVISION__';
 const publishedSections = [/* cms-sections */];
+const firstPaintImages = [/* first-paint-images */];
 const offlineFiles = [
   ...publishedSections, '/catalog/', '/legal/', '/legal/it/',
   '/site-nav.css', '/site-nav.js', '/legacy-route.js', '/alchimie-catalog.js', '/legal/legal.css', '/book.css', '/page-blocks.css',
@@ -16,7 +17,11 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(siteCache);
     // Refresh the offline edition when a release upgrades an existing installation.
-    await cache.addAll(offlineFiles.map(path => new Request(path, { cache: 'reload' })));
+    const reload = path => new Request(path, { cache: 'reload' });
+    await cache.addAll(offlineFiles.map(reload));
+    // A missing photograph must not prevent the offline pages from installing.
+    await Promise.all([...new Set(firstPaintImages)].filter(path => !offlineFiles.includes(path))
+      .map(path => cache.add(reload(path)).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -35,7 +40,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname;
-  const isAsset = path.startsWith('/assets/');
+  const isEditorialImage = request.destination === 'image' &&
+    (path.startsWith('/media/') || path.startsWith('/book/covers/'));
+  const isAsset = path.startsWith('/assets/') || isEditorialImage;
   const isPage = request.mode === 'navigate';
   const isShell = offlineFiles.some(file => new URL(file, self.registration.scope).pathname === path);
   if (!isAsset && !isShell && !isPage) return;
@@ -47,7 +54,7 @@ self.addEventListener('fetch', event => {
       const response = isPage ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
       if (response.ok && !response.redirected) {
         await cache.put(key, response.clone()).catch(() => {});
-      } else if (isPage && [404, 410].includes(response.status)) {
+      } else if ((isPage || isEditorialImage) && [404, 410].includes(response.status)) {
         await cache.delete(key).catch(() => {});
       }
       return response;

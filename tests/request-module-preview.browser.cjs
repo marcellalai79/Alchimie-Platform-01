@@ -86,6 +86,54 @@ async function simulate(host,lang) {
   assert.equal(await host.locator('[name=email]').inputValue(),'');
 }
 
+test('public and preview forms reject the same incomplete email and retain the other answers', async t => {
+  const browser = await playwright[process.env.PLAYWRIGHT_BROWSER || 'chromium'].launch(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const writes = [];
+  await page.route(origin+'/**',route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/') return route.fulfill({contentType:'text/html',body:'<!doctype html><main></main>'});
+    if (url.pathname.endsWith('/public_request_module')) return route.fulfill({json:{module_key:moduleKey,revision:1,document:{...definition,fields:[]}}});
+    if (url.pathname.endsWith('/submit_module_request')) {
+      writes.push(route.request().postDataJSON().entry.email);
+      return route.fulfill({status:204});
+    }
+    return route.fulfill({status:404});
+  });
+  await page.goto(origin);
+  await page.evaluate(() => { window.AlchimieConfig = {supabaseUrl:location.origin,supabaseKey:'test'}; });
+  const publicBuild = path.resolve(__dirname,'../dist/hosting');
+  await page.addScriptTag({path:path.join(publicBuild,'alchimie-submissions.js')});
+  await page.addScriptTag({path:path.join(publicBuild,'request-modules.js')});
+  await page.evaluate(({moduleKey,definition}) => {
+    const preview = document.createElement('alchimie-request-form');
+    preview.setPreview({...definition,fields:[]},'it');
+    const live = document.createElement('alchimie-request-form');
+    live.lang = 'en'; live.dataset.moduleKey = moduleKey;
+    document.querySelector('main').append(preview,live);
+  },{moduleKey,definition});
+  for (const lang of ['it','en']) {
+    const host = page.locator('alchimie-request-form[lang='+lang+']');
+    const email = host.locator('[name=email]');
+    await email.fill('persona@host');
+    await host.locator('[name=name]').fill('Example visitor');
+    await host.locator('[name=consent]').check();
+    await host.locator('[type=submit]').click();
+    assert.ok(await host.locator('form').isVisible());
+    assert.equal(await email.getAttribute('aria-invalid'),'true');
+    assert.equal(await email.evaluate(node => node === document.activeElement),true);
+    assert.equal(await host.getByRole('alert').innerText(),lang === 'it' ? 'Inserisci un indirizzo email valido.' : 'Enter a valid email address.');
+    assert.equal(await host.locator('[name=name]').inputValue(),'Example visitor');
+    assert.ok(await host.locator('[name=consent]').isChecked());
+    assert.deepEqual(writes,[]);
+    await email.fill('persona@host.test');
+    await host.locator('[type=submit]').click();
+    await host.getByRole('status').waitFor();
+    assert.deepEqual(writes,lang === 'it' ? [] : ['persona@host.test']);
+  }
+});
+
 test('simulate saved and unsaved module drafts in both languages and inside a CMS page without writing', async t=>{
   const browser = await playwright[process.env.PLAYWRIGHT_BROWSER || 'chromium'].launch(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {});
   t.after(()=>browser.close());

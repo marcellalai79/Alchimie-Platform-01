@@ -117,7 +117,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return row.draft[language()]?.title || row.draft.en?.title || row.item_key || t(row.kind === 'offer' ? 'newOffer' : 'newArticle');
   }
 
-  function open(row, kind = row.kind) {
+  function open(row, kind = row.kind, selectedLanguage = language()) {
     writer?.dispose(); writer = null; draftState = '';
     clearLayouts(); pageEditor?.dispose();
     layoutKind = kind;
@@ -129,7 +129,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       layouts.set(type, createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty,
         save, saveBlock, handleError, templateKind:type, nativeFields, onStructure:() => bookPreview?.update('blocks'), onUploads:updateUploadControls }));
     }
-    contentLang = language();
+    contentLang = selectedLanguage;
     preview = dirty = false;
     if (store && !row.archived && (row.revision || row.kind === 'page')) {
       makeWriter();
@@ -338,10 +338,10 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       records = result;
       if (keep && row.kind === 'page' && (!server || server.archived)) {
         local.slug = '';
-        open({kind:'page', item_key:'page-' + crypto.randomUUID(), revision:0, draft:local, published:null});
+        open({kind:'page', item_key:'page-' + crypto.randomUUID(), revision:0, draft:local, published:null},layoutKind,contentLang);
         markDirty();
       } else if (server) {
-        open(server);
+        open(server,layoutKind,contentLang);
         if (keep && !server.archived) { editing.draft = local; markDirty(); }
       } else {
         dirty = false;
@@ -532,7 +532,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   function showBookPreview() {
     bookPreview = createBookPreview({
       name, lang: contentLang, draft: editing.draft, localUrl: () => uploads.get('image')?.url,
-      hasRetreat: records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published),
+      records,
       previewRequestForms: preview ? layouts.get('book')?.previewRequestForms : undefined,
       imageUrl:layouts.get('book')?.imageUrl, device, chooseDevice(value) { device = value; }
     });

@@ -287,6 +287,34 @@ test('a saved draft can be previewed in both languages for each editorial layout
   assert.deepEqual(writes,[]);
 });
 
+test('book editor and Versions preview omit the retreat link when its public destination is missing', async t => {
+  const {page, row} = await openVersions(t, items => {
+    items.find(item => item.kind === 'book').draft.it.title = 'Bozza del libro';
+    const offers = items.find(item => item.kind === 'offers');
+    offers.published = {...offers.published,blocks:[]};
+  });
+  const link = '.book-main a[href*="#earth-to-heart"]';
+  await row('book/book').locator('[data-action=preview]').click();
+  const dialog = page.locator('.edition-preview-dialog[open]');
+  await dialog.locator('.book-main').waitFor();
+  assert.equal(await dialog.locator(link).count(),0);
+  await page.keyboard.press('Escape');
+  let published = true;
+  const {readInitialContent} = await import('../scripts/hosting/cms-content.mjs');
+  const {entries} = await readInitialContent();
+  await page.route('**/rpc/admin_list_cms_items', route => route.fulfill({json:entries.map(({kind,item_key,document}) => ({
+    kind,item_key,revision:1,publication_version:1,draft:document,
+    published:kind === 'offers' ? {...document,withdrawn:!published} : document
+  }))}));
+  for (const available of [true,false]) {
+    published = available;
+    await page.locator('a[data-section=cms]').click();
+    await page.locator('#cms [data-item=book]').click();
+    await page.locator('#cms .book-main').waitFor();
+    assert.equal(await page.locator('#cms '+link).count(),available ? 1 : 0);
+  }
+});
+
 test('a trashed page is restored as a private draft and can then be previewed and published', async t => {
   const {page, row, archived} = await openVersions(t);
   await page.setViewportSize({width:320,height:700});

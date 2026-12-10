@@ -221,8 +221,13 @@ class Component extends DCLogic {
   enquiryVersion = 0;
   handleOfferClick = event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest('a[data-offer-mode]');
+    const link = event.target.closest('a[data-offer-mode], a[data-offer-link]');
     if (!link) return;
+    if (link.dataset.offerLink) {
+      // Following the current fragment again does not dispatch hashchange.
+      if (link.href === location.href) this.followOfferLink();
+      return;
+    }
     event.preventDefault();
     const id = link.dataset.offerId || link.closest('.offer-card').id;
     const index = OFFERS[this.lang()].findIndex(offer => offer.id === id);
@@ -244,16 +249,18 @@ class Component extends DCLogic {
         link.href = url.href;
       }
     }
-    this.listing.addEventListener('click', this.handleOfferClick);
+    document.addEventListener('click', this.handleOfferClick);
+    window.addEventListener('hashchange', this.followOfferLink);
     const lang = this.lang();
     document.title = COPY[lang].pageTitle;
     document.querySelector('meta[name="description"]').content = COPY[lang].metaDescription || COPY[lang].dek || '';
     this.followOfferLink();
   }
   componentWillUnmount() {
-    this.listing?.removeEventListener('click', this.handleOfferClick);
+    document.removeEventListener('click', this.handleOfferClick);
+    window.removeEventListener('hashchange', this.followOfferLink);
   }
-  followOfferLink() {
+  followOfferLink = () => {
     const offerIndex = OFFERS[this.lang()].findIndex(offer => '#' + offer.id === window.location.hash);
     if (offerIndex < 0) return;
     const section = document.getElementById(OFFERS[this.lang()][offerIndex].id);
@@ -268,7 +275,7 @@ class Component extends DCLogic {
     } else if (section) {
       section.querySelector('.offer-details').open = true;
     }
-  }
+  };
   componentDidUpdate() {
     const dialog = document.getElementById('enquiry-dialog');
     if (dialog && !dialog.open) {
@@ -335,7 +342,9 @@ class Component extends DCLogic {
     if (draft.editionId) record.editionId = draft.editionId;
     if (!wait) record.phone = draft.phone.trim();
     this.setState({ formSending:true, formErr:null });
-    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record, this.enquiryAttempt);
+    let error;
+    try { error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, record, this.enquiryAttempt); }
+    catch { error = 'deliveryErr'; }
     if (version === this.enquiryVersion) {
       this.setState({ formSending:false, enqSent:!error, formErr:error });
     }
@@ -344,9 +353,12 @@ class Component extends DCLogic {
     event.preventDefault();
     if (this.state.footSending || this.state.footDone) return;
     this.setState({ footSending:true, footErr:null });
-    const error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
-      email:this.state.footEmail, source:'Newsletter', lang:this.lang(),
-    }, this.newsletterAttempt);
+    let error;
+    try {
+      error = await window.AlchimieSubmissions.submit(this.props.listEndpoint, {
+        email:this.state.footEmail, source:'Newsletter', lang:this.lang(),
+      }, this.newsletterAttempt);
+    } catch { error = 'deliveryErr'; }
     this.setState({ footSending:false, footDone:!error, footErr:error });
   }
 

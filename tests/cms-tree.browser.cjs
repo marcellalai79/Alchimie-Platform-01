@@ -76,6 +76,27 @@ test('Journal details use the historical title and preserve its block publicatio
   assert.equal(saved.document.it.navJournal,'Il Journal');
 });
 
+test('resolving a Journal draft conflict keeps the Journal editor and its selected content language', async t => {
+  const page = await openCms(t);
+  const cms = page.locator('#cms');
+  await cms.locator('[data-item="journal-index"]').click();
+  await cms.locator('[data-copy-lang=en]').click();
+  const title = cms.locator('[name=journalTitle]');
+  const original = await title.inputValue();
+  await page.route('**/rpc/admin_save_cms_item', route => route.fulfill({status:409,json:{code:'PT409'}}));
+  for (const keep of [false,true]) {
+    await title.fill('Edited Journal title');
+    const resolve = cms.locator('[data-draft-resolve]');
+    await resolve.waitFor();
+    page.once('dialog',dialog => dialog.accept());
+    await resolve.getByRole('button',{name:keep ? 'Mantieni la mia bozza' : 'Usa la bozza sul server'}).click();
+    await resolve.waitFor({state:'hidden',timeout:3000});
+    assert.ok(await title.isVisible(), 'the editor still shows the Journal metadata');
+    assert.equal(await title.getAttribute('lang'),'en');
+    assert.equal(await title.inputValue(),keep ? 'Edited Journal title' : original);
+  }
+});
+
 test('opening the Offers introduction from the content tree exposes its editable fields', async t => {
   const page = await openCms(t);
   const edit = page.locator('#cms [data-edit-block="intro"]');

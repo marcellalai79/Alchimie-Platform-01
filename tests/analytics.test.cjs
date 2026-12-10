@@ -31,12 +31,13 @@ function node() {
   };
 }
 
-function visit({ host = origin, storage = new Map(), blocked = false, script = client, lang = 'en' } = {}) {
+function visit({ host = origin, pathname = '/offers/', storage = new Map(), blocked = false, script = client, lang = 'en' } = {}) {
   const network = [];
   const cookies = [];
   const frames = [];
   const timers = new Map();
   const document = node();
+  document.getElementById = id => document.querySelector('#' + id);
   const window = node();
   const page = {};
   document.currentScript = { dataset: { measurementId } };
@@ -68,13 +69,13 @@ function visit({ host = origin, storage = new Map(), blocked = false, script = c
     }
   };
   vm.runInNewContext(script, {
-    document, window, localStorage, location: { origin: host, search: '?email=private@example.invalid' },
+    document, window, localStorage, location: { origin: host, href:host + pathname, search: '?email=private@example.invalid' },
     clearTimeout(callback) { timers.delete(callback); },
     setTimeout(callback, ms) { timers.set(callback, ms); return callback; },
     MutationObserver: class { observe() {} }
   });
   return {
-    panel: page.panel, window, network, cookies, frames, timers, track: window.AlchimieAnalytics.track,
+    panel: page.panel, document, window, network, cookies, frames, timers, track: window.AlchimieAnalytics.track,
     storage,
     reopen() {
       const trigger = node();
@@ -91,6 +92,19 @@ function visit({ host = origin, storage = new Map(), blocked = false, script = c
     commands() { return Array.from(frames.at(-1).contentWindow.dataLayer, command => Array.from(command)); }
   };
 }
+
+test('opening the cookie notice on the same legal page releases focus without changing consent', () => {
+  const app = visit({pathname:'/legal/?lang=en#privacy'});
+  const link = {href:origin + '/legal/?lang=en#cookies'};
+  const target = {closest:selector => selector === 'a' ? link : null};
+  app.reopen();
+  app.panel.listeners.get('click')({target, ctrlKey:true});
+  assert.equal(app.panel.modal,true);
+  app.panel.listeners.get('click')({target});
+  assert.equal(app.panel.open,false);
+  assert.equal(app.document.getElementById('cookies').focused,true);
+  assert.equal(app.storage.size,0);
+});
 
 test('only an affirmative choice starts the tag and only named actions reach the stream', () => {
   const app = visit();

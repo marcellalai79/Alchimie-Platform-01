@@ -50,7 +50,11 @@
       if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
     });
     document.addEventListener('click', event => {
-      for (const menu of menus) if (menu.open && !menu.contains(event.target)) menu.open = false;
+      const followsLink = !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey &&
+        !event.shiftKey && !event.altKey && event.target.closest?.('a[href]');
+      for (const menu of menus) {
+        if (menu.open && (!menu.contains(event.target) || followsLink)) menu.open = false;
+      }
     });
   }
   for (const link of header.querySelectorAll('[data-language]')) {
@@ -67,8 +71,8 @@
     if (lang === code) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   }
-  // An in-page link can move to another legal section after the header is hydrated.
-  if (legal) window.addEventListener('hashchange', () => {
+  // Keep the current section or offer when switching languages after an in-page link.
+  window.addEventListener('hashchange', () => {
     for (const link of header.querySelectorAll('[data-language]')) link.hash = location.hash;
   });
   const catalog = header.querySelector('[data-site-link="catalog"]');

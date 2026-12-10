@@ -47,8 +47,7 @@ export function openDraftPreview({root, record, records, t, language, handleErro
     const options = {kind,draft,lang,records,name,editor,device,chooseDevice(value) { device = value; }};
     if (kind === 'page') return editor.preview();
     if (kind === 'book') {
-      const hasRetreat = records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published);
-      return createBookPreview({...options,hasRetreat,
+      return createBookPreview({...options,
         imageUrl:editor.imageUrl,previewRequestForms:editor.previewRequestForms}).root;
     }
     return kind === 'offer' ? offerPreview(draft,lang,t) : templatePreview(options);

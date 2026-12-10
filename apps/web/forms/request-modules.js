@@ -258,6 +258,7 @@
         control.required = required;
         control.disabled = Boolean(state.sending);
         if (control.tagName === 'INPUT') control.type = type;
+        if (type === 'email') control.pattern = '.+@.+[.].+';
         if (type !== 'checkbox') control.className = 'brand-field';
         if (!state.preview && (name === 'email' || name === 'name')) control.autocomplete = name;
         if (type === 'text' || type === 'email' || type === 'textarea') {

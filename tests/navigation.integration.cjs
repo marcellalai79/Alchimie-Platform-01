@@ -195,7 +195,7 @@ test('both sites ship the editorial WOFF2 faces and the public worker installs t
       addEventListener(name, callback) { if (name === 'install') install = callback; },
       skipWaiting() {},
     },
-    caches: { open: async () => ({ addAll(requests) {
+    caches: { open: async () => ({ async add(request) { cached.add(new URL(request.url, origin).pathname); }, addAll(requests) {
       for (const request of requests) cached.add(new URL(request.url || request, origin).pathname);
     } }) },
     Request: class extends Request {
@@ -206,7 +206,41 @@ test('both sites ship the editorial WOFF2 faces and the public worker installs t
   install({ waitUntil(task) { installation = task; } });
   await installation;
   for (const path of offlineAssets) assert.ok(cached.has(path), 'Missing offline asset ' + path);
+  const hero = read('index.html').match(/<link rel="preload" as="image" href="([^"]+)"/)[1];
+  assert.ok(cached.has(hero), 'The current home photograph must be available on the first offline visit');
+  assert.ok(cached.has('/assets/alchimie-monogram-cream.png'));
   assert.equal(cached.has('/analytics/frame.html'), false, 'Installing the offline site must not request the tracking frame');
+});
+
+test('the offline site can reopen visited editorial images and responsive book covers', async () => {
+  const saved = new Map();
+  const cache = {
+    put: async (request, response) => saved.set(request.url, response),
+    match: async request => saved.get(request.url),
+    delete: async request => saved.delete(request.url)
+  };
+  let fetchEvent, status = 200;
+  vm.runInNewContext(read('sw.js'), {
+    self:{location:{origin}, registration:{scope:origin + '/'}, addEventListener(name, callback) {
+      if (name === 'fetch') fetchEvent = callback;
+    }},
+    caches:{open:async () => cache}, URL, Response,
+    fetch: async request => { if (!status) throw new Error('Offline'); return new Response(request.url, {status}); }
+  });
+  function visit(path, destination) {
+    let response;
+    fetchEvent({request:{method:'GET', url:origin + path, destination}, respondWith(result) { response = result; }});
+    return response;
+  }
+  const images = ['/media/feature.webp','/book/covers/cover-480.webp'];
+  for (const path of images) assert.equal(await (await visit(path,'image')).text(),origin + path);
+  status = 0;
+  for (const path of images) assert.equal(await (await visit(path,'image')).text(),origin + path);
+  status = 404;
+  assert.equal((await visit(images[0],'image')).status,404);
+  status = 0;
+  assert.equal((await visit(images[0],'image')).type,'error');
+  assert.equal(visit('/media/film.mp4','video'),undefined);
 });
 
 test('bookmarked pages, language choices and offer fragments survive the historical aliases', () => {
@@ -251,6 +285,7 @@ async function hydrateHeader(path, query, catalogResult) {
   const links = [...markup.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => ({
     dataset: { siteLink: attr(tag, 'data-site-link'), language: attr(tag, 'data-language'), pageLink: attr(tag, 'data-page-link') },
     href: new URL(attr(tag, 'href'), page).href,
+    set hash(value) { const url = new URL(this.href, page); url.hash = value; this.href = url.href; },
     hidden: /\shidden\b/.test(tag),
     setAttribute(name, value) { this[name] = value; },
     removeAttribute(name) { delete this[name]; },
@@ -271,22 +306,25 @@ async function hydrateHeader(path, query, catalogResult) {
     documentElement: { lang: attr(html.match(/<html\b[^>]*>/i)[0], 'lang') },
     querySelector: () => header,
   };
+  const events = new EventTarget();
   const context = vm.createContext({
     URL, document: dom, location: page, localStorage: { getItem() {}, setItem() {} },
-    window: { AlchimieConfig: { supabaseUrl: 'https://test.invalid', supabaseKey: 'fixture' } },
+    window: { AlchimieConfig: { supabaseUrl: 'https://test.invalid', supabaseKey: 'fixture' },
+      addEventListener: events.addEventListener.bind(events) },
     AbortController, setTimeout, clearTimeout, fetch: async () => Response.json(catalogResult),
   });
   vm.runInContext(read('alchimie-catalog.js'), context);
   vm.runInContext(read('site-nav.js'), context);
   await new Promise(resolve => setImmediate(resolve));
-  return { lang: dom.documentElement.lang, links, catalog };
+  return { lang: dom.documentElement.lang, links, catalog,
+    changeHash(hash) { page.hash = hash; events.dispatchEvent(new Event('hashchange')); } };
 }
 
 test('Italian navigation keeps the chosen offer and only shows the catalogue with published places', async () => {
   const query = '?lang=it&source=letter#earth-to-heart';
   const empty = await hydrateHeader('/offers/', query, []);
   assert.equal(empty.catalog.hidden, true);
-  const { lang, links, catalog } = await hydrateHeader('/offers/', query, [{ id: 'public-place' }]);
+  const { lang, links, catalog, changeHash } = await hydrateHeader('/offers/', query, [{ id: 'public-place' }]);
   assert.equal(lang, 'it');
   assert.equal(catalog.hidden, false);
   assert.ok(links.filter(link => link.dataset.siteLink).every(link => new URL(link.href, origin).searchParams.get('lang') === 'it'));
@@ -295,12 +333,73 @@ test('Italian navigation keeps the chosen offer and only shows the catalogue wit
   assert.equal(english.searchParams.get('lang'), 'en');
   assert.equal(english.searchParams.get('source'), 'letter');
   assert.equal(english.hash, '#earth-to-heart');
+  changeHash('#immersion');
+  for (const link of links.filter(link => link.dataset.language)) {
+    const target = new URL(link.href, origin);
+    assert.equal(target.hash, '#immersion');
+    assert.equal(target.searchParams.get('source'), 'letter');
+  }
 
   const article = await hydrateHeader(articles.it, '?lang=en#reading', []);
   assert.equal(article.lang, 'it', 'The article route determines the language of its content');
   const translation = new URL(article.links.find(link => link.dataset.language === 'en').href, origin);
   assert.equal(translation.pathname, articles.en);
   assert.equal(translation.hash, '#reading');
+});
+
+function publicPageComponent(section, window) {
+  const html = read(section === 'home' ? 'index.html' : 'offers/index.html');
+  const cms = html.match(/<script type="application\/json" id="cms-data">([\s\S]*?)<\/script>/)[1];
+  const logic = html.match(/<script type="text\/x-dc" data-dc-script[^>]*>([\s\S]*?)<\/script>/)[1];
+  const Component = vm.runInNewContext(logic + '\nComponent', {
+    document:{getElementById:() => ({textContent:cms}), documentElement:{lang:'en',dataset:{}}},
+    window, location:window.location, DCLogic:class { props = {}; setState(changes) { Object.assign(this.state,changes); } }
+  });
+  return new Component();
+}
+
+test('choosing the current offer again follows it without intercepting modifiers or a new fragment', () => {
+  const location = new URL('/offers/?lang=en#earth-to-heart',origin);
+  const page = publicPageComponent('offers',{location});
+  const link = {href:location.href,dataset:{offerLink:'earth-to-heart'}};
+  const click = {button:0,target:{closest:() => link},preventDefault:() => assert.fail('keep native link navigation')};
+  let followed = 0;
+  page.followOfferLink = () => { followed++; };
+  page.handleOfferClick(click);
+  assert.equal(followed,1);
+  for (const modifier of ['altKey','ctrlKey','metaKey','shiftKey','defaultPrevented']) {
+    page.handleOfferClick({...click,[modifier]:true});
+  }
+  link.href = new URL('#immersion',location).href;
+  page.handleOfferClick(click);
+  assert.equal(followed,1);
+});
+
+test('public forms keep the draft available for retry when their submission client fails to load', async () => {
+  for (const section of ['home','offers']) {
+    const window = {};
+    const page = publicPageComponent(section,window);
+    const event = { preventDefault() {} };
+    const email = 'visitor@example.invalid';
+    page.state.footEmail = email;
+    await page.renderVals().submitFoot(event);
+    assert.equal(page.state.footErr,'deliveryErr');
+    assert.equal(page.state.footSending,false);
+    assert.equal(page.state.footEmail,email);
+    if (section === 'offers') {
+      page.state.enq = 0;
+      page.state.draft = {...page.state.draft,email,consent:true};
+      await page.submitEnq(event);
+      assert.equal(page.state.formErr,'deliveryErr');
+      assert.equal(page.state.formSending,false);
+      assert.equal(page.state.draft.email,email);
+      page.closeEnq();
+      assert.equal(page.state.enq,null);
+    }
+    window.AlchimieSubmissions = {submit:async () => null};
+    await page.renderVals().submitFoot(event);
+    assert.equal(page.state.footDone,true);
+  }
 });
 
 test('historical section links at the domain root normalize the address and the initial language', () => {
