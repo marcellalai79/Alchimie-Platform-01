@@ -56,6 +56,7 @@ const cmsFields = [
   ['h1b', 'Complete the home headline. Read both parts together before publishing.', 'Completa il titolo della home. Rileggi le due parti insieme prima di pubblicare.'],
   ['heroDek', 'Introduce Alchimie below the main headline and explain how the founder chooses places.', 'Presenta Alchimie sotto il titolo principale e spiega come la fondatrice sceglie i luoghi.'],
   ['worldwide established', 'Keep this short. It appears as a compact caption on the home page cover.', 'Usa poche parole. Questo testo compare come breve didascalia nella copertina della home.'],
+  ['featuredLabel', 'This heading appears above the featured offers on the home page cover.', 'Questo titolo compare sopra le proposte in evidenza nella copertina della home.'],
   ['ctaOffers ctaJournal bookLink consultLink offerDetails', 'Write a short link label that tells visitors what they will find when they follow it.', 'Scrivi un’etichetta breve che indichi ai visitatori cosa troveranno aprendo il link.'],
   ['consultTitle', 'Give the paid consultation its public name, as shown above the request form.', 'Indica il nome pubblico della consulenza a pagamento, mostrato sopra il modulo di richiesta.'],
   ['consultSummary', 'Describe what the consultation includes, its duration and its price.', 'Descrivi cosa comprende la consulenza, quanto dura e quanto costa.'],

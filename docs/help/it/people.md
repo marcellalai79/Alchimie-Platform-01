@@ -96,6 +96,12 @@ In **Dati della pagina**, compila **Titolo della pagina** e **Descrizione per i 
 
 Anche per Home, Proposte, Libro, Journal, articoli e singole offerte trovi **Dati della pagina** sopra **Contenuto della pagina**. Da qui puoi aggiornare i dati disponibili per la voce e la sua posizione nel sito. Nel blocco delle storie del Journal e nel blocco iniziale di un articolo, **Dati della pagina** ti porta al titolo e alla descrizione della lingua selezionata.
 
+### Trovare i contenuti che compaiono nella Home
+
+Espandi **Pagina iniziale** per modificare **Copertina iniziale**, **Fondatrice e libro**, **Proposte in evidenza**, **The Conversation** o **Storie del Journal**. La copertina comprende la foto, le didascalie e il testo sopra le due proposte in evidenza. Le schede delle proposte usano le foto, i titoli e le descrizioni delle singole proposte sotto **Pagina delle proposte**. Le storie provengono dagli articoli pubblicati sotto **Journal**.
+
+Scegli **Pubblica blocco** per pubblicare le impostazioni del blocco ed entrambe le traduzioni. Per modificare la newsletter, apri **Pagina iniziale** e cerca **Piè di pagina e newsletter** sotto **Contenuto della pagina**. **Testi condivisi dei moduli** contiene l’etichetta dell’email e i messaggi usati sia dalla newsletter sia da The Conversation. Queste impostazioni si pubblicano con **Pubblica pagina completa**, insieme alle altre modifiche in sospeso sulla Home. Controlla prima la bozza della pagina.
+
 ## Modificare i testi legali e le preferenze cookie
 
 1. Nel **CMS editoriale**, apri [Testi legali e cookie](https://back.alchimiejourney.com/#legal-content) e scegli **Italiano** o **English**.

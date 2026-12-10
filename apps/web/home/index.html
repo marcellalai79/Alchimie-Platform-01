@@ -152,7 +152,7 @@
           </div>
 
           <!--featured--><div class="alc-cover-featured alc-featured">
-            <p class="alc-cover-featured-label">Alchimie Offers</p>
+            <p class="alc-cover-featured-label"><!--cms:featuredLabel--></p>
             <!--cms:featured-->
           </div><!--/featured-->
         </div>
@@ -210,7 +210,7 @@
           </div>
 
           <!--featured--><div class="alc-cover-featured alc-featured">
-            <p class="alc-cover-featured-label">Alchimie Offers</p>
+            <p class="alc-cover-featured-label">{{ t.featuredLabel }}</p>
             <sc-for list="{{ featured }}" as="o" hint-placeholder-count="2">
               <a href="{{ o.detailsUrl }}" data-entry-action="{{ o.action }}" class="alc-cover-place">
                 <span class="alc-cover-category">{{ o.sub }}</span><span class="alc-cover-place-name">{{ o.title }}</span>

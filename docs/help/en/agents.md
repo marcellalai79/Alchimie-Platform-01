@@ -39,6 +39,8 @@ For a reversible edit test, take one field at a time. Append a short test phrase
 
 A block publication also saves the entire supplied `document` as the new draft. Start from the latest complete draft. Inspect every difference in the selected block, including both translations, position, parent, layout, shared images and native fields. If another pending change in that block would be published with the requested edit, agree its scope with the editor first. Other blocks keep their published values. A native block can have its default position even when the document omits `blocks`.
 
+On Home, `hero` owns the cover photo, captions and `featuredLabel` above the featured offers. The offer action labels belong to `offers`, and the consultation-specific fields and messages belong to `conversation`. Offer cards and Journal stories read the respective published records. Newsletter, footer and shared form labels such as `fieldEmail` publish with the Home layout.
+
 For **The Conversation**, select the native `conversation` block in `home/home`, then edit `en.consultSummary` and `it.consultSummary`. Switch the content language inside the block and reread both versions. The Offers founder section has a separate `consultLink` in each language. Check that link when reviewing a price change and publish its `founder` block in `offers/offers` if it is included in the requested change.
 
 ## Verify the public edition

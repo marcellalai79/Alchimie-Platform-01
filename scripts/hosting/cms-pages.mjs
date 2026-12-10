@@ -2,7 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { plainText, richHtml } from '../../supabase/functions/_shared/rich-text.mjs';
 
-import { hasNativeSection, journalCopy, renderTemplateGrid, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
+import { hasNativeSection, homeFeaturedLabel, journalCopy, renderTemplateGrid, renderTemplateBlock, renderNativeSection, templateSections } from '../../supabase/functions/_shared/template-sections.mjs';
 import { filterSectionLinks, publishedTargets } from './public-sections.mjs';
 
 const languages = ['en', 'it'];
@@ -29,15 +29,16 @@ function copyForPage(source, narrativeKeys) {
 // historic snapshot still carries the old native fields alongside its block list.
 function publicTemplate(document, kind, hasFeaturedOffers = true) {
   const result = {...document, en:{...document.en}, it:{...document.it}};
-  if (kind === 'home' && !document.journalWithdrawn) {
-    for (const lang of languages) Object.assign(result[lang],journalCopy(result[lang]));
+  if (kind === 'home') {
+    for (const lang of languages) {
+      if (!document.journalWithdrawn) Object.assign(result[lang],journalCopy(result[lang]));
+      if (hasFeaturedOffers) result[lang].featuredLabel ??= homeFeaturedLabel;
+      else delete result[lang].featuredLabel;
+    }
   }
-  const homeLabels = { hero:['established','worldwide'], offers:['joinWaitlist','offerDetails','requestPlace'],
-    conversation:['consultConsent','consultReceived','fieldName','fieldSeeking','modalCta'] };
   for (const {id, fields} of templateSections[kind]) {
     if (hasNativeSection(document,kind,id) && !(kind === 'home' && id === 'offers' && !hasFeaturedOffers)) continue;
-    const keys = kind === 'home' ? [...fields,...(homeLabels[id] || [])] : fields;
-    for (const lang of languages) for (const key of keys) delete result[lang][key];
+    for (const lang of languages) for (const key of fields) delete result[lang][key];
   }
   if (kind === 'home' && !hasNativeSection(document,kind,'hero') || kind === 'book' && !hasNativeSection(document,kind,'cover')) delete result.image;
   if (kind === 'offers' && !hasNativeSection(document,kind,'founder')) delete result.founderImage;

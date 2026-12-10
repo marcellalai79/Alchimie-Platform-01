@@ -32,6 +32,65 @@ test('switching IT to EN and back keeps the open Home conversation visible and e
   assert.ok(await block.locator('[data-action=publishBlock]').isVisible());
 });
 
+test('Home opens the bilingual copy with its blocks, including fields missing from an older edition', async t => {
+  const page = await openCms(t, entries => {
+    const home = entries.find(entry => entry.kind === 'home').document;
+    delete home.it.worldwide;
+    for (const lang of ['en','it']) delete home[lang].featuredLabel;
+  });
+  const hero = await openBlock(page, 'home', 'hero');
+  const blocks = {
+    hero:['h1a','h1b','heroDek','ctaOffers','ctaJournal','worldwide','established','featuredLabel'],
+    founder:['founderTitle','founderBody','bookLink'],
+    offers:['offeringsTitleA','offeringsTitleB','offeringsDek','offerDetails','requestPlace','joinWaitlist'],
+    conversation:['consultTitle','consultSummary','fieldName','fieldSeeking','consultConsent','consentErr','modalCta','consultReceived'],
+    journal:['journalMeta']
+  };
+  for (const [id,keys] of Object.entries(blocks)) {
+    const block = page.locator('#cms .page-entry[data-block-id="'+id+'"]');
+    if (id !== 'hero') await block.locator('.page-block-details > summary').click();
+    for (const lang of ['it','en']) {
+      await page.locator('#cms [data-copy-lang="'+lang+'"]').click();
+      for (const key of keys) {
+        const selector = '[data-field-help="'+key+'"]';
+        assert.equal(await page.locator('#cms '+selector).count(), 1, key);
+        const control = block.locator(selector);
+        assert.ok(await control.isVisible(), id+' '+key);
+        assert.ok(await control.isEditable(), id+' '+key);
+        assert.equal(await control.getAttribute('lang'),lang);
+      }
+      if (id === 'hero') {
+        assert.equal(await hero.locator('[name=featuredLabel]').inputValue(),'Alchimie Offers');
+        if (lang === 'it') assert.equal(await hero.locator('[name=worldwide]').inputValue(),'');
+        await hero.getByRole('button',{name:'Foto di copertina',exact:true}).click();
+        const photo = page.locator('#cms [data-upload=image] [name=image]');
+        assert.ok(await photo.evaluate(node => node === document.activeElement));
+        assert.ok(await photo.isEditable());
+      }
+    }
+  }
+  for (const [label,keys] of [
+    ['Piè di pagina e newsletter',['footerLine','letterLabel','letterBody','letterCta','letterDone','explore','footerCopy']],
+    ['Testi condivisi dei moduli',['fieldEmail','emailErr','sending','deliveryErr']],
+    ['Navigazione e altre etichette',['tagline','navJournal','navCatalog','bookNav']]
+  ]) {
+    const group = page.getByRole('group',{name:label,exact:true});
+    for (const key of keys) {
+      const selector = '[data-field-help="'+key+'"]';
+      assert.equal(await page.locator('#cms '+selector).count(),1,key);
+      assert.ok(await group.locator(selector).isVisible(),key);
+    }
+  }
+  await hero.locator('[name=featuredLabel]').fill('Seasonal picks');
+  const publish = page.waitForRequest('**/rpc/admin_set_cms_block_publication');
+  await hero.locator('[data-action=publishBlock]').click();
+  const payload = (await publish).postDataJSON();
+  assert.equal(payload.block_id,'hero');
+  assert.equal(payload.document.en.featuredLabel,'Seasonal picks');
+  assert.ok(!Object.hasOwn(payload.document.it,'featuredLabel'));
+  assert.ok(!Object.hasOwn(payload.document.it,'worldwide'));
+});
+
 test('switching the content language keeps a custom page block open', async t => {
   const page = await openCms(t, entries => entries.push({
     kind:'page', item_key:'practice', document:{

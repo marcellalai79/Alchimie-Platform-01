@@ -37,3 +37,21 @@ test('native section state compares its own translations, shared photo and layou
   assert.equal(publishedLayout({homeWithdrawn:true},'journal'),true);
   assert.equal(publishedLayout({journalWithdrawn:true},'journal'),false);
 });
+
+test('Home marks only the owner of an edited label as changed', async () => {
+  const { blockStatus } = await import('../apps/admin/cms/block-state.mjs');
+  const { templateBlocks, templateSections } = await import('../supabase/functions/_shared/template-sections.mjs');
+  const published = {en:{},it:{}};
+  const blocks = templateBlocks(published, 'home');
+  for (const [field, owner] of [
+    ['established','hero'], ['featuredLabel','hero'], ['offerDetails','offers'],
+    ['consentErr','conversation'], ['fieldEmail',null], ['letterLabel',null]
+  ]) {
+    const draft = {en:{},it:{[field]:'Testo modificato'}};
+    for (const block of blocks) {
+      const section = templateSections.home.find(item => item.id === block.id);
+      assert.equal(blockStatus(block,draft,published,blocks,blocks,section,'home'),
+        block.id === owner ? 'changedDraft' : 'published', field + ' / ' + block.id);
+    }
+  }
+});

@@ -96,6 +96,12 @@ Under **Page details**, complete **Page title** and **Search description** in bo
 
 Home, Offers, Book, Journal, articles and individual offers also show **Page details** above **Page content**. Use this section to update the details available for that item and its position in the site. In the Journal stories block or an article’s opening title and photograph block, **Page details** takes you to the title and description in the selected language.
 
+### Find the content shown on Home
+
+Expand **Home page** to edit **Opening cover**, **Founder and book**, **Featured offers**, **The Conversation** or **Journal stories**. The cover includes its photo, captions and the label above the two featured offers. The offer cards use the photos, titles and descriptions from the individual offers under **Offers page**. The stories use the published articles under **Journal**.
+
+Choose **Publish block** to publish that block’s settings and both translations. To edit the newsletter, open the **Home page** itself and find **Footer and newsletter** under **Page content**. **Shared form labels** contains the email label and messages used by both the newsletter and The Conversation. These settings publish with **Publish whole page**, which also publishes the other pending changes on Home. Review the page draft first.
+
 ## Edit legal texts and cookie preferences
 
 1. Under **Editorial CMS**, open [Legal texts and cookies](https://back.alchimiejourney.com/#legal-content) and choose **English** or **Italiano**.

@@ -30,6 +30,7 @@ const fieldNames = {
   navCatalog: ['Catalogue navigation link', 'Link catalogo nel menu'], h1a: ['Headline opening', 'Prima parte del titolo'],
   h1b: ['Headline ending', 'Seconda parte del titolo'], heroDek: ['Hero introduction', 'Introduzione della testata'],
   worldwide: ['Location line', 'Indicazione geografica'], established: ['Founding date line', 'Indicazione dell’anno di fondazione'],
+  featuredLabel: ['Featured offers label', 'Etichetta delle proposte in evidenza'],
   ctaOffers: ['Explore offers link', 'Link alle proposte'], ctaJournal: ['Read Journal link', 'Link alla lettura del Journal'],
   bookNav: ['Book navigation link', 'Link al libro nel menu'], bookLink: ['Book link label', 'Testo del link al libro'],
   consultSummary: ['Consultation description', 'Descrizione della consulenza'], consultConsent: ['Consultation consent', 'Consenso per la consulenza'],

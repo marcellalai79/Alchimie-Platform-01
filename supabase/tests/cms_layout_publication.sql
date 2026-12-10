@@ -99,6 +99,54 @@ end;
 $$;
 rollback to implicit_native_blocks;
 
+savepoint home_block_labels;
+do $$
+declare scenario record; item jsonb; draft jsonb; expected jsonb; visible jsonb; lang text; field text;
+begin
+  item := public.admin_cms_versions('home','home');
+  -- The initial Home has implicit sections and predates the editable hero label.
+  if item->'published' ? 'blocks' or item#>'{published,en}' ? 'featuredLabel' then
+    raise exception 'Expected the original Home edition';
+  end if;
+  for scenario in select * from (values
+    ('hero', array['worldwide','established','featuredLabel']),
+    ('offers', array['offerDetails','requestPlace','joinWaitlist']),
+    ('conversation', array['fieldName','fieldSeeking','consultConsent','modalCta','consultReceived','consentErr'])
+  ) s(id,labels) loop
+    draft := item->'draft';
+    expected := item->'published';
+    foreach lang in array array['en','it'] loop
+      -- The first individual publication materializes Journal's legacy metadata.
+      if not ((expected->lang) ? 'journalTitle') then
+        expected := jsonb_set(expected,array[lang,'journalTitle'],expected#>array[lang,'navJournal']);
+        expected := jsonb_set(expected,array[lang,'journalDescription'],expected#>array[lang,'journalMeta']);
+      end if;
+      foreach field in array scenario.labels loop
+        draft := jsonb_set(draft,array[lang,field],to_jsonb(lang || ' ' || field));
+        expected := jsonb_set(expected,array[lang,field],draft#>array[lang,field]);
+      end loop;
+      foreach field in array array['founderBody','fieldEmail','sending','emailErr','deliveryErr','letterBody'] loop
+        draft := jsonb_set(draft,array[lang,field],to_jsonb('Private ' || lang || ' ' || field));
+      end loop;
+    end loop;
+    item := public.admin_set_cms_block_publication('home','home',(item->>'revision')::int,draft,'blocks',scenario.id,'publish');
+    if item->'draft' is distinct from draft or item->'published' is distinct from expected
+      or pg_temp.snapshot('home') is distinct from expected then
+      raise exception 'Individual Home publication changed fields outside % or omitted its labels',scenario.id;
+    end if;
+    item := public.admin_set_cms_block_publication('home','home',(item->>'revision')::int,draft,'blocks',scenario.id,'unpublish');
+    visible := pg_temp.snapshot('home');
+    foreach lang in array array['en','it'] loop
+      if (visible->lang) ?| scenario.labels or not ((visible->lang) ?& array['fieldEmail','sending','emailErr','deliveryErr','letterBody']) then
+        raise exception 'Withdrawing Home block % exposed its labels or hid newsletter fields in %',scenario.id,lang;
+      end if;
+    end loop;
+    item := public.admin_set_cms_block_publication('home','home',(item->>'revision')::int,draft,'blocks',scenario.id,'publish');
+  end loop;
+end;
+$$;
+rollback to home_block_labels;
+
 savepoint hidden_section_copy;
 do $$
 declare

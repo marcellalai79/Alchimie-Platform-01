@@ -12,7 +12,7 @@ import { editablePhotoFields, narratives, prepareDocument, preparePublication, w
 import { publishedLayout } from './block-state.mjs';
 import { contentTreeList, contentPlacement } from './content-tree.js';
 import { cmsTree, contentId } from '../cms-tree.mjs';
-import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
+import { homeFeaturedLabel, templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { offerPreview, templatePreview } from './template-preview.js';
 import { createBookPreview } from './book-preview.js';
 import { makePage, blockIssue, createPageEditor, pageEditorSection } from './pages.js';
@@ -29,6 +29,8 @@ const pageDetailFields = {
   journal:['journalTitle','journalDescription'], article:['title','description','path'], offer:['title']
 };
 const sectionPaths = {home:'/', offers:'/offers/', book:'/book/', journal:'/journal/'};
+const homeFooterFields = new Set(['footerLine','footerCopy','explore','letterLabel','letterBody','letterCta','letterDone']);
+const homeSharedFormFields = new Set(['fieldEmail','emailErr','deliveryErr','sending']);
 const multiline = new Set(['lede', 'desc', 'homeDesc', 'description', 'opening', 'body', 'closing', 'intro', 'author', 'heroDek', 'founderBody', 'consultSummary', 'letterBody', 'dek', 'quote', 'closeDek', 'offeringsDek']);
 
 function actionButton(icon, text, onClick, className) {
@@ -574,27 +576,34 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return bar;
   }
 
-  function nativeFields(section) {
-    const copy = editing.draft[contentLang];
-    const fields = [];
-    const details = pageDetailFields[layoutKind];
-    const firstDetail = section.fields.find(key => details.includes(key));
-    if (firstDetail) fields.push(actionButton('edit', t('pageDetails'), event => {
-      const focus = () => root.querySelector('.page-settings [name="' + firstDetail + '"]')?.focus();
+  function fieldShortcut(icon, label, selector) {
+    return actionButton(icon, label, event => {
+      const focus = () => root.querySelector(selector)?.focus();
       const dialog = event.currentTarget.closest('dialog[open]');
       if (dialog) {
         dialog.addEventListener('close', focus, {once:true});
         dialog.close();
       } else focus();
-    }, 'quiet'));
+    }, 'quiet');
+  }
+
+  function nativeFields(section) {
+    const copy = editing.draft[contentLang];
+    const fields = [];
+    const details = pageDetailFields[layoutKind];
+    const firstDetail = section.fields.find(key => details.includes(key));
+    if (firstDetail) fields.push(fieldShortcut('edit', t('pageDetails'), '.page-settings [name="' + firstDetail + '"]'));
+    if (layoutKind === 'home' && section.id === 'hero') fields.push(fieldShortcut('image', name('image'), '[data-upload="image"] input[name="image"]'));
     for (const key of section.fields) {
-      if (details.includes(key) || !(key in copy) || editing.kind === 'book' && key === 'photo') continue;
-      fields.push(Array.isArray(copy[key]) ? arrayInput(copy,key,contentLang) : input(copy,key,key,{lang:contentLang, hint:key === 'closing' ? 'closingHint' : ''}));
+      if (details.includes(key) || layoutKind !== 'home' && !(key in copy) || editing.kind === 'book' && key === 'photo') continue;
+      fields.push(Array.isArray(copy[key]) ? arrayInput(copy,key,contentLang) : input(copy,key,key,{
+        lang:contentLang, fallback:key === 'featuredLabel' ? homeFeaturedLabel : '', hint:key === 'closing' ? 'closingHint' : ''
+      }));
     }
     if (!fields.length && ['listing','cover'].includes(section.id)) {
       const label = section.id === 'cover' ? name('bookCover') : t('offers');
       const target = section.id === 'cover' ? 'coverSize' : null;
-      if (target) fields.push(actionButton('image', label,() => root.querySelector('[name="'+target+'"]')?.focus(),'quiet'));
+      if (target) fields.push(fieldShortcut('image', label, '[name="'+target+'"]'));
       else fields.push(el('span',language() === 'it' ? 'Le schede si aggiornano dalle proposte pubblicate.' : 'Cards use the published offers.', 'hint'));
     }
     return fields;
@@ -651,7 +660,9 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       else shared.append(input(editing.draft, key));
     }
     if (editing.kind !== 'book') for (const key of editablePhotoFields(editing)) shared.append(photo(key));
-    const local = group(t(contentLang === 'en' ? 'english' : 'italian'));
+    const local = group(layoutKind === 'home' ? t('homeNavigationLabels') : t(contentLang === 'en' ? 'english' : 'italian'));
+    const footer = layoutKind === 'home' && group(t('homeFooterNewsletter'));
+    const sharedForm = layoutKind === 'home' && group(t('homeSharedFormLabels'));
     if (layoutKind === 'offer') {
       local.className = '';
       local.firstElementChild.className = 'sr';
@@ -664,15 +675,15 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     for (const key of keys) {
       if (nativeKeys.has(key) || pageDetailFields[layoutKind].includes(key)) continue;
       if (retiredFields[editing.kind]?.has(key) || editing.kind === 'book' && key === 'photo') continue;
-      if (Array.isArray(content[key])) { local.append(arrayInput(content, key, contentLang)); continue; }
-      local.append(input(content, key, key, {lang:contentLang, hint:key === 'closing' ? 'closingHint' : ''}));
+      const target = footer && homeFooterFields.has(key) ? footer : sharedForm && homeSharedFormFields.has(key) ? sharedForm : local;
+      if (Array.isArray(content[key])) { target.append(arrayInput(content, key, contentLang)); continue; }
+      target.append(input(content, key, key, {lang:contentLang, hint:key === 'closing' ? 'closingHint' : ''}));
     }
     const layout = layouts.get(layoutKind);
     const body = layout ? layout.composition(form) : pageEditorSection(t('pageBlocks'), 'page-content-heading-offer', 'page-composition');
     if (editing.kind === 'book') body.firstElementChild.after(bookCoverFields());
     if (layoutKind !== 'journal') {
-      if (local.childElementCount > 1) body.append(local);
-      if (shared.childElementCount > 1) body.append(shared);
+      for (const section of [local,footer,sharedForm,shared]) if (section?.childElementCount > 1) body.append(section);
     }
     fields.append(body);
     const actions = el('div', undefined, 'editor-actions');

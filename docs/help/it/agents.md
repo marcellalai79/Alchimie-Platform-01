@@ -41,6 +41,8 @@ Pubblicare un singolo blocco salva anche tutto il `document` fornito come nuova 
 
 Per **The Conversation**, seleziona il blocco nativo `conversation` in `home/home`, quindi modifica `en.consultSummary` e `it.consultSummary`. Cambia la lingua del contenuto nel blocco e rileggi entrambe le versioni. La sezione dedicata alla fondatrice in Offers ha un campo `consultLink` per ogni lingua. Controlla questo link quando verifichi un cambio di prezzo e pubblica il blocco `founder` in `offers/offers` se rientra nella modifica richiesta.
 
+Nella Home, il blocco `hero` comprende la foto di copertina, le didascalie e il testo `featuredLabel` sopra le proposte in evidenza. Le etichette delle azioni sulle proposte appartengono a `offers`. I campi e i messaggi specifici della consulenza appartengono a `conversation`. Le schede delle proposte e gli articoli del Journal leggono i rispettivi elementi pubblicati. La newsletter, il piè di pagina e i testi condivisi dei moduli come `fieldEmail` si pubblicano insieme alla Home.
+
 ## Verificare l’edizione pubblica
 
 In **Versioni**, **Prossima verifica automatica** indica quanto manca al confronto programmato tra il contenuto pubblicato nel CMS, i file multimediali e il manifest di Hosting. La verifica è prevista ai minuti 11 e 41 di ogni ora UTC. **Prevista ora** identifica quel minuto. Per confermare la consegna, controlla lo stato della pubblicazione e il manifest.

@@ -4,6 +4,52 @@ const { copyFile, mkdir, mkdtemp, readFile, rm } = require('node:fs/promises');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 
+async function copyTemplates(dir) {
+  for (const kind of ['home','offers','book']) {
+    const target = kind === 'home' ? dir : join(dir,kind);
+    await mkdir(target,{recursive:true});
+    await copyFile(join(__dirname,'../apps/web',kind,'index.html'),join(target,'index.html'));
+  }
+}
+
+test('Home uses the published featured label before and after hydration and removes it with its panel', async t => {
+  const { buildCmsPages } = await import('../scripts/hosting/cms-pages.mjs');
+  const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');
+  const { templateBlocks } = await import('../supabase/functions/_shared/template-sections.mjs');
+  const {entries} = await readInitialContent();
+  const home = entries.find(item => item.kind === 'home').document;
+  const dir = await mkdtemp(join(tmpdir(),'alchimie-home-label-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  async function render(edition = entries) {
+    await copyTemplates(dir);
+    await buildCmsPages(dir,edition);
+    const html = await readFile(join(dir,'index.html'),'utf8');
+    const {copy} = JSON.parse(html.match(/<script type="application\/json" id="cms-data">([\s\S]*?)<\/script>/)[1]);
+    return {html,copy};
+  }
+  // Historic editions did not have this editable field.
+  delete home.en.featuredLabel;
+  delete home.it.featuredLabel;
+  const legacy = await render();
+  for (const lang of ['en','it']) assert.equal(legacy.copy[lang].featuredLabel,'Alchimie Offers');
+  assert.match(legacy.html, /class="alc-cover-featured-label"><span class="alc-en">Alchimie Offers<\/span><span class="alc-it">Alchimie Offers<\/span>/);
+
+  home.en.featuredLabel = 'Featured retreats';
+  home.it.featuredLabel = 'Ritiri in evidenza';
+  const published = await render();
+  assert.match(published.html, /class="alc-cover-featured-label"><span class="alc-en">Featured retreats<\/span><span class="alc-it">Ritiri in evidenza<\/span>/);
+  assert.match(published.html, /class="alc-cover-featured-label">{{ t\.featuredLabel }}<\/p>/);
+  for (const lang of ['en','it']) assert.equal(published.copy[lang].featuredLabel,home[lang].featuredLabel);
+
+  const empty = await render(entries.filter(item => item.kind !== 'offer'));
+  home.blocks = templateBlocks(home,'home').filter(section => section.id !== 'hero');
+  const withdrawn = await render();
+  for (const {html,copy} of [empty,withdrawn]) {
+    assert.doesNotMatch(html,/Featured retreats|Ritiri in evidenza|<p class="alc-cover-featured-label"/);
+    for (const lang of ['en','it']) assert.equal(copy[lang].featuredLabel,undefined);
+  }
+});
+
 test('existing pages compose native actions, nested columns and bilingual blocks in the published order', async t => {
   const { buildCmsPages } = await import('../scripts/hosting/cms-pages.mjs');
   const { buildJournal } = await import('../apps/web/journal/render.mjs');
@@ -13,11 +59,7 @@ test('existing pages compose native actions, nested columns and bilingual blocks
   const doc = kind => entries.find(item => item.kind === kind).document;
   const dir = await mkdtemp(join(tmpdir(),'alchimie-composition-'));
   t.after(() => rm(dir,{recursive:true,force:true}));
-  for (const kind of ['home','offers','book']) {
-    const target = kind === 'home' ? dir : join(dir,kind);
-    await mkdir(target,{recursive:true});
-    await copyFile(join(__dirname,'../apps/web',kind,'index.html'),join(target,'index.html'));
-  }
+  await copyTemplates(dir);
   for (const kind of ['home','journal','offers','book','article']) {
     const page = doc(kind === 'journal' ? 'home' : kind);
     const slots = templateBlocks(page,kind);
@@ -86,9 +128,7 @@ test('existing pages compose native actions, nested columns and bilingual blocks
   }
   // Journal can be served without the shared Home runtime after Home is withdrawn.
   doc('home').homeWithdrawn = true;
-  for (const kind of ['home','offers','book']) {
-    await copyFile(join(__dirname,'../apps/web',kind,'index.html'),join(dir,kind === 'home' ? '' : kind,'index.html'));
-  }
+  await copyTemplates(dir);
   await buildCmsPages(dir,entries,amazon);
   const standalone = await read('journal');
   assert.match(standalone, /data-grid-span="7"><section class="alc-journal">/);

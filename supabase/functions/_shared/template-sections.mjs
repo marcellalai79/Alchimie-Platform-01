@@ -6,6 +6,7 @@ import { orderedBlocks } from './block-tree.mjs';
 // Fields continue to live in their original EN/IT documents. A missing block
 // list represents the edition's original layout, independently for each draft.
 const section = (id, en, it, fields, required = false) => ({ id, en, it, fields, required });
+export const homeFeaturedLabel = 'Alchimie Offers';
 export const templateSections = {
   book: [
     section('heading','Title','Titolo',['heading'],true),
@@ -16,10 +17,10 @@ export const templateSections = {
     section('retreat','Retreat link','Collegamento al ritiro',['retreat'])
   ],
   home: [
-    section('hero','Opening cover','Copertina iniziale',['h1a','h1b','heroDek','ctaOffers','ctaJournal'],true),
+    section('hero','Opening cover','Copertina iniziale',['h1a','h1b','heroDek','worldwide','established','ctaOffers','ctaJournal','featuredLabel'],true),
     section('founder','Founder and book','Fondatrice e libro',['founderTitle','founderBody','bookLink']),
-    section('offers','Featured offers','Proposte in evidenza',['offeringsTitleA','offeringsTitleB','offeringsDek']),
-    section('conversation','The Conversation','The Conversation',['consultTitle','consultSummary'],true),
+    section('offers','Featured offers','Proposte in evidenza',['offeringsTitleA','offeringsTitleB','offeringsDek','offerDetails','requestPlace','joinWaitlist']),
+    section('conversation','The Conversation','The Conversation',['consultTitle','consultSummary','fieldName','fieldSeeking','consultConsent','consentErr','modalCta','consultReceived'],true),
     section('journal','Journal stories','Storie del Journal',['journalMeta'])
   ],
   journal: [section('stories','Published stories','Storie pubblicate',['journalTitle','journalDescription'],true)],
@@ -85,7 +86,14 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
     return src ? '<img' + (lazy ? ' loading="lazy"' : '') + ' src="' + escape(src) + '" alt="' + plain(alt) + '">' : '';
   };
   if (kind === 'home') {
-    if (id === 'hero') return '<header class="template-note">' + figure(doc.image, '') + '<h1>' + plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) + (offersAvailable ? link(url,t.ctaOffers) : '') + ' ' + link('/journal/?lang='+lang,t.ctaJournal) + '</header>';
+    if (id === 'hero') {
+      const featured = offers.slice(0, 2).map(({item_key, document}) =>
+        link(url + '#' + item_key, document[lang].title)).join(' ');
+      return '<header class="template-note">' + figure(doc.image, '') + '<p>' + plain(t.worldwide) + ' ' + plain(t.established) + '</p><h1>' +
+        plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) +
+        (offersAvailable ? link(url,t.ctaOffers) : '') + ' ' + link('/journal/?lang='+lang,t.ctaJournal) +
+        (featured ? '<p>' + plain(t.featuredLabel ?? homeFeaturedLabel) + '</p>' + featured : '') + '</header>';
+    }
     if (id === 'founder') return '<section class="template-note"><h2>' + plain(t.founderTitle) + '</h2>' + prose(t.founderBody) + link('/book/?lang='+lang,t.bookLink) + '</section>';
     if (id === 'conversation') return '<section class="template-note"><h2>' + plain(t.consultTitle || 'The Conversation') + '</h2>' + prose(t.consultSummary) + '</section>';
     if (id === 'offers' && offers.length) return '<section class="template-note"><h2>' + plain((t.offeringsTitleA || '') + (t.offeringsTitleB || '')) + '</h2>' + prose(t.offeringsDek) +
