@@ -5,7 +5,7 @@ import { draftStorageScope, rpc, uploadPhoto } from '../api.js';
 import { createMediaChooser } from '../media-library.js';
 import { releaseStatus } from './site-release.js';
 import { draftWriter, recoveryStore } from './page-drafts.mjs';
-import { reviewWithdrawal } from './page-withdrawal.js';
+import { reviewWithdrawal, withdrawalImpact } from './page-withdrawal.js';
 import { fieldName, makeDocument, newRow, slug, withDocumentDefaults } from './cms-fields.js';
 import { richField } from '../rich-editor.js';
 import { editablePhotoFields, narratives, prepareDocument, preparePublication, writeEdition } from './edition-publication.js';
@@ -750,8 +750,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       withLock(true);
       let review;
       try {
-        const [rows, aliases] = await Promise.all([rpc('admin_list_cms_items'), rpc('admin_page_redirect_sources', {page_key:page.item_key})]);
-        if (page === editing) review = {root, page, rows, aliases, t, title, action, dirty, confirm:target => void save(action,target)};
+        const impact = await withdrawalImpact(page);
+        if (page === editing) review = {root, page, ...impact, t, title, action, dirty, confirm:target => void save(action,target)};
       } catch (error) { handleError(error); }
       finally { withLock(false); render(); }
       if (review) reviewWithdrawal(review);
@@ -798,9 +798,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       if (block) {
         saved = await rpc('admin_set_cms_block_publication', {...common, item_kind:editing.kind,
           block_field:templateBlockKey(block.layout), block_id:block.id, action});
-      } else saved = withdrawPage
-        ? await rpc('admin_withdraw_page', {page_key:key, expected_revision:editing.revision, document:doc, action, replacement:replacement || null})
-        : await writeEdition(editing,layoutKind,common,action);
+      } else saved = await writeEdition(editing,layoutKind,common,action,replacement);
       if (!saved?.revision || !saved.draft) throw new Error('requestFailed');
       const unchangedBlock = block && action === 'publish' && Number.isInteger(saved.publication_version) &&
         saved.publication_version === editing.publication_version;

@@ -134,18 +134,19 @@ Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annot
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
 3. Se la voce ha una **Bozza salvata**, premi **Anteprima** sulla sua riga. Passa da **Italiano** a **English** per controllare il contenuto salvato nelle due lingue. Chiudi l’anteprima per tornare all’elenco.
 4. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
+5. Per togliere dal sito un elemento pubblicato, scegli **Ritira dal sito** sulla sua riga. Per una pagina personalizzata, controlla i collegamenti interessati, scegli dove indirizzare i visitatori se necessario e conferma con **Ritira**. Il CMS conserva la bozza e i suoi blocchi. Puoi controllarli con **Anteprima** e scegliere **Pubblica subito** per ripubblicarli. Puoi ritirare separatamente la Home e l’indice del Journal.
 
 Apri **Blocchi** sotto un titolo per vedere i blocchi della bozza e la loro gerarchia. Ogni voce porta l’etichetta **Blocco**. I comandi di anteprima e pubblicazione sulla riga del documento si applicano all’intera voce.
 
 Per rinunciare alle modifiche salvate, confronta la bozza con l’ultima pubblicazione nel CMS, poi scegli **Scarta modifiche** sulla stessa riga e conferma. La bozza torna al contenuto pubblicato in entrambe le lingue, comprese le impostazioni condivise. Puoi ripristinare separatamente la Home e l’indice del Journal. L’edizione pubblica e il suo storico mantengono la versione attuale.
 
-Per una pagina personalizzata senza una pubblicazione attiva, scegli **Sposta nel cestino** e conferma. La bozza salvata rimane disponibile nel cestino.
+Per archiviare una pagina personalizzata, scegli **Sposta nel cestino**. Se è pubblicata, controlla i collegamenti interessati prima di confermare. Il CMS ritira entrambe le traduzioni e conserva la bozza nel cestino.
 
 Per una pagina **Nel cestino**, premi **Ripristina bozza** per ritrovarla tra le bozze. Puoi quindi aprire l’anteprima e scegliere **Pubblica subito** quando è pronta. Per eliminare definitivamente la pagina e il suo storico, premi **Elimina definitivamente**, verifica il nome della pagina nella richiesta di conferma e conferma l’operazione. L’operazione è irreversibile. Gli indirizzi già pubblicati restano riservati e conservano gli eventuali reindirizzamenti.
 
 Se la pagina ha ancora voci figlie fuori dal cestino, spostale prima in un’altra posizione del sito. Le pagine figlie già nel cestino si possono ripristinare in seguito al primo livello del menu.
 
-Se la voce è **In attesa di pubblicazione** o **In attesa di ritiro** e la bozza non ha altre modifiche, usa **Riprova consegna** sulla stessa riga per richiedere di nuovo l’aggiornamento del sito. Dopo la consegna, lo stato passa a **Visibile sul sito** per una pubblicazione o ad **Assente dal sito** per un ritiro.
+Se la voce è **In attesa di pubblicazione** o **In attesa di ritiro**, usa **Riprova consegna** sulla stessa riga per richiedere di nuovo l’aggiornamento del sito. Le modifiche successive alla bozza rimangono private. Dopo la consegna, lo stato passa a **Visibile sul sito** per una pubblicazione o ad **Assente dal sito** per un ritiro.
 
 Se premi **Pubblica blocco** su un blocco identico all’edizione già pubblicata, il pannello te lo segnala subito. Se compare **Pubblicazione non confermata**, confronta l’ultima edizione con **Bozza salvata**. Se manca la modifica nell’edizione, comunica all’assistenza pagina, blocco ed eventuale codice di errore. Se la modifica è già nell’edizione, segui lo stato della consegna.
 

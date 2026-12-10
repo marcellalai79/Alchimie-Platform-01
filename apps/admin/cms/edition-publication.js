@@ -79,7 +79,11 @@ export function preparePublication(row, doc, layout) {
   }
 }
 
-export function writeEdition(row, layout, common, action) {
+export function writeEdition(row, layout, common, action, replacement = null) {
+  if (row.kind === 'page' && row.published && ['unpublish','archive'].includes(action)) {
+    return rpc('admin_withdraw_page', {page_key:common.item_key, expected_revision:common.expected_revision,
+      document:common.document, action, replacement:replacement || null});
+  }
   const args = {...common, item_kind:row.kind, action};
   if (['home','book','offers'].includes(row.kind) && ['publish','unpublish'].includes(action)) {
     return rpc('admin_set_cms_layout_publication', {...args, block_field:templateBlockKey(layout)});

@@ -39,7 +39,7 @@ async function openVersions(t, prepareRows = () => {}) {
   await page.getByRole('link',{name:'Versioni'}).click();
   await page.locator('.edition-history').waitFor();
   const row = key => page.locator('.edition-items li[data-key="' + key + '"]');
-  return { page, row, offer, home, archived, items };
+  return { page, row, offer, home, archived, items, servedEditions:versions };
 }
 
 test('Versions lists all layouts and publishes a saved Journal draft directly from its row', async t => {
@@ -149,7 +149,7 @@ test('custom blocks show their draft hierarchy and actions keep one style on doc
   assert.equal(await outline.locator('button, a, input, select').count(),0);
   const actions = page.locator('.edition-item-actions > button');
   const names = new Set(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action)));
-  assert.deepEqual(names,new Set(['preview','publish','discard','archive','restore','delete','retry']));
+  assert.deepEqual(names,new Set(['preview','publish','unpublish','discard','archive','restore','delete','retry']));
   assert.ok(await actions.evaluateAll(buttons => buttons.every(button =>
     button.matches('.brand-button.brand-button--secondary') && !button.matches('.quiet,.danger') &&
     button.querySelector('svg') && button.closest('.edition-items > li[data-key]'))));
@@ -283,6 +283,7 @@ test('a custom page with no public edition can be moved to trash from Versions',
     return route.fulfill({json:archived});
   });
   assert.equal(await item.locator('[data-action=discard]').count(),0);
+  assert.equal(await item.locator('[data-action=unpublish]').count(),0);
   assert.ok(await item.locator('[data-action=preview]').isVisible());
   assert.equal(await row('home/home#journal').locator('[data-action=archive]').count(),0);
   let prompt;
@@ -297,6 +298,171 @@ test('a custom page with no public edition can be moved to trash from Versions',
   assert.equal(await item.locator('[data-action=publish], [data-action=preview], [data-action=archive]').count(),0);
   assert.ok(await item.locator('[data-action=delete]').isVisible());
   assert.match(await item.innerText(),/Nel cestino/);
+});
+
+test('withdrawing or trashing a published page reviews the selected page and keeps its saved blocks', async t => {
+  const {page, row, archived, servedEditions} = await openVersions(t, items => {
+    const item = items.find(item => item.kind === 'page');
+    item.archived = false;
+    item.draft.showInMenu = true;
+    item.published = structuredClone(item.draft);
+    item.draft.it.title = 'Appunti in bozza';
+    item.draft.blocks[0].it.body = 'Testo ancora privato';
+  });
+  const item = row('page/archived-page');
+  const draft = structuredClone(archived.draft);
+  const writes = [], reads = [];
+  let retries = 0;
+  await page.route('**/rpc/admin_retry_cms_release', route => {
+    retries++;
+    return route.fulfill({json:{phase:'queued'}});
+  });
+  await page.route('**/rpc/admin_page_redirect_sources', route => {
+    reads.push(route.request().postDataJSON());
+    return route.fulfill({json:['previous-notes']});
+  });
+  await page.route('**/rpc/admin_withdraw_page', route => {
+    const input = route.request().postDataJSON();
+    writes.push(input);
+    archived.archived = input.action === 'archive';
+    archived.published = null;
+    archived.revision++;
+    archived.publication_version++;
+    return route.fulfill({json:archived});
+  });
+  await page.route('**/rpc/admin_save_cms_item', route => {
+    const input = route.request().postDataJSON();
+    writes.push(input);
+    archived.published = structuredClone(input.document);
+    archived.revision++;
+    archived.publication_version++;
+    return route.fulfill({json:archived});
+  });
+
+  const it = item.getByRole('button',{name:/Ritira dal sito/i});
+  await page.setViewportSize({width:320,height:740});
+  await it.click();
+  const dialog = page.locator('.page-withdrawal[open]');
+  assert.match(await dialog.getByRole('heading').innerText(),/Appunti in bozza/);
+  await dialog.getByText('Menu principale in inglese e in italiano').waitFor();
+  assert.deepEqual(await page.evaluate(() => [innerWidth,document.documentElement.scrollWidth]),[320,320]);
+  await dialog.getByRole('button',{name:'Annulla'}).click();
+  assert.deepEqual(writes,[]);
+  await page.getByRole('button',{name:'English',exact:true}).click();
+
+  for (const [action, label, confirm, revision] of [
+    ['unpublish','Withdraw from website','Withdraw',2], ['archive','Move to trash','Move to trash',4]
+  ]) {
+    await item.getByRole('button',{name:new RegExp(label,'i')}).click();
+    await dialog.getByText('/p/en/previous-notes/ · /p/it/previous-notes/').waitFor();
+    const target = dialog.getByRole('combobox');
+    assert.ok(await target.evaluate(control => control.required));
+    await target.selectOption('section:book');
+    await dialog.getByRole('button',{name:confirm,exact:true}).click();
+    const next = item.locator(action === 'unpublish' ? '[data-action=publish]' : '[data-action=restore]');
+    await item.locator('[data-action=unpublish]').waitFor({state:'detached'});
+    await next.waitFor();
+    assert.deepEqual(writes.at(-1),{action, page_key:'archived-page', expected_revision:revision,
+      document:draft, replacement:'section:book'});
+    if (action === 'unpublish') {
+      assert.match(await item.innerText(),/Awaiting removal/);
+      assert.ok(await item.locator('[data-action=archive]').isVisible());
+      assert.equal(await item.locator('[data-action=discard]').count(),0);
+      const retried = page.waitForResponse('**/rpc/admin_retry_cms_release');
+      await item.getByRole('button',{name:/Retry delivery/}).click();
+      await retried;
+      assert.equal(retries,1);
+      assert.equal(writes.length,1);
+      await item.locator('[data-action=preview]').click();
+      const preview = page.locator('.edition-preview-dialog[open]');
+      await preview.locator('[data-copy-lang=it]').click();
+      await preview.getByText('Testo ancora privato',{exact:true}).waitFor();
+      await preview.locator('[data-action=close]').click();
+      await next.click();
+      await item.locator('[data-action=unpublish]').waitFor();
+      assert.equal(writes.at(-1).action,'publish');
+      assert.equal(writes.at(-1).expected_revision,3);
+    }
+  }
+  assert.deepEqual(reads,[{page_key:'archived-page'},{page_key:'archived-page'},{page_key:'archived-page'}]);
+  assert.match(await item.innerText(),/Awaiting removal · In trash/);
+  const retry = item.getByRole('button',{name:/Retry delivery/});
+  const retried = page.waitForResponse('**/rpc/admin_retry_cms_release');
+  await retry.click();
+  await retried;
+  assert.equal(retries,2);
+  assert.equal(archived.revision,5);
+  assert.deepEqual(archived.draft,draft);
+
+  delete servedEditions['page/archived-page'];
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await item.getByText('Absent from the website · In trash',{exact:true}).waitFor();
+  assert.equal(await retry.count(),0);
+  assert.ok(await item.locator('[data-action=restore]').isVisible());
+  assert.ok(await item.locator('[data-action=delete]').isVisible());
+  assert.equal(writes.length,3);
+});
+
+for (const [scope, field, sibling, flag] of [
+  ['home/home','blocks','home/home#journal','homeWithdrawn'],
+  ['home/home#journal','journalBlocks','home/home','journalWithdrawn']
+]) {
+  test('withdrawing '+scope+' preserves its draft and targets only its layout', async t => {
+    const {page, row, home} = await openVersions(t);
+    const writes = [];
+    const it = row(scope).getByRole('button',{name:/Ritira dal sito/i});
+    await page.route('**/rpc/admin_set_cms_layout_publication', route => {
+      const input = route.request().postDataJSON();
+      writes.push(input);
+      home.published = {...home.published, [flag]:true};
+      home.revision++;
+      home.publication_version++;
+      return route.fulfill({json:home});
+    });
+    page.once('dialog', dialog => dialog.dismiss());
+    await it.click();
+    assert.deepEqual(writes,[]);
+    page.once('dialog', dialog => dialog.accept());
+    await it.click();
+    await it.waitFor({state:'detached'});
+    assert.deepEqual(writes,[{action:'unpublish',item_kind:'home',item_key:'home',block_field:field,
+      expected_revision:7, document:home.draft}]);
+    assert.ok(await row(scope).locator('[data-action=publish]').isVisible());
+    assert.ok(await row(sibling).locator('[data-action=unpublish]').isVisible());
+    assert.equal(await row('page/archived-page').locator('[data-action=unpublish]').count(),0);
+  });
+}
+
+test('withdrawing an offer reloads a stale revision and sends the current saved draft on retry', async t => {
+  const {page, row, offer} = await openVersions(t);
+  const item = row('offer/' + offer.item_key);
+  const withdraw = item.locator('[data-action=unpublish]');
+  const writes = [];
+  await page.route('**/rpc/admin_save_cms_item', route => {
+    const input = route.request().postDataJSON();
+    writes.push(input);
+    offer.revision++;
+    if (writes.length === 1) {
+      offer.draft.it.title = 'Bozza aggiornata altrove';
+      return route.fulfill({status:409,json:{code:'PT409'}});
+    }
+    offer.publication_version++;
+    offer.published = null;
+    return route.fulfill({json:offer});
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await withdraw.click();
+  await item.getByText('Bozza aggiornata altrove',{exact:true}).waitFor();
+  assert.ok(await item.locator('[data-action=discard]').isVisible());
+  page.once('dialog', dialog => dialog.accept());
+  await withdraw.click();
+  await withdraw.waitFor({state:'detached'});
+  assert.ok(await item.locator('[data-action=publish]').isVisible());
+  assert.equal(await item.locator('[data-action=archive], [data-action=discard]').count(),0);
+  assert.deepEqual(writes.map(input => [input.item_kind,input.item_key,input.action,input.expected_revision,input.document.it.title]),[
+    ['offer',offer.item_key,'unpublish',7,'Ritiro in Sardegna'],
+    ['offer',offer.item_key,'unpublish',8,'Bozza aggiornata altrove']
+  ]);
 });
 
 test('permanent deletion confirms the chosen archived page and reloads a stale revision', async t => {

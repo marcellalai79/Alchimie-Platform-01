@@ -19,6 +19,8 @@ In **Versions**, **Preview** opens the saved draft in either language for read-o
 
 To discard confirmed changes to an existing publication, call `admin_discard_cms_draft(item_kind, item_key, expected_revision, layout_kind)`. Set `layout_kind` to the item kind, or to `journal` for the Journal index on `home/home`. This replaces the selected layout’s saved draft in both languages with its latest CMS publication. The public edition and its history keep their version. For a custom page with no current publication, **Move to trash** calls `admin_save_cms_item` with `item_kind = page`, its key and current revision, `document = null` and `action = archive`.
 
+On a published custom page, **Withdraw from website** and **Move to trash** both show affected links and redirect sources. After confirmation they call `admin_withdraw_page(page_key, expected_revision, document, action, replacement)` with the saved draft and the chosen destination. Use `unpublish` to keep the page among active drafts or `archive` to move it to the trash.
+
 To place sibling blocks side by side, set `gridSpan` on each block to an integer from 1 to 12. Two consecutive siblings with a span of 6 fill one row. Set `newRow` to `true` to start a fresh row. Both fields are optional and shared across EN and IT. Their defaults are a span of 12 and automatic wrapping. Check the preview at wide and narrow widths before publishing.
 
 ## Exercise – Check a page with columns and a form

@@ -1,12 +1,21 @@
 import { element as el, button, field, select } from '../dom.js';
 import { withActionIcon } from '../action-icon.js';
+import { rpc } from '../api.js';
 import { inboundPages } from '../page-links.mjs';
 import { publishedLayout } from './block-state.mjs';
+
+export async function withdrawalImpact(page) {
+  const [rows, aliases] = await Promise.all([
+    rpc('admin_list_cms_items'), rpc('admin_page_redirect_sources', {page_key:page.item_key})
+  ]);
+  if (!Array.isArray(rows) || !Array.isArray(aliases)) throw new Error('requestFailed');
+  return {rows, aliases};
+}
 
 export function reviewWithdrawal({root, page, rows, aliases, t, title, action, dirty, confirm}) {
   const dialog = el('dialog', undefined, 'page-withdrawal');
   dialog.setAttribute('aria-labelledby','withdraw-page-title');
-  const heading = el('h2', t('pageWithdrawReview')); heading.id = 'withdraw-page-title';
+  const heading = el('h2', t('pageWithdrawReview') + ' · ' + title(page)); heading.id = 'withdraw-page-title';
   const list = el('ul');
   if (page.published.showInMenu) list.append(el('li', t('pageMenuAffected')));
   for (const {row,published,draft} of inboundPages(rows, page)) {
@@ -38,4 +47,5 @@ export function reviewWithdrawal({root, page, rows, aliases, t, title, action, d
     field(t('pageReplacement'),pick), actions);
   dialog.addEventListener('close', () => dialog.remove(), {once:true});
   root.append(dialog); dialog.showModal();
+  return dialog;
 }

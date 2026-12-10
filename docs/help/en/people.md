@@ -134,18 +134,19 @@ To practise a reversible edit, open the **CMS practice page**, note the original
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
 3. If an item has a **Saved draft**, choose **Preview** on its row. Switch between **English** and **Italiano** to check the saved content in both languages. Close the preview to return to the list.
 4. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
+5. To take a published item off the website, choose **Withdraw from website** on its row. For a custom page, review the affected links, choose a destination for visitors if needed and confirm with **Withdraw**. The CMS keeps the draft and its blocks. You can check them with **Preview** and choose **Publish now** to publish them again. You can withdraw Home and the Journal index separately.
 
 Expand **Blocks** under a title to see the blocks in that draft and how they are nested. Each entry is labelled **Block**. Preview and publication controls on the document row apply to the whole item.
 
 To abandon saved changes, compare the draft with the latest CMS publication, then choose **Discard changes** on that row and confirm. The draft returns to the published content in both languages, including shared settings. Home and the Journal index can be reset separately. The public edition and its history keep their existing version.
 
-For a custom page with no current publication, choose **Move to trash** and confirm. Its saved draft remains available in the trash.
+To archive a custom page, choose **Move to trash**. If it is published, review the affected links before confirming. The CMS withdraws both translations and keeps the saved draft in the trash.
 
 For a page marked **In trash**, choose **Restore draft** to return it to the list of drafts. You can then preview it and choose **Publish now** when it is ready. To remove the page and its publication history permanently, choose **Delete permanently**, check the page named in the confirmation and confirm. Deletion is irreversible. Previously published addresses stay reserved and keep any redirects.
 
 If the page still has child items outside the trash, move them to another position in the site first. Child pages already in the trash can be restored later at the top level of the menu.
 
-If the item shows **Awaiting publication** or **Awaiting removal** and the draft has no further changes, choose **Retry delivery** on the same row to request the website update again. Once delivered, the status changes to **Visible on the website** for a publication or **Absent from the website** for a withdrawal.
+If the item shows **Awaiting publication** or **Awaiting removal**, choose **Retry delivery** on the same row to request the website update again. Later draft edits stay private. Once delivered, the status changes to **Visible on the website** for a publication or **Absent from the website** for a withdrawal.
 
 When you select **Publish block** on a block that already matches the published edition, the panel confirms this immediately. If you see **Publication could not be confirmed**, compare the latest edition with **Saved draft**. If the edition is missing the change, give support the page, block and any error code. If the edition already contains the change, follow its delivery status.
 

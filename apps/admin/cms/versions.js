@@ -7,7 +7,8 @@ import { templateSections, templateBlocks, templateBlockKey } from '../template-
 import { fieldName } from './cms-fields.js';
 import { versionBlocks } from './content-tree.js';
 import { publishedLayout } from './block-state.mjs';
-import { publishSavedEdition } from './edition-publication.js';
+import { publishSavedEdition, writeEdition } from './edition-publication.js';
+import { reviewWithdrawal, withdrawalImpact } from './page-withdrawal.js';
 import { openDraftPreview } from './draft-preview.js';
 import { recoveryStore } from './page-drafts.mjs';
 import { canonicalJson } from './book-revision.mjs';
@@ -15,7 +16,7 @@ import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVers
 
 const words = {
   items: ['Items','Elementi'], article: ['Article','Articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
-  publish: ['Publish now','Pubblica subito'], retry: ['Retry delivery','Riprova consegna'],
+  publish: ['Publish now','Pubblica subito'], unpublish: ['Withdraw from website','Ritira dal sito'], retry: ['Retry delivery','Riprova consegna'],
   preview: ['Preview','Anteprima'], delete: ['Delete permanently','Elimina definitivamente'],
   discard: ['Discard changes','Scarta modifiche'],
   absent: ['Absent from the website','Assente dal sito'], pending: ['Awaiting publication','In attesa di pubblicazione'],
@@ -35,6 +36,11 @@ const words = {
   yes: ['Yes','Sì'], no: ['No','No'], noValue: ['—','—']
 };
 const types = { text:'pageText', image:'pageImage', 'image-text':'pageImageText', quote:'pageQuote', button:'pageButton', 'request-form':'pageRequestForm' };
+const editionMessages = {
+  publish: {saved:'publishedCms', conflict:'cmsVersionChanged', invalid:'invalidCms', failure:'cmsPublicationUnconfirmed'},
+  unpublish: {saved:'withdrawnCms', conflict:'cmsWithdrawalChanged', invalid:'cmsWithdrawalInvalid', failure:'cmsWithdrawalUnconfirmed'},
+  discard: {saved:'discardedSavedDraft', conflict:'draftDiscardChanged', invalid:'draftDiscardUnavailable', failure:'draftDiscardUnconfirmed'}
+};
 const fieldLabels = { alt:'pageAlt', caption:'pageCaption', attribution:'pageAttribution', href:'pageLinkUrl',
   fit:'pageFit', size:'pageSize', slug:'pageSlug', showInMenu:'pageShowInMenu', gridSpan:'pageGridSpan', newRow:'pageNewRow' };
 const empty = 'empty', draft = 'draft';
@@ -67,7 +73,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   const expandedBlocks = new Set();
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
   let generation = 0, request = 0, timer, writing = false, listing = false;
-  let previewDialog;
+  let previewDialog, withdrawalDialog;
   const w = key => words[key][language() === 'it' ? 1 : 0];
   const row = () => records.find(record => selectionKey(record) === selected);
   const title = record => record.layout === 'journal' ? t('journal') : record.draft[language()]?.title || record.draft.en?.title ||
@@ -76,7 +82,9 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
 
   function reset() {
     if (previewDialog?.open) previewDialog.close();
+    if (withdrawalDialog?.open) withdrawalDialog.close();
     previewDialog = null;
+    withdrawalDialog = null;
     expandedBlocks.clear();
     generation++; request++; clearTimeout(timer);
     records = []; history = null; documents = {}; selected = ''; index = null; pending = failed = false;
@@ -143,7 +151,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     clearTimeout(timer);
     timer = setTimeout(async () => {
       if (turn !== generation) return;
-      if (!document.hidden) {
+      if (!document.hidden && !writing && !withdrawalDialog?.open) {
         const next = await fetchIndex();
         if (turn !== generation) return;
         if (canonicalJson(index) !== canonicalJson(next)) {
@@ -192,20 +200,41 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   }
 
   function rowActions(record) {
-    if (record.archived) return record.kind === 'page' ? ['restore','delete'] : [];
     const state = stateFor(record);
-    if (state.draft) {
-      const actions = ['preview','publish'];
-      if (publishedLayout(record.published,record.layout || record.kind)) actions.push('discard');
-      else if (record.kind === 'page') actions.push('archive');
+    if (record.archived) {
+      if (record.kind !== 'page') return [];
+      const actions = ['restore','delete'];
+      if (state.publication === 'pendingRemoval') actions.push('retry');
       return actions;
     }
-    return ['pending','pendingRemoval'].includes(state.publication) ? ['retry'] : [];
+    const published = publishedLayout(record.published,record.layout || record.kind);
+    const actions = state.draft ? ['preview','publish'] : [];
+    if (state.draft && published) actions.push('discard');
+    if (['pending','pendingRemoval'].includes(state.publication)) actions.push('retry');
+    if (published) actions.push('unpublish');
+    if (record.kind === 'page') actions.push('archive');
+    return actions;
   }
 
-  async function changeTrash(record, action) {
+  async function reviewPage(record, action) {
+    const turn = generation;
+    // Keep the revision and draft the editor chose while checking incoming links.
+    const page = {...record};
+    let impact;
+    writing = true; render();
+    try { impact = await withdrawalImpact(page); }
+    catch (error) { if (turn === generation) handleError(error); }
+    finally { if (turn === generation) { writing = false; render(); } }
+    if (turn !== generation || !impact) return;
+    root.querySelector('[name="' + CSS.escape(action + '-' + selectionKey(page)) + '"]')?.focus({preventScroll:true});
+    withdrawalDialog = reviewWithdrawal({root,page,...impact,t,title,action,confirm:replacement => {
+      if (turn === generation) void act(page,action,replacement);
+    }});
+  }
+
+  async function changeTrash(record, action, replacement) {
     const removing = action === 'delete';
-    const confirmation = {delete:'confirmDeleteArchivedPage',archive:'confirmArchiveSavedDraft'}[action];
+    const confirmation = {delete:'confirmDeleteArchivedPage',archive:record.published ? null : 'confirmArchiveSavedDraft'}[action];
     if (confirmation && !window.confirm(t(confirmation,{name:title(record)}))) return;
     const turn = generation;
     selected = selectionKey(record); documents = {}; history = null;
@@ -218,17 +247,18 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
         records = records.filter(item => item !== record);
         try { recoveryStore(window.sessionStorage,draftStorageScope()).remove(record); } catch { /* Storage can be disabled. */ }
       } else {
-        const saved = await rpc('admin_save_cms_item',{item_kind:'page', item_key:record.item_key,
-          expected_revision:record.revision, document:null, action});
+        const saved = await writeEdition(record,'page',{item_key:record.item_key,expected_revision:record.revision,
+          document:record.published ? record.draft : null},action,replacement);
         if (turn !== generation) return;
         if (!saved?.revision || saved.archived !== (action === 'archive') || saved.published !== null) throw new Error('requestFailed');
         Object.assign(record,saved);
       }
-      feedback({delete:'deletedArchivedPage',restore:'restoredPage',archive:'archivedSavedDraft'}[action]);
+      feedback({delete:'deletedArchivedPage',restore:'restoredPage',archive:replacement === undefined ? 'archivedSavedDraft' : 'archivedPage'}[action]);
     } catch (error) {
       if (turn !== generation) return;
       if (error.status === 409 || error.code === 'PT409') feedback('trashPageChanged','error');
-      else if (error.code === '22023') feedback({delete:'deletePageHasChildren',restore:'restorePageInvalid',archive:'archivePageHasChildren'}[action],'error');
+      else if (error.code === '22023') feedback({delete:'deletePageHasChildren',restore:'restorePageInvalid',
+        archive:record.published ? 'publishedPageArchiveInvalid' : 'archivePageHasChildren'}[action],'error');
       else handleError(error);
     } finally {
       if (turn === generation) {
@@ -241,28 +271,39 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     }
   }
 
-  async function act(record, action) {
+  async function act(record, action, replacement) {
     if (writing || listing || pending || !rowActions(record).includes(action)) return;
     if (action === 'preview') {
       try { previewDialog = openDraftPreview({root,record,records,t,language,handleError,title:title(record)}); }
       catch (error) { handleError(error,'draftPreviewUnavailable'); }
       return;
     }
-    if (['restore','delete','archive'].includes(action)) return changeTrash(record,action);
+    if (record.kind === 'page' && record.published && ['unpublish','archive'].includes(action) && replacement === undefined) {
+      return reviewPage(record,action);
+    }
+    if (['restore','delete','archive'].includes(action)) return changeTrash(record,action,replacement);
+    if (action === 'unpublish' && record.kind !== 'page' && !window.confirm(t('confirmWithdrawItem',{name:title(record)}))) return;
     if (action === 'discard' && !window.confirm(t('confirmDiscardSavedDraft',{name:title(record)}))) return;
     const turn = generation;
+    const messages = editionMessages[action] || editionMessages.publish;
     writing = true;
     selected = selectionKey(record); documents = {}; history = null;
     feedback('saving'); render();
     try {
-      if (action === 'publish' || action === 'discard') {
-        const saved = action === 'publish' ? await publishSavedEdition(record) : await rpc('admin_discard_cms_draft',{
-          item_kind:record.kind,item_key:record.item_key,expected_revision:record.revision,layout_kind:record.layout || record.kind
-        });
+      if (action !== 'retry') {
+        const layout = record.layout || record.kind;
+        let saved;
+        if (action === 'publish') saved = await publishSavedEdition(record);
+        else if (action === 'unpublish') saved = await writeEdition(record,layout,{item_key:record.item_key,
+          expected_revision:record.revision, document:record.draft},action,replacement);
+        else saved = await rpc('admin_discard_cms_draft',{item_kind:record.kind,item_key:record.item_key,
+          expected_revision:record.revision,layout_kind:layout});
         if (turn !== generation) return;
-        if (!saved?.revision || !saved.draft) throw new Error('requestFailed');
+        if (!saved?.revision || !saved.draft || (action === 'unpublish' && (saved.archived || publishedLayout(saved.published,layout)))) {
+          throw new Error('requestFailed');
+        }
         for (const related of records.filter(item => versionKey(item) === versionKey(record))) Object.assign(related,saved);
-        feedback(action === 'discard' ? 'discardedSavedDraft' : index?.maintenance ? 'cmsSavedDuringMaintenance' : 'publishedCms');
+        feedback(action !== 'discard' && index?.maintenance ? 'cmsSavedDuringMaintenance' : messages.saved);
       } else {
         await rpc('admin_retry_cms_release');
         if (turn !== generation) return;
@@ -271,11 +312,14 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     } catch (error) {
       if (turn !== generation) return;
       if (error.publicationIssue) feedback(error.publicationIssue,'error');
-      else if (error.status === 409 || error.code === 'PT409') feedback(action === 'discard' ? 'draftDiscardChanged' : 'cmsVersionChanged','error');
-      else if (error.code === '22023') feedback(action === 'discard' ? 'draftDiscardUnavailable' : 'invalidCms','error');
-      else handleError(error,action === 'discard' ? 'draftDiscardUnconfirmed' : 'cmsPublicationUnconfirmed');
+      else if (error.status === 409 || error.code === 'PT409') feedback(messages.conflict,'error');
+      else if (error.code === '22023') feedback(messages.invalid,'error');
+      else handleError(error,messages.failure);
     } finally {
-      if (turn === generation) {
+      if (turn === generation && action === 'unpublish') {
+        writing = false;
+        await load();
+      } else if (turn === generation) {
         await getHistory(true);
         if (turn === generation) { writing = false; render(); }
       }
@@ -427,7 +471,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
         control.setAttribute('aria-label',label + ' · ' + name);
         control.setAttribute('aria-describedby',type.id);
         control.disabled = writing || listing || pending || (failed && key === selected);
-        const icon = {delete:'trash',archive:'trash',discard:'undo',retry:'refresh'}[action] || action;
+        const icon = {delete:'trash',archive:'trash',discard:'undo',retry:'refresh',unpublish:'withdraw'}[action] || action;
         actions.append(withActionIcon(control,icon));
       }
       if (actions.childElementCount) item.append(actions);
@@ -450,6 +494,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   }
 
   function render() {
+    if (withdrawalDialog?.open) return;
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const focus = active?.name, focusRow = active?.closest('.edition-items > li')?.dataset.key;
     root.replaceChildren();

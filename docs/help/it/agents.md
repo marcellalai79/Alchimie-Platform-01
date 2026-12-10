@@ -19,6 +19,8 @@ In **Versioni**, **Anteprima** apre la bozza salvata in sola lettura nella lingu
 
 Per scartare modifiche confermate a una voce pubblicata, chiama `admin_discard_cms_draft(item_kind, item_key, expected_revision, layout_kind)`. Usa il tipo della voce come `layout_kind`, oppure `journal` per l’indice del Journal su `home/home`. La bozza del layout scelto torna all’ultima pubblicazione CMS in entrambe le lingue. L’edizione pubblica e il suo storico mantengono la stessa versione. Per una pagina personalizzata senza pubblicazione attiva, **Sposta nel cestino** chiama `admin_save_cms_item` con `item_kind = page`, la sua chiave, la revisione corrente, `document = null` e `action = archive`.
 
+Su una pagina personalizzata pubblicata, **Ritira dal sito** e **Sposta nel cestino** mostrano i collegamenti interessati e gli indirizzi che reindirizzano alla pagina. Dopo la conferma chiamano `admin_withdraw_page(page_key, expected_revision, document, action, replacement)` con la bozza salvata e la destinazione scelta. Usa `unpublish` per mantenere la pagina tra le bozze attive oppure `archive` per spostarla nel cestino.
+
 Per affiancare blocchi fratelli, imposta `gridSpan` a un intero da 1 a 12 su ciascun blocco. Due blocchi consecutivi con `gridSpan` pari a 6 occupano una riga. Imposta `newRow` a `true` per iniziare una nuova riga. Entrambi i campi sono facoltativi e condivisi tra EN e IT. In loro assenza valgono la larghezza 12 e il ritorno a capo automatico. Controlla l’anteprima su schermo largo e stretto prima di pubblicare.
 
 ## Esercizio – Verificare una pagina con colonne e modulo
