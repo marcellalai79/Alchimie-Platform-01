@@ -5,6 +5,7 @@ import { formattedCopy } from '../rich-editor.js';
 import { parseRichText, plainText } from '../rich-text.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { fieldName } from './cms-fields.js';
+import { versionBlocks } from './content-tree.js';
 import { publishedLayout } from './block-state.mjs';
 import { publishSavedEdition } from './edition-publication.js';
 import { openDraftPreview } from './draft-preview.js';
@@ -13,7 +14,7 @@ import { canonicalJson } from './book-revision.mjs';
 import { compareDocuments, editionState, hiddenEdition, layoutDocument, readVersionIndex, versionKey } from './version-diff.mjs';
 
 const words = {
-  page: ['Page or story','Pagina o articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
+  items: ['Items','Elementi'], article: ['Article','Articolo'], draft: ['Saved draft','Bozza salvata'], live: ['Visible on the website','Visibile sul sito'],
   publish: ['Publish now','Pubblica subito'], retry: ['Retry delivery','Riprova consegna'],
   preview: ['Preview','Anteprima'], delete: ['Delete permanently','Elimina definitivamente'],
   discard: ['Discard changes','Scarta modifiche'],
@@ -27,7 +28,7 @@ const words = {
   noChanges: ['No changes in this language or in shared settings.','Nessuna modifica in questa lingua o nelle impostazioni condivise.'],
   shared: ['Shared','Condiviso'], empty: ['Empty','Vuoto'], added: ['Added','Aggiunto'], removed: ['Removed','Rimosso'],
   moved: ['Moved','Spostato'], modified: ['Edited','Modificato'], position: ['Position','Posizione'],
-  root: ['Page','Pagina'],
+  page: ['Page','Pagina'],
   earlier: ['Earlier publication','Pubblicazione precedente'], archived: ['In trash','Nel cestino'],
   noHistory: ['No editions have been published yet.','Nessuna edizione è stata ancora pubblicata.'],
   language: ['Content language','Lingua del contenuto'], comparisonError: ['Could not load the editions.','Impossibile caricare le edizioni.'],
@@ -63,6 +64,7 @@ const selectionKey = record => record.layout === 'journal' ? versionKey(record) 
 export function createVersionView(root, { t, language, feedback, handleError }) {
   let records = [], index = null, selected = '', history, documents = {};
   const summaries = new WeakMap();
+  const expandedBlocks = new Set();
   let from = empty, to = draft, locale = 'en', pending = false, failed = false;
   let generation = 0, request = 0, timer, writing = false, listing = false;
   let previewDialog;
@@ -75,6 +77,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
   function reset() {
     if (previewDialog?.open) previewDialog.close();
     previewDialog = null;
+    expandedBlocks.clear();
     generation++; request++; clearTimeout(timer);
     records = []; history = null; documents = {}; selected = ''; index = null; pending = failed = false;
     locale = language(); from = empty; to = draft; writing = listing = false;
@@ -373,7 +376,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
           path.unshift(sectionName(node.id) || plainText(copy.label || copy.body || copy.alt || '').slice(0,40) || node.id);
           parent = node.parentId;
         }
-        return [w('root'),...path,index].join(' › ');
+        return [w('page'),...path,index].join(' › ');
       }
       const positions = [position(left,block.beforeParent,block.before),position(right,block.afterParent,block.after)].filter(Boolean);
       const detail = actions.join(' · ') + ' · ' + w('position') + ' ' + (block.moved ? positions.join(' → ') : positions.at(-1));
@@ -386,7 +389,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
 
   function itemList() {
     const section = el('section');
-    const heading = el('h2',w('page')); heading.id = 'edition-items-heading';
+    const heading = el('h2',w('items')); heading.id = 'edition-items-heading';
     const list = el('ul',undefined,'edition-items');
     list.setAttribute('aria-labelledby',heading.id);
     const titles = new Map();
@@ -404,24 +407,42 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
       if (key === selected) selectItem.setAttribute('aria-current','true');
       if (writing || listing) selectItem.setAttribute('aria-disabled','true');
       selectItem.setAttribute('aria-controls','edition-detail');
+      const identity = el('div',undefined,'edition-item-identity');
+      const typeName = record.kind === 'offer' ? t('offer') : w(record.kind === 'article' ? 'article' : 'page');
+      const type = el('span',typeName,'meta edition-item-type');
+      type.id = 'edition-type-' + key;
+      selectItem.setAttribute('aria-describedby',type.id);
+      identity.append(selectItem,type);
       const status = [w(state.publication)];
       if (record.archived) status.push(w('archived'));
       else if (state.draft) status.push(w('draft'));
-      item.append(selectItem,el('span',status.join(' · '),'meta edition-item-status'));
+      item.append(identity,el('span',status.join(' · '),'meta edition-item-status'));
       const actions = el('div',undefined,'edition-item-actions');
       for (const action of rowActions(record)) {
         const translation = {restore:'restorePage',archive:'archivePage'}[action];
         const label = translation ? t(translation) : w(action);
-        const control = button(label,() => void act(record,action),['discard','archive'].includes(action) ? 'quiet' : undefined);
-        if (action === 'delete') control.classList.add('danger');
+        const control = button(label,() => void act(record,action));
         control.name = action + '-' + key;
         control.dataset.action = action;
         control.setAttribute('aria-label',label + ' · ' + name);
+        control.setAttribute('aria-describedby',type.id);
         control.disabled = writing || listing || pending || (failed && key === selected);
         const icon = {delete:'trash',archive:'trash',discard:'undo',retry:'refresh'}[action] || action;
         actions.append(withActionIcon(control,icon));
       }
       if (actions.childElementCount) item.append(actions);
+      const outline = versionBlocks(record.draft,record.layout || record.kind,{
+        lang:language(),t,expanded:expandedBlocks.has(key),
+        onToggle(open) {
+          if (open) expandedBlocks.add(key);
+          else expandedBlocks.delete(key);
+        }
+      });
+      if (outline) {
+        const summary = outline.querySelector('summary');
+        summary.setAttribute('aria-label',summary.textContent + ' · ' + name);
+        item.append(outline);
+      }
       list.append(item);
     }
     section.append(heading,list);
@@ -430,7 +451,7 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
 
   function render() {
     const active = root.contains(document.activeElement) ? document.activeElement : null;
-    const focus = active?.name, focusRow = active?.closest('.edition-items li')?.dataset.key;
+    const focus = active?.name, focusRow = active?.closest('.edition-items > li')?.dataset.key;
     root.replaceChildren();
     const head = el('div',undefined,'section-head');
     const heading = el('h1',t('cmsVersions')); heading.tabIndex = -1;
@@ -463,6 +484,8 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
       const previous = root.querySelector('[name="' + CSS.escape(focus) + '"]:not(:disabled)');
       const fallback = focusRow && root.querySelector('[name="' + CSS.escape('item-' + focusRow) + '"]');
       (previous || fallback || null)?.focus({preventScroll:true});
+    } else if (focusRow && active.matches('.edition-blocks > summary')) {
+      root.querySelector('[data-key="' + CSS.escape(focusRow) + '"] .edition-blocks > summary')?.focus({preventScroll:true});
     } else if (active?.id === 'edition-history-heading') root.querySelector('#edition-history-heading')?.focus({preventScroll:true});
   }
   return { load, render, reset };

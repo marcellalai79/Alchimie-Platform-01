@@ -14,6 +14,51 @@ function blocks(doc, kind) {
   return templateSections[kind] ? templateBlocks(doc,kind) : doc.blocks || [];
 }
 
+function describeBlock(block, kind, lang, t) {
+  const native = block.type === 'section' && templateSections[kind]?.find(section => section.id === block.id);
+  const copy = block[lang] || {};
+  const label = block.type === 'request-form' && block.moduleKey ? t('pageRequestForm') + ' · ' + block.moduleKey :
+    native?.[lang] || plainText(copy.label || copy.body || copy.alt || '').slice(0,75) || t(blockTypes[block.type]);
+  return {native,label};
+}
+
+export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
+  const items = blocks(doc,kind);
+  if (!Array.isArray(items) || !items.length) return null;
+  const details = el('details',undefined,'edition-blocks');
+  const summary = el('summary',word(lang,'Blocks','Blocchi') + ' (' + items.length + ')');
+  details.append(summary);
+  function list(nodes) {
+    const group = el('ul');
+    for (const {block,children} of nodes) {
+      const {label} = describeBlock(block,kind,lang,t);
+      const item = el('li');
+      item.dataset.blockId = block.id;
+      item.append(el('span',word(lang,'Block','Blocco'),'meta'),' · ' + label);
+      if (children.length) item.append(list(children));
+      group.append(item);
+    }
+    return group;
+  }
+  function showBlocks() {
+    if (details.childElementCount > 1) return;
+    try { details.append(list(blockTree(items))); }
+    catch {
+      details.append(el('p',word(lang,'Block hierarchy unavailable.','Struttura dei blocchi non disponibile.'),'meta'));
+    }
+  }
+  let wasOpen = Boolean(expanded);
+  details.open = wasOpen;
+  if (details.open) showBlocks();
+  details.addEventListener('toggle',() => {
+    if (!details.isConnected || wasOpen === details.open) return;
+    wasOpen = details.open;
+    if (details.open) showBlocks();
+    onToggle(details.open);
+  });
+  return details;
+}
+
 export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, expanded }) {
   const roots = cmsTree(rows);
   const list = el('ul', undefined, 'cms-site-tree');
@@ -46,10 +91,7 @@ export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, e
     const published = blocks(row.published,kind);
     const draft = blocks(row.draft,kind);
     function blockEntry({block,children:sub}) {
-      const native = templateSections[kind]?.find(section => block.type === 'section' && section.id === block.id);
-      const copy = block[lang] || {};
-      const label = block.type === 'request-form' && block.moduleKey ? t('pageRequestForm') + ' · ' + block.moduleKey :
-        native?.[lang] || plainText(copy.label || copy.body || copy.alt || '').slice(0,75) || t(blockTypes[block.type]);
+      const {native,label} = describeBlock(block,kind,lang,t);
       const rowEl = el('div', undefined, 'cms-tree-block');
       const text = el('div');
       text.append(el('strong',label),el('small',t(blockStatus(block,row.draft,row.published,draft,published,native,kind)),'meta'));

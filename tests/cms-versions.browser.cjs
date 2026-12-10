@@ -88,6 +88,73 @@ test('Versions lists all layouts and publishes a saved Journal draft directly fr
   assert.equal(writes.length,1);
 });
 
+test('Versions labels documents and the separate default Home and Journal blocks in both panel languages', async t => {
+  const {page, row, offer, items} = await openVersions(t);
+  const article = items.find(item => item.kind === 'article');
+  const homeBlocks = row('home/home').locator('details.edition-blocks');
+  const journalBlocks = row('home/home#journal').locator('details.edition-blocks');
+  assert.equal(await homeBlocks.locator('summary').innerText(),'Blocchi (5)');
+  assert.equal(await journalBlocks.locator('summary').innerText(),'Blocchi (1)');
+  await homeBlocks.locator('summary').click();
+  await journalBlocks.locator('summary').click();
+  for (const [locale,pageType,articleType,offerType,block,hero,stories] of [
+    ['it','Pagina','Articolo','Offerta','Blocco','Copertina iniziale','Storie pubblicate'],
+    ['en','Page','Article','Offer','Block','Opening cover','Published stories']
+  ]) {
+    if (locale === 'en') await page.getByRole('button',{name:'English',exact:true}).click();
+    for (const key of ['home/home','home/home#journal','book/book','offers/offers','page/archived-page']) {
+      assert.equal(await row(key).locator('.edition-item-type').innerText(),pageType);
+    }
+    assert.equal(await row('article/'+article.item_key).locator('.edition-item-type').innerText(),articleType);
+    assert.equal(await row('offer/'+offer.item_key).locator('.edition-item-type').innerText(),offerType);
+    assert.equal(await row('offer/'+offer.item_key).locator('.edition-blocks').count(),0);
+    const heroEntry = homeBlocks.locator('li[data-block-id=hero]');
+    const storiesEntry = journalBlocks.locator('li[data-block-id=stories]');
+    for (const [entry,label] of [[heroEntry,hero],[storiesEntry,stories]]) {
+      await entry.waitFor();
+      assert.equal(await entry.locator('.meta').innerText(),block);
+      assert.ok((await entry.innerText()).includes(label));
+    }
+    assert.equal(await homeBlocks.locator('li[data-block-id=stories]').count(),0);
+    assert.equal(await journalBlocks.locator('li[data-block-id=hero]').count(),0);
+  }
+  assert.equal(await homeBlocks.locator('summary').innerText(),'Blocks (5)');
+  assert.equal(await journalBlocks.locator('summary').innerText(),'Blocks (1)');
+});
+
+test('custom blocks show their draft hierarchy and actions keep one style on document rows', async t => {
+  const {page,row} = await openVersions(t,items => {
+    const archived = items.find(item => item.archived);
+    const custom = structuredClone(archived);
+    custom.item_key = 'nested-page'; custom.archived = false;
+    custom.draft.blocks.push({id:'related', type:'button',parentId:'intro',
+      en:{label:'Read more',href:'/journal/'},it:{label:'Leggi di più',href:'/journal/'}});
+    const empty = structuredClone(custom); empty.item_key='empty-page'; empty.draft.blocks=[];
+    items.push(custom,empty);
+    items.find(item => item.kind === 'book').publication_version++;
+  });
+  const custom = row('page/nested-page'), outline = custom.locator('details.edition-blocks');
+  assert.equal(await outline.locator('summary').innerText(),'Blocchi (2)');
+  assert.equal(await row('page/empty-page').locator('.edition-blocks').count(),0);
+  await outline.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  const parent = outline.locator('li[data-block-id=intro]');
+  const child = parent.locator('ul > li[data-block-id=related]');
+  await child.waitFor();
+  assert.match(await parent.innerText(),/Testo italiano salvato/);
+  assert.match(await child.innerText(),/Leggi di più/);
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  assert.match(await parent.innerText(),/Saved English text/);
+  assert.match(await child.innerText(),/Read more/);
+  assert.equal(await outline.locator('button, a, input, select').count(),0);
+  const actions = page.locator('.edition-item-actions > button');
+  const names = new Set(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action)));
+  assert.deepEqual(names,new Set(['preview','publish','discard','archive','restore','delete','retry']));
+  assert.ok(await actions.evaluateAll(buttons => buttons.every(button =>
+    button.matches('.brand-button.brand-button--secondary') && !button.matches('.quiet,.danger') &&
+    button.querySelector('svg') && button.closest('.edition-items > li[data-key]'))));
+});
+
 test('a saved draft can be previewed in both languages for each editorial layout', async t => {
   const fields = {home:'heroDek', journal:'journalTitle', offers:'dek', offer:'lede', book:'intro', article:'opening'};
   const cases = [];

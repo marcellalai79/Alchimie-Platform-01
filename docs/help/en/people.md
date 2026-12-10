@@ -130,10 +130,12 @@ To practise a reversible edit, open the **CMS practice page**, note the original
 
 ## Check which edition visitors can see
 
-1. Open [Versions](https://back.alchimiejourney.com/#versions). Select a title in the **Page or story** list to open its history. **Visible on the website** identifies the edition visitors can read.
+1. Open [Versions](https://back.alchimiejourney.com/#versions). Under **Items**, each title is labelled **Page**, **Article** or **Offer**. Select the title to open its history. **Visible on the website** identifies the edition visitors can read.
 2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
 3. If an item has a **Saved draft**, choose **Preview** on its row. Switch between **English** and **Italiano** to check the saved content in both languages. Close the preview to return to the list.
 4. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
+
+Expand **Blocks** under a title to see the blocks in that draft and how they are nested. Each entry is labelled **Block**. Preview and publication controls on the document row apply to the whole item.
 
 To abandon saved changes, compare the draft with the latest CMS publication, then choose **Discard changes** on that row and confirm. The draft returns to the published content in both languages, including shared settings. Home and the Journal index can be reset separately. The public edition and its history keep their existing version.
 

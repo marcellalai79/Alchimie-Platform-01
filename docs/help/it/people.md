@@ -130,10 +130,12 @@ Per provare una modifica reversibile, apri la **Pagina di prova del CMS**, annot
 
 ## Controllare la versione visibile sul sito
 
-1. Apri [Versioni](https://back.alchimiejourney.com/#versions). Nell’elenco **Pagina o articolo**, seleziona il titolo per aprire lo storico. Lo stato **Visibile sul sito** indica l’edizione che i visitatori possono leggere.
+1. Apri [Versioni](https://back.alchimiejourney.com/#versions). Nell’elenco **Elementi**, ogni titolo è accompagnato dal tipo **Pagina**, **Articolo** o **Offerta**. Seleziona il titolo per aprire lo storico. Lo stato **Visibile sul sito** indica l’edizione che i visitatori possono leggere.
 2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
 3. Se la voce ha una **Bozza salvata**, premi **Anteprima** sulla sua riga. Passa da **Italiano** a **English** per controllare il contenuto salvato nelle due lingue. Chiudi l’anteprima per tornare all’elenco.
 4. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
+
+Apri **Blocchi** sotto un titolo per vedere i blocchi della bozza e la loro gerarchia. Ogni voce porta l’etichetta **Blocco**. I comandi di anteprima e pubblicazione sulla riga del documento si applicano all’intera voce.
 
 Per rinunciare alle modifiche salvate, confronta la bozza con l’ultima pubblicazione nel CMS, poi scegli **Scarta modifiche** sulla stessa riga e conferma. La bozza torna al contenuto pubblicato in entrambe le lingue, comprese le impostazioni condivise. Puoi ripristinare separatamente la Home e l’indice del Journal. L’edizione pubblica e il suo storico mantengono la versione attuale.
 
