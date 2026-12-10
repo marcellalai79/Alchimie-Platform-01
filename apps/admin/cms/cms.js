@@ -659,7 +659,10 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     }
     head.append(heading, controls);
     root.append(head, releaseStatus(language()));
-    if (!preview && !editing.archived) root.append(contentPlacement({rows:records, row:editing, kind:layoutKind, lang:language(), t, title, markDirty}));
+    const placement = !preview && !editing.archived
+      ? contentPlacement({rows:records, row:editing, kind:layoutKind, lang:language(), t, title, markDirty})
+      : null;
+    if (placement && editing.kind !== 'page') root.append(placement);
     if (writer) { root.append(draftStatus()); updateDraftStatus(); }
     if (editing.kind === 'book') root.append(publication.view(records.find(row => row.kind === 'book'), language(), contentLang, dirty));
     if (editing.kind === 'page') {
@@ -672,7 +675,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
           link.href = 'https://alchimiejourney.com/p/' + contentLang + '/' + encodeURIComponent(editing.published.slug) + '/';
           link.target = '_blank'; link.rel = 'noopener noreferrer'; root.append(link);
         }
-        root.append(languageSwitch(), preview ? pageEditor.preview() : pageEditor.edit());
+        root.append(languageSwitch(), preview ? pageEditor.preview() : pageEditor.edit(placement));
       }
     } else if (preview) {
       const editor = layouts.get(layoutKind);

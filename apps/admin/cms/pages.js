@@ -319,6 +319,8 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     const siblingsOf = block => blocks.filter(other => (other.parentId || null) === (block.parentId || null));
     const section = el('section', undefined, 'page-composition');
     const heading = el('h2', t('pageBlocks'));
+    heading.id = 'page-content-heading-' + (templateKind || 'page');
+    section.setAttribute('aria-labelledby', heading.id);
     const list = el('div', undefined, 'page-block-list page-grid-row');
     list.setAttribute('role','list');
     const rootNode = el('details', undefined, 'page-tree-root page-grid');
@@ -767,7 +769,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
     }};
   }
 
-  function edit() {
+  function edit(placement) {
     currentForm = el('form', undefined, 'page-editor');
     currentForm.dataset.pageEditor = '';
     currentForm.noValidate = true;
@@ -788,7 +790,10 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       const next = buildStructure();
       structure.section.replaceWith(next.section); structure = next;
     });
-    const settings = el('div', undefined, 'page-settings');
+    const settings = el('section', undefined, 'page-settings');
+    const detailsHeading = el('h2', t('pageDetails'));
+    detailsHeading.id = 'page-details-heading';
+    settings.setAttribute('aria-labelledby', detailsHeading.id);
     const address = editField(page,'slug',t('pageSlug'),null, () => { autoAddress = !page.slug; updatePath(); });
     const addressInput = address.querySelector('input');
     addressInput.readOnly = Boolean(row().paths_locked || row().published);
@@ -801,10 +806,12 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       if (heading) heading.textContent = page[lang].title || page[language()].title || t('unnamedPage');
       structure?.updateTitle();
     });
-    settings.append(controls.template, title, editField(page[lang], 'description', t('pageDescription'), lang), address);
+    const identity = el('div', undefined, 'page-settings-pair');
+    identity.append(title, address);
+    settings.append(detailsHeading, identity, editField(page[lang], 'description', t('pageDescription'), lang), controls.template, placement);
     const menu = el('input'); menu.type = 'checkbox'; menu.name = 'showInMenu'; menu.checked = page.showInMenu === true;
     menu.addEventListener('change', () => { page.showInMenu = menu.checked; markDirty(); });
-    const menuLabel = el('label', undefined, 'check'); menuLabel.append(menu, el('span', t('pageShowInMenu')));
+    const menuLabel = el('label', undefined, 'checkbox'); menuLabel.append(menu, el('span', t('pageShowInMenu')));
     settings.append(menuLabel);
     structure = buildStructure();
     const actions = el('div', undefined, 'editor-actions');

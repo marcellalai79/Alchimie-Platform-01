@@ -3,6 +3,34 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { openCms } = require('./cms-browser-fixture.cjs');
 
+test('page details precede content and the menu checkbox aligns with its interactive label', async t => {
+  const page = await openCms(t);
+  await page.locator('#cms [data-new-page]').click();
+  const details = page.getByRole('region', {name:'Dati della pagina'});
+  const content = page.getByRole('region', {name:'Contenuto della pagina', exact:true});
+  const name = 'Mostra nel menu principale';
+  const checkbox = details.getByRole('checkbox', {name, exact:true});
+  const caption = details.getByText(name, {exact:true});
+  assert.ok(await details.getByRole('textbox', {name:'Titolo della pagina', exact:true}).isVisible());
+
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({width, height:800});
+    const [panel, blocks, box, text] = await Promise.all(
+      [details, content, checkbox, caption].map(node => node.boundingBox())
+    );
+    assert.ok(blocks.y >= panel.y + panel.height, 'content begins below the details at ' + width);
+    assert.ok(text.x >= box.x + box.width, 'caption follows the checkbox at ' + width);
+    const center = box.y + box.height / 2;
+    assert.ok(center >= text.y && center <= text.y + text.height, 'caption aligns with the checkbox at ' + width);
+  }
+
+  await caption.click();
+  assert.ok(await checkbox.isChecked());
+  await checkbox.focus();
+  await page.keyboard.press('Space');
+  assert.equal(await checkbox.isChecked(), false);
+});
+
 test('opening the Offers introduction from the content tree exposes its editable fields', async t => {
   const page = await openCms(t);
   const edit = page.locator('#cms [data-edit-block="intro"]');

@@ -188,6 +188,7 @@ const labels = {
   draftConfirmServer: ['Discard your edits in this tab and open the latest server draft?', 'Vuoi scartare le modifiche di questa scheda e aprire la bozza più recente?'],
   draftRecoverable: ['Edits to recover in this tab', 'Modifiche da recuperare in questa scheda'],
   confirmArchiveEdits: ['Move the saved page to the trash and discard the unsaved edits?', 'Vuoi spostare la pagina salvata nel cestino e scartare le modifiche non salvate?'],
+  pageDetails: ['Page details', 'Dati della pagina'],
   pageTemplate: ['Starting layout', 'Modello iniziale'], pageSimple: ['Simple page', 'Pagina semplice'], pageStory: ['Editorial story', 'Racconto editoriale'],
   pageTitle: ['Page title', 'Titolo della pagina'], pageDescription: ['Search description', 'Descrizione per i motori di ricerca'],
   pageSlug: ['Page address', 'Indirizzo della pagina'], pageAddressInvalid: ['Use lowercase letters, numbers and single hyphens for the page address.', 'Per l’indirizzo usa lettere minuscole, numeri e trattini singoli.'],

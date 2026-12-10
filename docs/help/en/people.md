@@ -92,7 +92,7 @@ Try the layout in a campaign draft. The same editor is available for individual 
 3. Use **English** and **Italiano** under **Content language** to switch translations and keep the current block open. **EN** and **IT** at the top change the language of the panel controls. Both translations share the block layout and cover photo.
 4. Choose **Preview text** for Home, Offers or Journal, or **Page preview** for the book and editorial pages. Check both draft translations, then choose **Continue editing** to return to the fields. **Save draft** keeps your work in the panel. Reopen the page from **Content** to check what was saved.
 
-On a new editorial page, complete **Page title** and **Search description** in both languages and review **Page address** before the first publication. For example, the address `morning-practice` gives the page the paths `/p/en/morning-practice/` and `/p/it/morning-practice/`. The first publication reserves both paths. Select **Show in the main menu** if the page should appear there. After the site updates, select a language and choose **Open public page** to check that translation.
+Under **Page details**, complete **Page title** and **Search description** in both languages and review **Page address** before the first publication. For example, the address `morning-practice` gives the page the paths `/p/en/morning-practice/` and `/p/it/morning-practice/`. The first publication reserves both paths. Under **Position in the site**, choose the parent and order. Select **Show in the main menu** if the page should appear there. Add and edit blocks under **Page content**. After the site updates, select a language and choose **Open public page** to check that translation.
 
 ## Update the price of The Conversation
 

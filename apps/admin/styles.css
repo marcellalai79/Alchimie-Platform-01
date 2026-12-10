@@ -319,8 +319,39 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 
 #cms .page-editor > fieldset, #cms .page-settings, #cms .page-block-fields, #cms .page-photo { display: grid; gap: .9rem; }
 #cms .page-editor { max-width: 62rem; }
-#cms .page-settings { max-width: 44rem; }
+#cms .page-settings {
+  min-width: 0;
+  margin-block-start: .65rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+#cms .page-settings h2 { color: var(--link); }
+#cms .page-settings-pair, #cms .page-settings .cms-placement {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: .9rem 1.25rem;
+}
+#cms .page-settings label { min-width: 0; }
+#cms .page-settings .hint { overflow-wrap: anywhere; }
+#cms .page-settings .cms-placement { margin: .35rem 0 0; }
+#cms .page-settings .cms-placement legend {
+  width: 100%;
+  margin-block-end: .65rem;
+  padding: .8rem 0 0;
+  border-block-start: 1px solid var(--line);
+  font-weight: 600;
+}
+#cms .page-settings .checkbox {
+  justify-self: start;
+  align-items: center;
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+#cms .page-settings .checkbox input { margin: 0; }
 #cms .page-settings textarea { min-height: 4.5rem; }
+#cms .page-settings + .page-composition { margin-block-start: .75rem; border: 0; padding: 0; }
 #cms .page-composition { min-width: 0; border-top: 1px solid var(--line); margin-block-start: .7rem; padding-top: 1rem; }
 #cms .page-composition h2 { margin: 0 0 .45rem; }
 #cms .page-tree-root > summary { cursor: pointer; min-height: var(--control-height); padding: .65rem 0; font: 600 1.05rem var(--font-body); }
