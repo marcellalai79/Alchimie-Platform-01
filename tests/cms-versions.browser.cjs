@@ -249,13 +249,56 @@ test('custom blocks show their draft hierarchy and actions keep one style on doc
   await page.getByRole('button',{name:'English',exact:true}).click();
   assert.match(await parent.innerText(),/Saved English text/);
   assert.match(await child.innerText(),/Read more/);
-  assert.equal(await outline.locator('button, a, input, select').count(),0);
+  assert.equal(await outline.locator('button').count(),2);
+  const preview = child.getByRole('button',{name:'Preview block · Read more',exact:true});
+  await page.setViewportSize({width:320,height:700});
+  await preview.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Read more',{exact:true}).first().waitFor();
+  assert.equal(await dialog.getByText('Saved English text',{exact:true}).count(),0);
+  await dialog.locator('[data-copy-lang=it]').click();
+  await dialog.getByText('Leggi di più',{exact:true}).first().waitFor();
+  assert.equal(await dialog.getByText('Testo italiano salvato',{exact:true}).count(),0);
+  await dialog.locator('[data-action=close]').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await preview.evaluate(node => node === document.activeElement));
+  assert.deepEqual(await page.evaluate(() => [innerWidth,document.documentElement.scrollWidth]),[320,320]);
   const actions = page.locator('.edition-item-actions > button');
   const names = new Set(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action)));
   assert.deepEqual(names,new Set(['preview','publish','unpublish','discard','archive','restore','delete','retry']));
   assert.ok(await actions.evaluateAll(buttons => buttons.every(button =>
     button.matches('.brand-button.brand-button--secondary') && !button.matches('.quiet,.danger') &&
     button.querySelector('svg') && button.closest('.edition-items > li[data-key]'))));
+});
+
+test('block previews in a comparison use the selected edition and comparison language', async t => {
+  const {page,row} = await openVersions(t,items => {
+    const historical = structuredClone(items.find(item => item.archived));
+    historical.item_key = 'comparison-page';
+    historical.archived = false;
+    historical.published = structuredClone(historical.draft);
+    historical.published.blocks.push({id:'removed',type:'text',en:{body:'The original ending'},it:{body:'Il finale originale'}});
+    historical.draft.blocks[0].en.body = 'Changed opening';
+    historical.draft.blocks[0].it.body = 'Apertura modificata';
+    items.push(historical);
+  });
+  await row('page/comparison-page').locator('[data-action=select]').click();
+  const panel = page.locator('.edition-comparison');
+  await panel.locator('select[name=contentLanguage]').selectOption('en');
+  const preview = (id,side) => panel.locator('[data-preview-block="'+id+'"][name$="#'+side+'#'+id+'"]');
+  assert.equal(await preview('removed','after').count(),0);
+  for (const [id,side,expected] of [
+    ['intro','before','Saved English text'],['intro','after','Changed opening'],['removed','before','The original ending']
+  ]) {
+    const trigger = preview(id,side);
+    await trigger.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText(expected,{exact:true}).first().waitFor();
+    assert.equal(await dialog.locator('[data-copy-lang=en]').getAttribute('aria-pressed'),'true');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await trigger.evaluate(node => node === document.activeElement));
+  }
 });
 
 test('a saved draft can be previewed in both languages for each editorial layout', async t => {

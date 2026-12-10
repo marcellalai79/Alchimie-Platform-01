@@ -14,7 +14,19 @@ function blocks(doc, kind) {
   return templateSections[kind] ? templateBlocks(doc,kind) : doc.blocks || [];
 }
 
-export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
+export function blockPreviewButton(blockId, owner, label, t, onPreview, edition) {
+  const caption = [t('previewAction'),edition].filter(Boolean).join(' · ');
+  const control = withActionIcon(button(caption,event => onPreview(blockId,event.currentTarget)), 'preview');
+  control.dataset.action = 'previewBlock';
+  control.dataset.previewBlock = blockId;
+  control.dataset.blockOwner = owner;
+  control.name = 'preview-block-' + owner + '#' + blockId;
+  control.setAttribute('aria-label',[t('previewBlock'),edition,label].filter(Boolean).join(' · '));
+  control.setAttribute('aria-haspopup','dialog');
+  return control;
+}
+
+export function versionBlocks(doc, kind, {lang, t, owner, expanded, onToggle, onPreview, disabled}) {
   const items = blocks(doc,kind);
   if (!Array.isArray(items) || !items.length) return null;
   const details = el('details',undefined,'edition-blocks');
@@ -27,9 +39,13 @@ export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
       const item = el('li');
       item.dataset.blockId = block.id;
       const line = el('div', undefined, 'edition-block-line');
-      line.append(withActionIcon(el('span',type,'cms-block-type'),'block-' + block.type));
-      if (label !== type) line.append(el('strong',label));
-      if (excerpt) line.append(el('small',excerpt,'cms-block-excerpt'));
+      const identity = el('div', undefined, 'edition-block-identity');
+      identity.append(withActionIcon(el('span',type,'cms-block-type'),'block-' + block.type));
+      if (label !== type) identity.append(el('strong',label));
+      if (excerpt) identity.append(el('small',excerpt,'cms-block-excerpt'));
+      const preview = blockPreviewButton(block.id,owner,label,t,onPreview);
+      preview.disabled = disabled;
+      line.append(identity,preview);
       item.append(line);
       if (children.length) item.append(list(children));
       group.append(item);
@@ -55,7 +71,7 @@ export function versionBlocks(doc, kind, {lang, t, expanded, onToggle}) {
   return details;
 }
 
-export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, expanded, filters }) {
+export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, previewBlock, expanded, filters }) {
   const section = el('div', undefined, 'cms-tree-browser');
   const controls = el('div', undefined, 'cms-tree-filter');
   const search = el('input');
@@ -98,7 +114,9 @@ export function contentTreeList({ rows, lang, t, title, contentRow, openBlock, e
         edit.dataset.editBlock = block.id;
         edit.dataset.blockOwner = id;
         edit.setAttribute('aria-label',t('edit') + ' · ' + label);
-        rowEl.append(text,edit);
+        const actions = el('div',undefined,'cms-tree-block-actions');
+        actions.append(edit,blockPreviewButton(block.id,id,label,t,(blockId,trigger) => previewBlock(row,kind,blockId,trigger)));
+        rowEl.append(text,actions);
         return rowEl;
       }
       return {id:id+'#'+block.id,label,pathLabel:normalize(label),blockType:block.type,build,children:sub.map(blockEntry),

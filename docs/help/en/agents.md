@@ -27,6 +27,8 @@ To place sibling blocks side by side, set `gridSpan` on each block to an integer
 
 In **Content**, filter by **Block type → Quote** and enter a phrase from either translation. Check the page and parent in the results before choosing **Edit**. **Block index** shows the position of the same block in the composition.
 
+Choose **Preview** on the block and check its copy in both languages. From the editor the preview uses the current changes. In **Versions → Blocks** it uses the saved edition shown in the list. Use the full page preview to check how the block sits beside its neighbours.
+
 1. Read the **CMS practice page** with `admin_list_cms_items()`. Find `kind = page` and `item_key = cms-practice-page`. In `draft.blocks`, the original photo `water-photo` and quote `editing-note` share the `parentId` value `practice-intro` and span six columns each. Record the current layout of the shared draft before comparing results.
 2. In the same draft, find `practice-request`. Read its `moduleKey` and look up that row in `admin_list_request_modules()`. The original exercise uses `cms-practice-form`. Compare the English and Italian draft titles and options with the form displayed inside **Page preview**.
 3. Check the photo row on desktop and phone, then try the form with a fictitious address and **Simulate submission**. Record the language, selected width and visible result. Reading the drafts and using the preview is sufficient for this check. If an edit is also requested, save with the `draft` action and read the document again to verify it.

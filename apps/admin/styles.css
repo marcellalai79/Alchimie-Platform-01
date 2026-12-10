@@ -490,7 +490,9 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 .cms-block-state { font-size: .84rem; }
 .cms-block-identity:has(.cms-block-type) .cms-block-state { border-inline-start: 1px solid var(--line); padding-inline-start: .65rem; }
 .cms-tree-row .brand-button { white-space: nowrap; justify-self: start; }
-.edition-block-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; }
+.cms-tree-block-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.edition-block-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; padding-block: .2rem; }
+.edition-block-identity { flex: 1 1 15rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; }
 .edition-block-line .cms-block-excerpt { flex-basis: 100%; }
 #cms .page-block-jump { padding: .85rem; background: var(--paper); border: 1px solid var(--line); margin-block: .75rem; }
 #cms .page-block-details > summary .page-block-name { font: 650 1rem/1.35 var(--font-body); overflow-wrap: anywhere; }
@@ -547,6 +549,9 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
 #cms .page-entry :is(select, input, textarea, button) { max-width: 100%; }
 #cms .page-entry .has-action-icon { overflow-wrap: anywhere; }
 #cms .page-edit-compact { display: none; }
+#cms .page-card-preview { margin-inline-end: .4rem; white-space: nowrap; }
+#cms .page-block-fields > .page-card-preview { justify-self: start; }
+#cms .page-block-dialog > .page-card-preview { margin-block-end: .65rem; }
 #cms .page-block-dialog { width: min(38rem, calc(100vw - 2rem)); max-height: 85dvh; padding: 1.15rem; color: var(--ink); background: var(--surface); border: 1px solid var(--field-border); }
 #cms .page-block-dialog::backdrop { background: rgb(30 22 22 / 45%); }
 #cms .page-block-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-block-end: .75rem; }
@@ -557,6 +562,10 @@ label.subscriber-row:hover, .subscriber-row:has(:checked) { background: var(--ad
   #cms .page-entry > .page-block-details > summary .meta { display: none; }
   #cms .page-entry > .page-block-details > summary .page-node-state { display: block; margin-inline-start: 0; }
   #cms .page-entry > [data-action=insert], #cms .page-edit-compact { padding-inline: .2rem; }
+}
+@container (max-width: 7rem) {
+  #cms .page-entry > .page-card-preview { padding-inline: .35rem; margin-inline-end: 0; }
+  #cms .page-entry > .page-card-preview > span { display: none; }
 }
 @container page-grid (min-width: 40rem) {
   #cms .page-grid-row > .page-entry[data-grid-span="12"],

@@ -12,6 +12,30 @@ async function copyTemplates(dir) {
   }
 }
 
+test('native block previews use pending photos only on their own record and keep consultation fields inactive', async () => {
+  const {renderNativeSection} = await import('../supabase/functions/_shared/template-sections.mjs');
+  const document = {en:{title:'Story',fieldName:'Your name',modalCta:'Contact us'},it:{title:'Storia',fieldName:'Nome',modalCta:'Contattaci'}};
+  const options = {preview:true,localImageUrl:field => 'blob:pending-' + field,
+    offers:[{item_key:'retreat',document:{image:'/assets/offers.jpg',en:{title:'Retreat'},it:{title:'Ritiro'}}}]};
+  for (const lang of ['en','it']) {
+    const hero = renderNativeSection('home','hero',document,lang,options);
+    const offers = renderNativeSection('home','offers',document,lang,options);
+    const founder = renderNativeSection('offers','founder',document,lang,options);
+    const lead = renderNativeSection('article','lead',document,lang,options);
+    assert.match(hero,/src="blob:pending-image"/);
+    assert.match(founder,/src="blob:pending-founderImage"/);
+    assert.match(lead,/class="lead"/);
+    assert.match(lead,/src="blob:pending-image"/);
+    assert.match(offers,/src="\/assets\/offers.jpg"/);
+    assert.doesNotMatch(offers,/blob:/);
+    const preview = renderNativeSection('home','conversation',document,lang,options);
+    assert.ok(preview.includes(document[lang].fieldName) && preview.includes(document[lang].modalCta));
+    assert.equal((preview.match(/disabled/g) || []).length,5);
+    assert.doesNotMatch(preview,/<form|type="submit"/);
+    assert.doesNotMatch(renderNativeSection('home','conversation',document,lang),/<input|disabled/);
+  }
+});
+
 test('Home uses the published featured label before and after hydration and removes it with its panel', async t => {
   const { buildCmsPages } = await import('../scripts/hosting/cms-pages.mjs');
   const { readInitialContent } = await import('../scripts/hosting/cms-content.mjs');

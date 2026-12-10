@@ -214,6 +214,17 @@ test('simulate saved and unsaved module drafts in both languages and inside a CM
   const cms = page.locator('#cms');
   await cms.locator('[data-tree-item="page/practice-page"]').click();
   await cms.locator('[data-copy-lang=it]').click();
+  const blockTrigger = cms.locator('.page-entry[data-block-id=request] [data-preview-block=request]');
+  await blockTrigger.click();
+  const blockDialog = page.locator('dialog.edition-preview-dialog[open][data-block-id=request]');
+  const standalone = blockDialog.locator('alchimie-request-form');
+  await standalone.getByRole('heading',{name:definition.it.title,exact:true}).waitFor();
+  await simulate(standalone,'it');
+  await blockDialog.locator('[data-copy-lang=en]').click();
+  await standalone.getByRole('heading',{name:definition.en.title,exact:true}).waitFor();
+  assert.equal(await standalone.locator('[name=email]').inputValue(),'');
+  await blockDialog.locator('[data-action=close]').click();
+  assert.equal(await focused(blockTrigger),true);
   await cms.locator('[data-action=preview]').click();
   const withinPage = cms.locator('alchimie-request-form');
   await withinPage.getByRole('heading',{name:definition.it.title,exact:true}).waitFor();

@@ -6,7 +6,8 @@ import { formattedCopy } from '../rich-editor.js';
 import { parseRichText, plainText } from '../rich-text.mjs';
 import { templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { fieldName } from './cms-fields.js';
-import { versionBlocks } from './content-tree.js';
+import { blockPreviewButton, versionBlocks } from './content-tree.js';
+import { blockIdentity } from './block-identity.js';
 import { publishedLayout } from './block-state.mjs';
 import { publishSavedEdition, writeEdition } from './edition-publication.js';
 import { reviewWithdrawal, withdrawalImpact } from './page-withdrawal.js';
@@ -159,10 +160,10 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     clearTimeout(timer);
     timer = setTimeout(async () => {
       if (turn !== generation) return;
-      if (!document.hidden && !writing && !withdrawalDialog?.open) {
+      if (!document.hidden && !writing && !withdrawalDialog?.open && !previewDialog?.open) {
         const next = await fetchIndex();
         if (turn !== generation) return;
-        if (canonicalJson(index) !== canonicalJson(next)) {
+        if (!previewDialog?.open && canonicalJson(index) !== canonicalJson(next)) {
           index = next;
           const live = row() && index?.versions?.[versionKey(row())];
           if (live && history && !history.versions.some(item => item.version === live)) await getHistory();
@@ -280,13 +281,16 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     }
   }
 
+  function preview(record, blockId, trigger, contentLang = language()) {
+    try {
+      previewDialog = openDraftPreview({root,record,records,t,language,handleError,title:title(record),
+        blockId,contentLang,trigger});
+    } catch (error) { handleError(error,blockId ? 'blockPreviewUnavailable' : 'draftPreviewUnavailable'); }
+  }
+
   async function act(record, action, replacement) {
     if (writing || listing || pending || !rowActions(record).includes(action)) return;
-    if (action === 'preview') {
-      try { previewDialog = openDraftPreview({root,record,records,t,language,handleError,title:title(record)}); }
-      catch (error) { handleError(error,'draftPreviewUnavailable'); }
-      return;
-    }
+    if (action === 'preview') return preview(record);
     if (record.kind === 'page' && record.published && ['unpublish','archive'].includes(action) && replacement === undefined) {
       return reviewPage(record,action);
     }
@@ -403,8 +407,8 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
     panel.append(choices);
     if (pending || failed) return panel;
     const layout = row().layout || row().kind;
-    const read = id => normaliseTemplate(id === draft ? history.draft : id === empty ? null : documents[id],layout);
-    const left = read(from), right = read(to);
+    const source = id => id === draft ? history.draft : id === empty ? null : documents[id];
+    const left = normaliseTemplate(source(from),layout), right = normaliseTemplate(source(to),layout);
     const diff = compareDocuments(left,right,locale);
     const changes = el('div',undefined,'edition-changes');
     changes.lang = language();
@@ -434,7 +438,18 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
       }
       const positions = [position(left,block.beforeParent,block.before),position(right,block.afterParent,block.after)].filter(Boolean);
       const detail = actions.join(' · ') + ' · ' + w('position') + ' ' + (block.moved ? positions.join(' → ') : positions.at(-1));
-      card.append(heading,el('p',detail,'meta'),...block.fields.map(fieldRow));
+      const previews = el('div',undefined,'actions');
+      for (const [side,edition,doc] of [['before',from,left],['after',to,right]]) {
+        const entry = doc?.[block.group]?.find(item => item.id === block.id);
+        if (!entry) continue;
+        const record = {...row(),draft:source(edition)};
+        const {label} = blockIdentity(entry,layout,record.draft,locale,t);
+        const control = blockPreviewButton(entry.id,selectionKey(record)+'#'+side,label,t,
+          (id,trigger) => preview(record,id,trigger,locale),w(side));
+        control.disabled = writing || listing;
+        previews.append(control);
+      }
+      card.append(heading,el('p',detail,'meta'),previews,...block.fields.map(fieldRow));
       changes.append(card);
     }
     panel.append(changes);
@@ -486,7 +501,8 @@ export function createVersionView(root, { t, language, feedback, handleError }) 
       }
       if (actions.childElementCount) item.append(actions);
       const outline = versionBlocks(record.draft,record.layout || record.kind,{
-        lang:language(),t,expanded:expandedBlocks.has(key),
+        lang:language(),t,owner:key,expanded:expandedBlocks.has(key),disabled:writing || listing || pending,
+        onPreview:(blockId,trigger) => preview(record,blockId,trigger),
         onToggle(open) {
           if (open) expandedBlocks.add(key);
           else expandedBlocks.delete(key);

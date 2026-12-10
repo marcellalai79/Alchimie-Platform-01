@@ -19,7 +19,7 @@ const labels = { body:'pageText', alt:'pageAlt', caption:'pageCaption', attribut
 const max = { title:200, description:500, slug:80, body:20000, href:2048, alt:300, caption:300, label:300, attribution:300 };
 const locales = ['en','it'];
 const limit = 50;
-const actionIcons = { insert:'add', addMediaAfter:'add', addChild:'add', openBlock:'arrow-right', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
+const actionIcons = { insert:'add', addMediaAfter:'add', addChild:'add', openBlock:'arrow-right', previewBlock:'preview', remove:'trash', archive:'trash', draft:'save', unpublish:'withdraw', publishBlock:'publish', withdrawBlock:'withdraw', retryPhoto:'refresh', discardPhoto:'close' };
 const treeCopy = {
   en:{
     parent:'Parent block', child:'Add child block', children:'Child blocks', publish:'Publish block', closeEditor:'Close editor',
@@ -117,7 +117,7 @@ function choice(name, options, value) {
   return control;
 }
 
-export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, saveBlock, handleError, templateKind, nativeFields, nativeSummary, onStructure, onUploads }) {
+export function createPageEditor({ row, t, language, contentLanguage, markDirty, save, saveBlock, previewBlock, handleError, templateKind, nativeFields, nativeSummary, onStructure, onUploads }) {
   const active = new Set();
   const uploads = new Map();
   const removed = [];
@@ -463,6 +463,15 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       button.dataset.itemBlock = block.id;
       return button;
     }
+    function previewButton(block, published = false) {
+      const button = actionButton(undefined, 'previewBlock', event => {
+        previewBlock({id:block.id, layout:templateKind || 'page', published, trigger:event.currentTarget});
+      }, 'quiet page-card-preview');
+      button.append(el('span', t('previewAction')));
+      button.dataset.previewBlock = block.id;
+      button.setAttribute('aria-haspopup','dialog');
+      return button;
+    }
     function publicationIssue(block, liveBranch) {
       if (!isPublished) return copy.first;
       if (!block.parentId) return '';
@@ -501,6 +510,7 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
       const dialogHeader = el('header');
       dialogHeader.append(dialogTitle, actionButton(copy.closeEditor, 'close', () => dialog.close()));
       dialog.append(dialogHeader);
+      const preview = previewBlock && previewButton(block);
       const expand = actionButton(t('edit'), 'edit', () => fitFields(expand), 'quiet page-edit-compact');
       expand.setAttribute('aria-haspopup','dialog');
       function fitFields(control) {
@@ -512,16 +522,21 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
             dialog.close();
             (focused || summary).focus();
           }
+          if (preview && area.contains(content) && area.firstElementChild !== preview) area.prepend(preview);
         } else if (focused && !dialog.matches(':modal')) {
           if (dialog.open) dialog.close();
+          if (preview) dialog.append(preview);
           dialog.append(area);
           dialog.showModal();
           const firstField = [...content.querySelectorAll('input,textarea,select,button,summary,[contenteditable=true]')]
             .find(node => !node.disabled && !node.closest('.rich-toolbar') && node.getClientRects().length);
           (area.contains(focused) ? focused : firstField || dialogHeader.querySelector('button')).focus();
+        } else if (preview?.parentElement === area && !dialog.open) {
+          entry.insertBefore(preview, insert);
         }
       }
       dialog.addEventListener('close', () => {
+        if (!dialog.open && preview?.parentElement === dialog) entry.insertBefore(preview, insert);
         if (dialog.open || area.parentElement !== dialog) return;
         detail.append(area);
         detail.open = false;
@@ -642,6 +657,10 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           jumpOption.textContent = optionLabel;
           dialogTitle.textContent = [context,distinctType].filter(Boolean).join(' · ');
           for (const button of [publish, withdraw]) button.setAttribute('aria-label',button.textContent + ' · ' + context);
+          if (preview) {
+            preview.title = t('previewBlock') + ' · ' + context;
+            preview.setAttribute('aria-label', preview.title);
+          }
         }
       }
       function mount() {
@@ -681,14 +700,19 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           mount();
           if (document.activeElement === summary) markCurrent(block.id);
           fitFields(document.activeElement === summary ? summary : null);
-        } else active.delete(block.id);
+        } else {
+          active.delete(block.id);
+          if (preview?.parentElement === area) entry.insertBefore(preview, insert);
+        }
       });
       detail.append(summary, expand, area, dialog);
       const insert = actionButton(t('pageInsert'), 'insert', () => {
         const siblings = siblingsOf(block);
         showPalette(entry, siblings[siblings.indexOf(block) + 1]?.id, block.parentId);
       });
-      entry.append(handle, detail, insert, branch);
+      entry.append(handle, detail);
+      if (preview) entry.append(preview);
+      entry.append(insert, branch);
       function update(all, siblingIndex, siblingCount, childCount) {
         updateState();
         branch.hidden = !childCount;
@@ -763,7 +787,13 @@ export function createPageEditor({ row, t, language, contentLanguage, markDirty,
           const line = el('div', undefined, 'actions');
           const button = publicationButton('unpublish',block);
           const info = blockIdentity(block,templateKind || 'page',row().published,lang,t);
-          line.append(el('span', [...new Set([info.label,info.type,info.excerpt])].filter(Boolean).join(' · ')),button);
+          line.append(el('span', [...new Set([info.label,info.type,info.excerpt])].filter(Boolean).join(' · ')));
+          if (previewBlock) {
+            const preview = previewButton(block,true);
+            preview.setAttribute('aria-label', t('previewBlock') + ' · ' + info.label);
+            line.append(preview);
+          }
+          line.append(button);
           withdrawnDraft.append(line);
         }
       }

@@ -1,7 +1,8 @@
 import { element as el } from '../dom.js';
 import { formattedCopy, publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
-import { hasNativeSection, renderTemplateGrid, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
+import { hasNativeSection, templateBlocks, renderNativeSection, renderTemplateBlock } from '../template-sections.mjs';
+import { renderBlockGrid, renderPageBlock } from '../page-blocks.mjs';
 import { publishedLayout } from './block-state.mjs';
 import { coverSources } from './cms-fields.js';
 
@@ -31,22 +32,31 @@ export function offerPreview(draft, lang, t) {
   return panel;
 }
 
-export function templatePreview({ kind, draft, lang, records, name, editor, device, chooseDevice }) {
+export function templatePreview({ kind, draft, lang, records, name, editor, device, chooseDevice, blockId, previewLabel = name('bookPreview'), localImageUrl }) {
   const section = el('section',undefined,'book-preview page-preview');
   const controls = el('div', undefined, 'languages book-devices');
-  controls.setAttribute('role','group'); controls.setAttribute('aria-label',name('bookPreview'));
+  controls.setAttribute('role','group'); controls.setAttribute('aria-label',previewLabel);
   const screen = el('div', undefined, 'book-screen template-preview');
   const published = type => publishedRecords(records,type).map(row => ({item_key:row.item_key,document:row.published}));
   const offersPage = records.find(row => row.kind === 'offers')?.published;
   const offersAvailable = publishedLayout(offersPage, 'offers');
   const showOffers = kind !== 'home' || (offersAvailable && hasNativeSection(offersPage, 'offers', 'listing'));
-  const options = {siteSettings:window.AlchimieSiteSettings, offers:showOffers ? published('offer') : [], offersAvailable, articles:published('article'), imageUrl:path => coverSources(path)[0]};
+  const options = {siteSettings:window.AlchimieSiteSettings, offers:showOffers ? published('offer') : [], offersAvailable, articles:published('article'),
+    imageUrl:path => coverSources(path)[0], localImageUrl, preview:true};
   screen.lang = lang;
-  screen.innerHTML = renderTemplateGrid(draft,kind,block => block.type === 'section'
-    ? renderNativeSection(kind,block.id,draft,lang,options) : renderTemplateBlock(block,lang,{imageUrl:editor.imageUrl,preview:true,layout:kind}));
+  const blocks = kind === 'page' ? draft.blocks : templateBlocks(draft,kind);
+  const canvas = kind === 'page' ? el('article',undefined,'page-blocks') : screen;
+  const renderCustom = kind === 'page' ? renderPageBlock : renderTemplateBlock;
+  canvas.innerHTML = renderBlockGrid(blocks,block => {
+    if (blockId && block.id !== blockId) return '';
+    return block.type === 'section'
+      ? renderNativeSection(kind,block.id,draft,lang,options)
+      : renderCustom(block,lang,{imageUrl:editor.imageUrl,preview:true,layout:kind});
+  });
+  if (canvas !== screen) screen.append(canvas);
   publicPreviewLinks(screen);
   void editor.previewRequestForms(screen, lang);
-  const viewport = createPreviewViewport(screen,'book-viewport',name('bookPreview'));
+  const viewport = createPreviewViewport(screen,'book-viewport',previewLabel);
   function select(id) {
     for (const control of controls.children) control.setAttribute('aria-pressed',String(control.dataset.device === id));
     viewport.scrollTop = 0;

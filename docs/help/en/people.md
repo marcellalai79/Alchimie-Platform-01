@@ -18,7 +18,7 @@ On the **CMS practice page**, a photograph and a quotation belong to the same pa
 1. Under **Editorial CMS**, open [Content](https://back.alchimiejourney.com/#cms). Use ▸ to expand **CMS practice page**, then expand the first text block. The indented rows show which blocks share a parent.
 2. Choose **Edit** on the photograph’s row. Open the adjacent quotation block. Check that the **Parent block** for both is the first text block.
 
-![Content search results showing the practice page and its nested blocks, each with a type and an Edit button](https://back.alchimiejourney.com/help/images/en-content-tree.webp)
+![Content search results with Edit and Preview buttons beside each block of the practice page](https://back.alchimiejourney.com/help/images/en-content-tree.webp)
 
 3. Note both current widths and whether the quotation starts a new row. Under **Width (columns out of 12)**, set the photo to **8** and the quotation to **4**. Clear **Start a new row** for the quotation.
 
@@ -101,9 +101,10 @@ In [Website settings](https://back.alchimiejourney.com/#site-settings), choose a
 ## Find a page or a block
 
 1. Open [Content](https://back.alchimiejourney.com/#cms). In **Search pages and blocks**, enter a page title, a block type such as **Quote**, or a phrase from the website in English or Italian. Choose **Block type** to see all images, quotes or forms, or combine a type with your search. Results show each matching block under its page. **Clear filters** returns to the full tree.
-2. Read the block’s type, name and publication status, then choose **Edit** on its row. Inside the page, use **Block index** and **Open block** to jump to another block. The numbers show the order and nesting of the blocks. The content fields appear before the layout controls.
-3. Use **English** and **Italiano** under **Content language** to switch translations and keep the current block open. **EN** and **IT** at the top change the language of the panel controls. Both translations share the block layout and cover photo.
-4. Choose **Preview text** for Home, Offers or Journal, or **Page preview** for the book and editorial pages. Check both draft translations, then choose **Continue editing** to return to the fields. **Save draft** keeps your work in the panel. Reopen the page from **Content** to check what was saved.
+2. Choose **Preview** on a block’s row to see it on its own. Switch between **English** and **Italiano**, then try a phone or desktop width. **Close** returns you to the same row. This also works in **Versions** when you expand **Blocks**.
+3. Choose **Edit** to change the block. The block’s **Preview** now shows your current edits, even before you save. Use **Block index** and **Open block** to move between blocks. The numbers show their order and nesting.
+4. Use **English** and **Italiano** under **Content language** to switch translations and keep the current block open. **EN** and **IT** at the top change the language of the panel controls. Both translations share the block layout and cover photo.
+5. To see the blocks together, choose **Preview text** for Home, Offers or Journal, or **Page preview** for the book and editorial pages. Check both draft translations, then choose **Continue editing** to return to the fields. **Save draft** keeps your work in the panel.
 
 Under **Page details**, complete **Page title** and **Search description** in both languages and review **Page address** before the first publication. For example, the address `morning-practice` gives the page the paths `/p/en/morning-practice/` and `/p/it/morning-practice/`. The first publication reserves both paths. Under **Position in the site**, choose the parent and order. Select **Show in the main menu** if the page should appear there. Add and edit blocks under **Page content**. After the site updates, select a language and choose **Open public page** to check that translation.
 
@@ -163,7 +164,7 @@ In **Content**, choose **Edit** beside **Offers page** and select **English**. U
 ## Check which edition visitors can see
 
 1. Open [Versions](https://back.alchimiejourney.com/#versions). Under **Items**, each title is labelled **Page**, **Article** or **Offer**. Select the title to open its history. **Visible on the website** identifies the edition visitors can read.
-2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. **Refresh** reloads the records.
+2. Under **Compare changes**, choose the **Before** and **After** editions, or compare the publication with **Saved draft**. Select the language you want to check. Choose **Preview** beside either edition of a changed block. For a removed block, **Before** shows its last appearance in the selected comparison. **Refresh** reloads the records.
 3. If an item has a **Saved draft**, choose **Preview** on its row. Switch between **English** and **Italiano** to check the saved content in both languages. Close the preview to return to the list.
 4. When both translations are ready, choose **Publish now** beside the item’s status. The CMS publishes the entire saved draft of that item. Home and the Journal index publish separately.
 5. To take a published item off the website, choose **Withdraw from website** on its row. For a custom page, review the affected links, choose a destination for visitors if needed and confirm with **Withdraw**. The CMS keeps the draft and its blocks. You can check them with **Preview** and choose **Publish now** to publish them again. You can withdraw Home and the Journal index separately.

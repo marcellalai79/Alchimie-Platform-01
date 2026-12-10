@@ -46,6 +46,22 @@ test('block search reveals nested matches and returns to the same result and bro
     assert.equal(await list.locator('[data-tree-item=book]').count(),0);
   }
   await type.selectOption('quote');
+  const preview = list.getByRole('button',{name:'Anteprima del blocco · Una pausa di serenità',exact:true});
+  await page.setViewportSize({width:320,height:700});
+  assert.deepEqual(await page.evaluate(() => [innerWidth,document.documentElement.scrollWidth]),[320,320]);
+  await preview.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Una pausa di serenità',{exact:true}).first().waitFor();
+  assert.equal(await dialog.getByText('Nel giardino',{exact:true}).count(),0);
+  assert.equal(await dialog.getByText('Cammina',{exact:true}).count(),0);
+  await dialog.locator('[data-copy-lang=en]').click();
+  await dialog.getByText('Quiet moment',{exact:true}).first().waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await preview.evaluate(node => node === document.activeElement));
+  assert.equal(await search.inputValue(),'giardino citazione');
+  assert.equal(await type.inputValue(),'quote');
   await result.focus();
   await page.keyboard.press('Enter');
   const block = cms.locator('.page-entry[data-block-id=quiet-corner]');

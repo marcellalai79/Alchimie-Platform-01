@@ -18,7 +18,7 @@ Nella **Pagina di prova del CMS** una fotografia e una citazione sono figlie del
 1. Nel **CMS editoriale**, apri [Contenuti](https://back.alchimiejourney.com/#cms). Espandi con ▸ la **Pagina di prova del CMS**, poi il primo blocco di testo. La rientranza mostra quali elementi appartengono allo stesso padre.
 2. Sulla riga della fotografia scegli **Modifica**. Apri il blocco citazione accanto. In **Blocco padre** verifica che entrambi dipendano dal primo blocco di testo.
 
-![Risultati della ricerca con la pagina di prova e i suoi blocchi annidati, ciascuno con il tipo e il pulsante Modifica](https://back.alchimiejourney.com/help/images/it-content-tree.webp)
+![Risultati della ricerca con i pulsanti Modifica e Anteprima accanto a ogni blocco della pagina di prova](https://back.alchimiejourney.com/help/images/it-content-tree.webp)
 
 3. Annota le larghezze attuali e se la citazione inizia una nuova riga. In **Larghezza (colonne su 12)** imposta **8** sulla foto e **4** sulla citazione. Disattiva **Inizia una nuova riga** per la citazione.
 
@@ -101,9 +101,10 @@ In [Impostazioni del sito](https://back.alchimiejourney.com/#site-settings), sce
 ## Trovare una pagina o un blocco
 
 1. Apri [Contenuti](https://back.alchimiejourney.com/#cms). In **Cerca pagine e blocchi** inserisci il titolo di una pagina, un tipo di blocco come **Citazione** o una frase del sito in italiano o in inglese. Usa **Tipo di blocco** per vedere tutte le immagini, citazioni o moduli, oppure combina il tipo con una ricerca. Ogni risultato appare sotto la sua pagina. **Cancella filtri** ripristina l’albero completo.
-2. Leggi il tipo, il nome e lo stato di pubblicazione del blocco e premi **Modifica** sulla sua riga. Dentro la pagina usa **Indice dei blocchi** e **Apri blocco** per passare a un altro blocco. I numeri indicano l’ordine e la gerarchia. I campi del contenuto precedono i comandi di impaginazione.
-3. I pulsanti **English** e **Italiano** sotto **Lingua del contenuto** cambiano il testo da modificare e mantengono aperto il blocco. I pulsanti **EN** e **IT** della testata cambiano la lingua dei comandi. Le due traduzioni condividono la disposizione dei blocchi e la foto di copertina.
-4. Scegli **Anteprima del testo** per la home, le proposte e il Journal, oppure **Anteprima della pagina** per il libro e le pagine editoriali. Controlla entrambe le lingue della bozza e premi **Continua la modifica** per tornare ai campi. **Salva bozza** conserva il lavoro nel pannello. Puoi riaprire la pagina da **Contenuti** per verificare il salvataggio.
+2. Premi **Anteprima** sulla riga di un blocco per vederlo da solo. Passa da **Italiano** a **English** e prova la larghezza di un cellulare o di un computer. **Chiudi** ti riporta alla stessa riga. Puoi usare l’anteprima anche in **Versioni**, espandendo **Blocchi**.
+3. Premi **Modifica** per cambiare il blocco. La sua **Anteprima** mostra le modifiche anche prima del salvataggio. Usa **Indice dei blocchi** e **Apri blocco** per passare da un blocco all’altro. I numeri indicano l’ordine e la gerarchia.
+4. I pulsanti **English** e **Italiano** sotto **Lingua del contenuto** cambiano il testo da modificare e mantengono aperto il blocco. I pulsanti **EN** e **IT** della testata cambiano la lingua dei comandi. Le due traduzioni condividono la disposizione dei blocchi e la foto di copertina.
+5. Per vedere i blocchi insieme, scegli **Anteprima del testo** per la home, le proposte e il Journal, oppure **Anteprima della pagina** per il libro e le pagine editoriali. Controlla entrambe le lingue della bozza e premi **Continua la modifica** per tornare ai campi. **Salva bozza** conserva il lavoro nel pannello.
 
 In **Dati della pagina**, compila **Titolo della pagina** e **Descrizione per i motori di ricerca** in entrambe le lingue e controlla **Indirizzo della pagina** prima di pubblicarla. Per esempio, con `morning-practice` la pagina avrà i percorsi `/p/en/morning-practice/` e `/p/it/morning-practice/`. La prima pubblicazione riserva entrambi gli indirizzi. In **Posizione nel sito** scegli l’elemento padre e l’ordine. Se la pagina deve apparire nel menu, seleziona **Mostra nel menu principale**. Sotto **Contenuto della pagina** puoi aggiungere e modificare i blocchi. Dopo l’aggiornamento del sito scegli la lingua e premi **Apri la pagina pubblica** per controllare la traduzione.
 
@@ -163,7 +164,7 @@ In **Contenuti**, scegli **Modifica** accanto a **Pagina delle proposte** e sele
 ## Controllare la versione visibile sul sito
 
 1. Apri [Versioni](https://back.alchimiejourney.com/#versions). Nell’elenco **Elementi**, ogni titolo è accompagnato dal tipo **Pagina**, **Articolo** o **Offerta**. Seleziona il titolo per aprire lo storico. Lo stato **Visibile sul sito** indica l’edizione che i visitatori possono leggere.
-2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. **Aggiorna** ricarica i dati.
+2. In **Confronta le modifiche**, scegli le edizioni **Prima** e **Dopo** oppure confronta la pubblicazione con **Bozza salvata**. Seleziona la lingua da controllare. Premi **Anteprima** accanto all’edizione del blocco che ti interessa. Per un blocco rimosso, **Prima** mostra l’aspetto che aveva nell’edizione scelta. **Aggiorna** ricarica i dati.
 3. Se la voce ha una **Bozza salvata**, premi **Anteprima** sulla sua riga. Passa da **Italiano** a **English** per controllare il contenuto salvato nelle due lingue. Chiudi l’anteprima per tornare all’elenco.
 4. Quando entrambe le traduzioni sono pronte, premi **Pubblica subito** accanto allo stato del contenuto. Il CMS pubblica l’intera bozza salvata della voce scelta. Home e indice del Journal si pubblicano separatamente.
 5. Per togliere dal sito un elemento pubblicato, scegli **Ritira dal sito** sulla sua riga. Per una pagina personalizzata, controlla i collegamenti interessati, scegli dove indirizzare i visitatori se necessario e conferma con **Ritira**. Il CMS conserva la bozza e i suoi blocchi. Puoi controllarli con **Anteprima** e scegliere **Pubblica subito** per ripubblicarli. Puoi ritirare separatamente la Home e l’indice del Journal.

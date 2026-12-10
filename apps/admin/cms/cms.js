@@ -15,6 +15,7 @@ import { contentTreeList, contentPlacement } from './content-tree.js';
 import { cmsTree, contentId } from '../cms-tree.mjs';
 import { homeFeaturedLabel, templateSections, templateBlocks, templateBlockKey } from '../template-sections.mjs';
 import { offerPreview, publishedRecords, templatePreview } from './template-preview.js';
+import { openDraftPreview } from './draft-preview.js';
 import { createBookPreview } from './book-preview.js';
 import { makePage, blockIssue, createPageEditor, pageEditorSection } from './pages.js';
 import { createBookPublicationStatus } from './publication-status.js';
@@ -64,7 +65,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   let loadId = 0;
   const uploads = new Map();
   const publication = createBookPublicationStatus();
-  let bookPreview, pageEditor, layoutKind;
+  let bookPreview, blockDialog, pageEditor, layoutKind;
   const layouts = new Map();
   function clearLayouts() {
     for (const editor of layouts.values()) editor.dispose();
@@ -79,6 +80,8 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
   const canLeave = () => !dirty || window.confirm(t(writer?.recoverable ? 'confirmLeaveDraft' : 'confirmDiscard'));
 
   function reset() {
+    blockDialog?.close();
+    blockDialog = null;
     writer?.dispose(); writer = store = null; draftState = '';
     records = [];
     clearLayouts(); pageEditor?.dispose(); pageEditor = null;
@@ -126,17 +129,36 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
     return row.draft[language()]?.title || row.draft.en?.title || row.item_key || t(row.kind === 'offer' ? 'newOffer' : 'newArticle');
   }
 
+  function showBlockPreview(row, layout, blockId, trigger, published = false) {
+    const liveDraft = row === editing && !published;
+    try {
+      const dialog = openDraftPreview({
+        root, record:{...row, layout, draft:published ? row.published : row.draft}, records, t, language, handleError,
+        title:layout === 'journal' ? t('journal') : title(row), blockId, trigger,
+        contentLang:row === editing ? contentLang : language(),
+        sourceEditor:liveDraft ? pageEditor || layouts.get(layout) : undefined,
+        localImageUrl:liveDraft ? field => uploads.get(field)?.url : undefined
+      });
+      blockDialog = dialog;
+      dialog.addEventListener('close', () => { if (blockDialog === dialog) blockDialog = null; }, {once:true});
+    } catch (error) { handleError(error, 'blockPreviewUnavailable'); }
+  }
+
+  function previewEditorBlock({id, layout, published, trigger}) {
+    showBlockPreview(editing, layout, id, trigger, published);
+  }
+
   function open(row, kind = row.kind, selectedLanguage = language()) {
     writer?.dispose(); writer = null; draftState = '';
     clearLayouts(); pageEditor?.dispose();
     layoutKind = kind;
     editing = structuredClone(row);
-    pageEditor = row.kind === 'page' ? createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty, save, saveBlock, handleError }) : null;
+    pageEditor = row.kind === 'page' ? createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty, save, saveBlock, previewBlock:previewEditorBlock, handleError }) : null;
     editing.draft = withDocumentDefaults(row.kind,editing.draft);
     for (const type of (row.kind === 'home' ? ['home','journal'] : [row.kind])) {
       if (!templateSections[type]) continue;
       layouts.set(type, createPageEditor({ row:() => editing, t, language, contentLanguage:() => contentLang, markDirty,
-        save, saveBlock, handleError, templateKind:type, nativeFields, nativeSummary:type === 'offers' ? offerBlockSummary : undefined,
+        save, saveBlock, previewBlock:previewEditorBlock, handleError, templateKind:type, nativeFields, nativeSummary:type === 'offers' ? offerBlockSummary : undefined,
         onStructure:() => bookPreview?.update('blocks'), onUploads:updateUploadControls }));
     }
     contentLang = selectedLanguage;
@@ -279,7 +301,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
         return display;
       });
       rows.append(contentTreeList({rows:treeRows, lang:language(), t, title, expanded,
-        filters:treeFilters,
+        filters:treeFilters, previewBlock:showBlockPreview,
         contentRow:(row,kind,count) => contentRow(row,kind,sourceRows.has(row),sourceRows.get(row),count),
         openBlock(row,kind,id) {
           open(sourceRows.get(row) || row,kind);
@@ -530,7 +552,7 @@ export function createCms(root, { t, language, feedback, handleError, lock }) {
       discardUpload(key);
       const selected = file.files[0];
       const job = { key, file: selected, id: crypto.randomUUID(), retried: false };
-      if (editing.kind === 'book' && selected.size <= 5 * 1024 * 1024) job.url = URL.createObjectURL(selected);
+      if (layouts.has(layoutKind) && selected.size <= 5 * 1024 * 1024) job.url = URL.createObjectURL(selected);
       uploads.set(key, job);
       markDirty();
       bookPreview?.update(key);

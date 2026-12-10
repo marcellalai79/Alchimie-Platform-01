@@ -80,24 +80,31 @@ export function renderTemplateBlock(block, lang, options) {
 
 // Also used by the CMS draft preview. It receives the related published offers
 // and articles so their stable identifiers, titles and available actions agree.
-export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAvailable = true, articles = [], imageUrl = url => url, journalAction, siteSettings = defaultSiteSettings } = {}) {
+export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAvailable = true, articles = [], imageUrl = url => url, localImageUrl, preview = false, journalAction, siteSettings = defaultSiteSettings } = {}) {
   const t = doc[lang] || {};
   const url = '/offers/?lang=' + lang;
-  const figure = (path, alt, lazy = true) => {
-    const src = path && imageUrl(path);
+  const figure = (path, alt, lazy = true, field) => {
+    const src = (field && localImageUrl?.(field)) || (path && imageUrl(path));
     return src ? '<img' + (lazy ? ' loading="lazy"' : '') + ' src="' + escape(src) + '" alt="' + plain(alt) + '">' : '';
   };
   if (kind === 'home') {
     if (id === 'hero') {
       const featured = offers.slice(0, 2).map(({item_key, document}) =>
         '<p>' + plain(document[lang].homeSub) + ' ' + link(url + '#' + item_key, document[lang].title) + '</p>').join('');
-      return '<header class="template-note">' + figure(doc.image, '') + '<p>' + plain(t.worldwide) + ' ' + plain(t.established) + '</p><h1>' +
+      return '<header class="template-note">' + figure(doc.image, '', true, 'image') + '<p>' + plain(t.worldwide) + ' ' + plain(t.established) + '</p><h1>' +
         plain((t.h1a || '') + (t.h1b || '')) + '</h1>' + prose(t.heroDek) +
         (offersAvailable ? link(url,t.ctaOffers) : '') + ' ' + link('/journal/?lang='+lang,t.ctaJournal) +
         (featured ? '<p>' + plain(t.featuredLabel ?? homeFeaturedLabel) + '</p>' + featured : '') + '</header>';
     }
     if (id === 'founder') return '<section class="template-note"><h2>' + plain(t.founderTitle) + '</h2>' + prose(t.founderBody) + link('/book/?lang='+lang,t.bookLink) + '</section>';
-    if (id === 'conversation') return '<section class="template-note"><h2>' + plain(t.consultTitle || 'The Conversation') + '</h2>' + prose(t.consultSummary) + '</section>';
+    if (id === 'conversation') {
+      const fields = preview ? '<div class="page-request-form"><label>' + plain(t.fieldName) + '<input class="brand-field" disabled></label>' +
+        '<label>' + plain(t.fieldEmail) + '<input class="brand-field" type="email" disabled></label>' +
+        '<label>' + plain(t.fieldSeeking) + '<textarea class="brand-field" rows="3" disabled></textarea></label>' +
+        '<label class="request-check"><input type="checkbox" disabled> ' + plain(t.consultConsent) + '</label>' +
+        '<button type="button" class="brand-button" disabled>' + plain(t.modalCta) + '</button></div>' : '';
+      return '<section class="template-note"><h2>' + plain(t.consultTitle || 'The Conversation') + '</h2>' + prose(t.consultSummary) + fields + '</section>';
+    }
     if (id === 'offers' && offers.length) return '<section class="template-note"><h2>' + plain((t.offeringsTitleA || '') + (t.offeringsTitleB || '')) + '</h2>' + prose(t.offeringsDek) +
       offers.map(({item_key,document:o}) => '<article>' + figure(o.image,o[lang].title) + '<p>' + plain(o[lang].homeSub) + '</p><h3>' + link(url+'#'+item_key,o[lang].title) + '</h3>' + prose(o[lang].homeDesc) +
         (o[lang].homePrice ? '<p>' + plain(o[lang].homePrice) + '</p>' : '') +
@@ -120,7 +127,7 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
         '<details><summary>' + escape(siteSettings[lang]['offers.detailsSummary']) + '</summary>' + prose(copy.desc) +
         (facts ? '<dl>' + facts + '</dl>' : '') + '</details></article>';
     }).join('') + '</div>';
-    if (id === 'founder') return '<section class="template-founder">' + figure(doc.founderImage,'') + '<div><p>' + plain(t.founderLabel) + '</p><blockquote>' + prose(t.quote) + '</blockquote><p>' + plain(t.quoteAttr) + '</p>' + prose(t.founderBody) + '<nav>' + link('/book/?lang='+lang,t.bookLink) + link('/?lang='+lang+'#conversation',t.consultLink) + '</nav></div></section>';
+    if (id === 'founder') return '<section class="template-founder">' + figure(doc.founderImage,'',true,'founderImage') + '<div><p>' + plain(t.founderLabel) + '</p><blockquote>' + prose(t.quote) + '</blockquote><p>' + plain(t.quoteAttr) + '</p>' + prose(t.founderBody) + '<nav>' + link('/book/?lang='+lang,t.bookLink) + link('/?lang='+lang+'#conversation',t.consultLink) + '</nav></div></section>';
     if (id === 'enquiry') {
       const offer = offers.find(({document:o}) => o.booking || o.waitlist);
       const mode = offer?.document.booking ? 'enquire' : 'wait';
@@ -129,7 +136,10 @@ export function renderNativeSection(kind, id, doc, lang, { offers = [], offersAv
     }
   }
   if (kind === 'article') {
-    if (id === 'lead') return '<div class="lead'+(doc.image ? '' : ' without-photo')+'"><div><h1>'+plain(t.title)+'</h1><p>'+plain(t.description)+'</p></div>'+figure(doc.image,t.photo,false)+'</div>';
+    if (id === 'lead') {
+      const photo = figure(doc.image,t.photo,false,'image');
+      return '<div class="lead'+(photo ? '' : ' without-photo')+'"><div><h1>'+plain(t.title)+'</h1><p>'+plain(t.description)+'</p></div>'+photo+'</div>';
+    }
     if (id === 'opening') return prose(t.opening);
     if (id === 'sections') return (t.sections || []).map(([title,body]) => '<section><h2>'+plain(title)+'</h2>'+prose(body)+'</section>').join('');
     if (id === 'closing') {

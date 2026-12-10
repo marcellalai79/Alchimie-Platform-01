@@ -7,14 +7,13 @@ import { coverSources } from './cms-fields.js';
 import { publicPreviewLinks } from '../rich-editor.js';
 import { createPreviewViewport, previewDeviceButton, previewDevices } from '../preview-devices.js';
 
-export function createBookPreview({ name, lang, draft, localUrl, records, device, chooseDevice, imageUrl, previewRequestForms }) {
+export function createBookPreview({ name, lang, draft, localUrl, records, device, chooseDevice, imageUrl, previewRequestForms, blockId, previewLabel = name('bookPreview') }) {
   const root = el('section', undefined, 'book-preview');
   const controls = el('div', undefined, 'languages book-devices');
-  const heading = el('h2', name('bookPreview'));
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', name('bookPreview'));
+  controls.setAttribute('aria-label', previewLabel);
   const screen = el('div', undefined, 'book-screen');
-  const viewport = createPreviewViewport(screen, 'book-viewport', name('bookPreview'));
+  const viewport = createPreviewViewport(screen, 'book-viewport', previewLabel);
   const page = el('article', undefined, 'book-main');
   page.lang = lang;
   const title = el('h1'), photo = el('img', undefined, 'book-photo');
@@ -33,11 +32,12 @@ export function createBookPreview({ name, lang, draft, localUrl, records, device
   retreatActions.append(retreat);
   const offers = records.find(row => row.kind === 'offers')?.published;
   const hasRetreat = publishedLayout(offers,'offers') && hasNativeSection(offers,'offers','listing') &&
-    records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published);
+    records.some(row => row.kind === 'offer' && row.item_key === 'earth-to-heart' && row.published && !row.archived);
   const native = {heading:title, cover:photo, intro, author, purchase:actions, retreat:hasRetreat ? retreatActions : null};
   let currentSource;
   function layout() {
     page.innerHTML = renderTemplateGrid(draft,'book',block => {
+      if (blockId && block.id !== blockId) return '';
       if (block.type !== 'section') return renderTemplateBlock(block,lang,{imageUrl,preview:true,layout:'book'});
       if (!Object.hasOwn(native,block.id) || !native[block.id] || (block.id === 'cover' && !currentSource)) return '';
       return '<template data-book-native="' + block.id + '"></template>';
@@ -47,7 +47,8 @@ export function createBookPreview({ name, lang, draft, localUrl, records, device
     void previewRequestForms?.(page, lang);
   }
   screen.append(page);
-  root.append(heading, controls, viewport);
+  if (!blockId) root.append(el('h2',previewLabel));
+  root.append(controls,viewport);
 
   function switchDevice(value) {
     device = value;
@@ -61,7 +62,7 @@ export function createBookPreview({ name, lang, draft, localUrl, records, device
   function update(key) {
     const hadCover = Boolean(currentSource);
     const copy = draft[lang];
-    if (!key || key === 'image') {
+    if ((!blockId || blockId === 'cover') && (!key || key === 'image')) {
       const [src, fallback] = coverSources(draft.image, localUrl?.());
       if (currentSource !== src) {
         currentSource = src;

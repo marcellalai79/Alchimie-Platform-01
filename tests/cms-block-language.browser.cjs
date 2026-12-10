@@ -176,3 +176,55 @@ test('opening a narrow column focuses its content and returns to the invalid fie
   assert.ok(await page.locator('.page-block-details > summary').evaluate(node => document.activeElement === node));
   assert.match(await page.getByLabel('Indice dei blocchi').locator('option[value=quote]').innerText(),/Ritrovare il proprio ritmo/);
 });
+
+test('one block preview follows unsaved copy inside a compact editor and returns to its trigger', async t => {
+  const page = await openCms(t, entries => entries.push({
+    kind:'page', item_key:'retreat-preview', document:{
+      schemaVersion:1, slug:'retreat-preview', en:{title:'Retreat'}, it:{title:'Ritiro'},
+      blocks:[
+        {id:'quote',type:'quote',gridSpan:2,en:{body:'A new season'},it:{body:'Una nuova stagione'}},
+        {id:'sibling',type:'text',en:{body:'Independent text'},it:{body:'Un altro blocco'}}
+      ]
+    }
+  }));
+  await page.locator('[data-tree-item="page/retreat-preview"]').click();
+  const card = page.locator('.page-entry[data-block-id=quote]');
+  const trigger = card.locator('[data-preview-block=quote]');
+  const preview = page.locator('.edition-preview-dialog[open]');
+  await trigger.click();
+  assert.equal((await preview.locator('blockquote').innerText()).trim(),'Una nuova stagione');
+  assert.doesNotMatch(await preview.innerText(),/Un altro blocco/);
+  await page.keyboard.press('Escape');
+  await preview.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(node => node === document.activeElement));
+  assert.equal(await card.locator('.page-block-details').evaluate(node => node.open),false);
+
+  await page.locator('[data-copy-lang=en]').click();
+  await card.locator('.page-block-details > summary').click();
+  const editor = card.locator('dialog.page-block-dialog[open]');
+  const body = editor.locator('[data-field=body]');
+  await body.fill('Unsaved words in English');
+  await editor.locator('[data-preview-block=quote]').click();
+  assert.equal((await preview.locator('blockquote').innerText()).trim(),'Unsaved words in English');
+  await preview.locator('[data-copy-lang=it]').click();
+  assert.equal((await preview.locator('blockquote').innerText()).trim(),'Una nuova stagione');
+  await page.keyboard.press('Escape');
+  await preview.waitFor({state:'detached'});
+  assert.ok(await editor.isVisible());
+  assert.ok(await trigger.evaluate(node => node === document.activeElement));
+  assert.equal((await body.innerText()).trim(),'Unsaved words in English');
+  await page.keyboard.press('Escape');
+  await editor.waitFor({state:'hidden'});
+  await trigger.waitFor({state:'visible', timeout:3000});
+  await page.setViewportSize({width:320,height:680});
+  await trigger.click();
+  assert.equal((await preview.locator('blockquote').innerText()).trim(),'Unsaved words in English');
+  assert.ok(await preview.evaluate(node => node.scrollWidth <= node.clientWidth));
+  await preview.locator('[data-action=close]').click();
+  await preview.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(node => node === document.activeElement));
+  await card.locator('.page-block-details > summary').click();
+  await card.locator('.page-block-fields > [data-preview-block=quote]').waitFor({state:'visible', timeout:3000});
+  await card.locator('.page-block-details > summary').click();
+  await card.locator(':scope > [data-preview-block=quote]').waitFor({state:'visible', timeout:3000});
+});
